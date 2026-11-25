@@ -87,7 +87,7 @@ const QuotationPreview = () => {
             addHeaders(doc);
 
             doc.setTextColor(255, 0, 0);
-            doc.setFont('Satoshi');
+            doc.setFont('helvetica');
             addFooters(doc);
             doc.save('RB_Buildings_Quotation.pdf');
           },
@@ -99,7 +99,7 @@ const QuotationPreview = () => {
         });
         content.style.fontSize = `22px`;
         content.style.letterSpacing = `0.5px`;
-        content.style.fontFamily = 'Satoshi';
+        content.style.fontFamily = 'Inter, system-ui, sans-serif';
         content.style.color = `#000000`;
       });
     }

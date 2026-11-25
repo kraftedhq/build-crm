@@ -3,6 +3,7 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"rbbuildings.co.uk/crm/commons"
@@ -11,33 +12,49 @@ import (
 
 func AuthorizeJWT() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		const BearerSchema = "Bearer "
-		authHeader := c.GetHeader("Authorization")
+		const bearerSchema = "Bearer "
+		authHeader := strings.TrimSpace(c.GetHeader("Authorization"))
 
 		if authHeader == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"message": "Authorization not set",
-			})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Authorization not set"})
+			return
+		}
+		if !strings.HasPrefix(authHeader, bearerSchema) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Bearer not set"})
 			return
 		}
 
-		tokenString := authHeader[len(BearerSchema):]
-
+		tokenString := strings.TrimSpace(strings.TrimPrefix(authHeader, bearerSchema))
 		if tokenString == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"message": "Bearer not set",
-			})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Bearer not set"})
 			return
 		}
 
-		_, err := services.ValidateToken(tokenString)
-
+		tokenDetails, err := services.ValidateToken(tokenString)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"message": fmt.Sprintf("%s", err),
-			})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": fmt.Sprintf("%s", err)})
 			return
 		}
+
+		userNumber := strings.TrimSpace(c.GetHeader("User-Number"))
+		if userNumber == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "User-Number not set"})
+			return
+		}
+		if tokenDetails.UserNumber != userNumber {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Token and user do not match"})
+			return
+		}
+
+		user, err := commons.GetUserFromHeader(c)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "Unauthorized"})
+			return
+		}
+
+		c.Set("authenticatedUser", user)
+		c.Set("userNumber", user.Number)
+		c.Next()
 	}
 }
 
@@ -48,7 +65,7 @@ func ValidatePermission(auth error, permission string) gin.HandlerFunc {
 				"message": "Invalid authentication or missing permission",
 			})
 
-			var allowed = true
+			allowed := true
 			if !allowed {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 					"message": "You don't have permission to access this resource",
@@ -73,5 +90,7 @@ func ValidateAdminPermissions() gin.HandlerFunc {
 			ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "You don't have permission to access this resource"})
 			return
 		}
+
+		ctx.Next()
 	}
 }

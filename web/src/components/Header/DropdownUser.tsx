@@ -1,8 +1,7 @@
-import { ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
+import { ArrowRightEndOnRectangleIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import UserOne from '../../assets/user-01.png';
 import { useAuth } from '../../context/AuthContext';
 import useGetRequest from '../../hooks/useGetRequest';
 
@@ -45,7 +44,7 @@ const DropdownUser = () => {
         </span>
 
         <span className="h-12 w-12 rounded-full">
-          <img src={UserOne} alt="User" />
+          <img src="/user-default.png" alt="User" className="h-12 w-12 rounded-full object-cover" />
         </span>
 
         <svg
@@ -71,6 +70,13 @@ const DropdownUser = () => {
         className={`absolute right-0 mt-4 flex w-62.5 flex-col rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark ${
           dropdownOpen === true ? 'block' : 'hidden'
         }`}>
+        <Link
+          to="/dashboard/settings/edit-profile"
+          onClick={() => setDropdownOpen(false)}
+          className="flex items-center gap-3.5 px-6 py-4 text-13 font-medium duration-300 ease-in-out hover:text-primary">
+          <PencilSquareIcon className="h-5" />
+          Profile Settings
+        </Link>
         <button
           onClick={logout}
           className="flex items-center gap-3.5 px-6 py-4 text-13 font-medium duration-300 ease-in-out hover:text-primary  ">

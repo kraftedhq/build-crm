@@ -78,8 +78,8 @@ const Customers = () => {
       )}
 
       <StatusContainer
+        title="Customers"
         queryKey="customers-search"
-        data={data}
         placeholder="John Doe"
         statusText={text}
         isDropdownVisible={isDropdownVisible}

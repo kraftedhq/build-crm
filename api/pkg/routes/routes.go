@@ -9,8 +9,12 @@ import (
 	"rbbuildings.co.uk/crm/commons"
 	authControllers "rbbuildings.co.uk/crm/domain/auth/controllers"
 	customerControllers "rbbuildings.co.uk/crm/domain/customer/controllers"
+	inventoryControllers "rbbuildings.co.uk/crm/domain/inventory/controllers"
 	materialControllers "rbbuildings.co.uk/crm/domain/material-prices/controllers"
+	metricsControllers "rbbuildings.co.uk/crm/domain/metrics/controllers"
+	personnelControllers "rbbuildings.co.uk/crm/domain/personnel/controllers"
 	quotationControllers "rbbuildings.co.uk/crm/domain/quotation/controllers"
+	workActivityControllers "rbbuildings.co.uk/crm/domain/work-activities/controllers"
 	"rbbuildings.co.uk/crm/integrations"
 	"rbbuildings.co.uk/crm/pkg/middleware"
 )
@@ -51,6 +55,8 @@ func Routes() (*gin.Engine, error) {
 
 	v1 := r.Group("/v1", middleware.AuthorizeJWT())
 	{
+
+		v1.GET("/metrics", metricsControllers.FetchMetrics)
 
 		profile := v1.Group("profile")
 		{
@@ -99,6 +105,33 @@ func Routes() (*gin.Engine, error) {
 			quotations.PATCH(":number", quotationControllers.EditQuotation)
 		}
 
+		workActivities := v1.Group("/work-activities")
+		{
+			workActivities.POST("", workActivityControllers.CreateWorkActivity)
+			workActivities.GET("", workActivityControllers.FetchWorkActivities)
+			workActivities.DELETE("/:number", workActivityControllers.DeleteWorkActivity)
+		}
+
+		inventory := v1.Group("/inventory")
+		{
+			inventory.POST("warehouses", inventoryControllers.CreateWarehouse)
+			inventory.GET("warehouses", inventoryControllers.FetchWarehouses)
+			inventory.GET("", inventoryControllers.FetchInventory)
+			inventory.POST("movements", inventoryControllers.RecordStockMovement)
+			inventory.GET("movements", inventoryControllers.FetchStockMovements)
+			inventory.POST("allocations", inventoryControllers.AllocateMaterials)
+			inventory.GET("allocations", inventoryControllers.FetchAllocations)
+			inventory.GET("reports", inventoryControllers.FetchInventoryReports)
+			inventory.POST("items", inventoryControllers.CreateInventoryItem)
+		}
+
+		personnel := v1.Group("/personnel")
+		{
+			personnel.POST("", personnelControllers.CreatePersonnel)
+			personnel.GET("", personnelControllers.FetchPersonnel)
+			personnel.GET("/:number", personnelControllers.FetchPersonnelDetails)
+			personnel.DELETE("/:number", personnelControllers.DeletePersonnel)
+		}
 	}
 
 	return r, nil

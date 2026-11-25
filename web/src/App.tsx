@@ -11,11 +11,21 @@ import CustomerDetails from './features/customers/CustomerDetails';
 import Customers from './features/customers/Customers';
 import CustomerSearchResults from './features/customers/CustomerSearchResults';
 import EditCustomer from './features/customers/EditCustomer';
+import AddInventoryItem from './features/inventory/AddInventoryItem';
+import AddProjectAllocation from './features/inventory/AddProjectAllocation';
+import AddStockMovement from './features/inventory/AddStockMovement';
+import AddWarehouse from './features/inventory/AddWarehouse';
+import ProjectAllocation from './features/inventory/ProjectAllocation';
+import StockMovement from './features/inventory/StockMovement';
+import WarehouseInventory from './features/inventory/WarehouseInventory';
+import Warehouses from './features/inventory/Warehouses';
 import AddMaterialPrice from './features/materialPrices/AddMaterialPrice';
 import EditMaterialPrice from './features/materialPrices/EditMaterialPrice';
 import MaterialPriceDetails from './features/materialPrices/MaterialPriceDetails';
 import MaterialPrices from './features/materialPrices/MaterialPrices';
 import MaterialSearchResults from './features/materialPrices/MaterialSearchResults';
+import AddPersonnel from './features/personnel/AddPersonnel';
+import Personnel from './features/personnel/Personnel';
 import EditBuildingMaterialDetails from './features/quotations/EditBuildingMaterialDetails';
 import EditQuotation from './features/quotations/EditQuotation';
 import QuotationTemplate from './features/quotations/QuotationDetails';
@@ -28,6 +38,8 @@ import EditUser from './features/userManagement/EditUser';
 import InviteUser from './features/userManagement/InviteUser';
 import UserDetails from './features/userManagement/UserDetails';
 import Users from './features/userManagement/Users';
+import WorkActivities from './features/workActivities';
+import AddWorkActivity from './features/workActivities/AddWorkActivity';
 import ResetPassword from './pages/Authentication/ResetPassword';
 import SetPassword from './pages/Authentication/SetPassword';
 import SignIn from './pages/Authentication/SignIn';
@@ -321,6 +333,141 @@ function App() {
               <>
                 <PageTitle title="Account Settings | RB Buildings" />
                 <Settings />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/warehouse"
+            element={
+              <>
+                <PageTitle title="Warehouse Inventory | RB Buildings" />
+                <WarehouseInventory />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/stock-movement"
+            element={
+              <>
+                <PageTitle title="Stock In / Out | RB Buildings" />
+                <StockMovement />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/project-allocation"
+            element={
+              <>
+                <PageTitle title="Project Allocation | RB Buildings" />
+                <ProjectAllocation />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/add-warehouse"
+            element={
+              <>
+                <PageTitle title="Add Warehouse | RB Buildings" />
+                <AddWarehouse />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/add-inventory-item"
+            element={
+              <>
+                <PageTitle title="Add Inventory Item | RB Buildings" />
+                <AddInventoryItem />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/warehouse/add-warehouse"
+            element={
+              <>
+                <PageTitle title="Create Warehouse | RB Buildings" />
+                <AddWarehouse />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/warehouse/create-new"
+            element={
+              <>
+                <PageTitle title="Create Inventory Item | RB Buildings" />
+                <AddInventoryItem />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/stock-movement/create-new"
+            element={
+              <>
+                <PageTitle title="Record Stock Movement | RB Buildings" />
+                <AddStockMovement />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/project-allocation/create-new"
+            element={
+              <>
+                <PageTitle title="Allocate Project Materials | RB Buildings" />
+                <AddProjectAllocation />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/warehouses"
+            element={
+              <>
+                <PageTitle title="Warehouses | RB Buildings" />
+                <Warehouses />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/inventory/warehouses/create-new"
+            element={
+              <>
+                <PageTitle title="Create Warehouse | RB Buildings" />
+                <AddWarehouse />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/work-activities"
+            element={
+              <>
+                <PageTitle title="Work Activities | RB Buildings" />
+                <WorkActivities />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/work-activities/create-new"
+            element={
+              <>
+                <PageTitle title="Create Work Activity | RB Buildings" />
+                <AddWorkActivity />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/personnel"
+            element={
+              <>
+                <PageTitle title="Personnel | RB Buildings" />
+                <Personnel />
+              </>
+            }
+          />
+          <Route
+            path="dashboard/personnel/create-new"
+            element={
+              <>
+                <PageTitle title="Add Personnel | RB Buildings" />
+                <AddPersonnel />
               </>
             }
           />

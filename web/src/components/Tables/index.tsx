@@ -7,7 +7,7 @@ interface TableHeaderProps {
 }
 
 const TableHeader: React.FC<TableHeaderProps> = ({ children, width = '220', className = '' }) => {
-  return <th className={`max-w-${width}px px-4 py-4 font-extrabold text-black ${className}`}>{children}</th>;
+  return <th className={`max-w-${width}px px-4 py-4 font-medium text-black ${className}`}>{children}</th>;
 };
 
 interface TableRowProps {
@@ -24,7 +24,7 @@ interface TableDataProps {
 }
 
 const TableData: React.FC<TableDataProps> = ({ children, className = '' }) => {
-  return <td className={`overflow-ellipsis px-4 py-3 text-sm text-black ${className}`}>{children}</td>;
+  return <td className={`overflow-ellipsis px-4 py-3 text-xs text-black ${className}`}>{children}</td>;
 };
 
 const TableError: FC = () => {
@@ -35,10 +35,26 @@ const TableError: FC = () => {
   );
 };
 
-const TableNoData: FC = () => {
+interface TableNoDataProps {
+  colSpan?: number;
+  title?: string;
+  description?: string;
+}
+
+const TableNoData: FC<TableNoDataProps> = ({
+  colSpan = 1,
+  title = 'No data found',
+  description = 'There are no records to display yet.'
+}) => {
   return (
-    <tr className=" w-full">
-      <TableData>No data</TableData>
+    <tr>
+      <td colSpan={colSpan} className="h-56 px-4 text-center">
+        <div className="flex flex-col items-center justify-center text-black">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-2 text-xl">—</div>
+          <p className="font-bold">{title}</p>
+          <p className="mt-1 text-sm text-bodydark2">{description}</p>
+        </div>
+      </td>
     </tr>
   );
 };

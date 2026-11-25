@@ -94,7 +94,7 @@ const Quotations = () => {
         <DeleteModal handleClick={handleDelete} title="Delete Quotation" handleShow={() => setShowModal(!showModal)} />
       )}
       <StatusContainer
-        data={data}
+        title="Quotations"
         statusText={text}
         placeholder="QTN-2024000"
         queryKey="quotations-search"

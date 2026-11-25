@@ -1,15 +1,19 @@
 import {
+  ArchiveBoxIcon,
+  ArrowsRightLeftIcon,
+  BriefcaseIcon,
+  BuildingOfficeIcon,
   CalendarDaysIcon,
   HomeIcon,
-  PencilSquareIcon,
+  IdentificationIcon,
   Squares2X2Icon,
   UserMinusIcon,
   UserPlusIcon,
-  UsersIcon
+  UsersIcon,
+  WrenchScrewdriverIcon
 } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { NavLink } from 'react-router-dom';
-import Logo from '../../assets/logo.svg';
 
 interface SidebarProps {
   sidebarOpen: boolean;
@@ -24,17 +28,34 @@ interface SidebarLink {
   adminOnly?: boolean;
 }
 
-const menuLinks: SidebarLink[] = [
-  { to: '/dashboard', label: 'Home', icon: HomeIcon, end: true },
-  { to: '/dashboard/quotations', label: 'Quotations', icon: CalendarDaysIcon },
-  { to: '/dashboard/customers', label: 'Customers', icon: UsersIcon },
-  { to: '/dashboard/material-prices', label: 'Material Prices', icon: Squares2X2Icon }
-];
+interface SidebarSection {
+  title: 'MENU' | 'SETTINGS';
+  links: SidebarLink[];
+}
 
-const settingsLinks: SidebarLink[] = [
-  { to: '/dashboard/settings/invite-user', label: 'Invite User', icon: UserPlusIcon, adminOnly: true },
-  { to: '/dashboard/settings/users', label: 'User Management', icon: UserMinusIcon, adminOnly: true },
-  { to: '/dashboard/settings/edit-profile', label: 'Profile', icon: PencilSquareIcon }
+const sidebarSections: SidebarSection[] = [
+  {
+    title: 'MENU',
+    links: [
+      { to: '/dashboard', label: 'Home', icon: HomeIcon, end: true },
+      { to: '/dashboard/quotations', label: 'Quotations', icon: CalendarDaysIcon },
+      { to: '/dashboard/customers', label: 'Customers', icon: UsersIcon },
+      { to: '/dashboard/material-prices', label: 'Materials', icon: Squares2X2Icon },
+      { to: '/dashboard/inventory/warehouse', label: 'Warehouse Inventory', icon: ArchiveBoxIcon },
+      { to: '/dashboard/inventory/warehouses', label: 'Warehouses', icon: BuildingOfficeIcon },
+      { to: '/dashboard/inventory/stock-movement', label: 'Stock In / Out', icon: ArrowsRightLeftIcon },
+      { to: '/dashboard/inventory/project-allocation', label: 'Project Allocation', icon: BriefcaseIcon },
+      { to: '/dashboard/work-activities', label: 'Work Activities', icon: WrenchScrewdriverIcon },
+      { to: '/dashboard/personnel', label: 'Personnel', icon: IdentificationIcon }
+    ]
+  },
+  {
+    title: 'SETTINGS',
+    links: [
+      { to: '/dashboard/settings/invite-user', label: 'Invite User', icon: UserPlusIcon, adminOnly: true },
+      { to: '/dashboard/settings/users', label: 'User Management', icon: UserMinusIcon, adminOnly: true }
+    ]
+  }
 ];
 
 const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
@@ -58,6 +79,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   });
 
   // close if the esc key is pressed
+  
   useEffect(() => {
     const keyHandler = ({ keyCode }: KeyboardEvent) => {
       if (!sidebarOpen || keyCode !== 27) return;
@@ -113,50 +135,31 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
 
       <div className="no-scrollbar flex flex-col overflow-y-auto text-black duration-300 ease-linear">
         <nav className="mt-5 px-4 py-4 lg:px-6">
-          <div>
-            <h3 className="mb-4 ml-4 text-sm font-semibold text-bodydark2">MENU</h3>
+          {sidebarSections.map((section) => (
+            <div key={section.title}>
+              <h3 className="mb-4 ml-4 text-sm font-semibold text-bodydark2">{section.title}</h3>
 
-            <ul className="mb-6 flex flex-col gap-1.5">
-              {menuLinks.map(({ to, label, icon: Icon, end }) => (
-                <li key={to}>
-                  <NavLink
-                    to={to}
-                    end={end}
-                    className={({ isActive }) =>
-                      `group relative flex items-center gap-2.5 rounded px-4 py-2.5 text-sm font-medium duration-300 ease-in-out hover:bg-primary hover:text-white ${
-                        isActive ? 'bg-primary text-white' : ''
-                      }`
-                    }>
-                    <Icon className="h-5" />
-                    {label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-4 ml-4 text-sm font-semibold text-bodydark2">SETTINGS</h3>
-
-            <ul className="mb-6 flex flex-col gap-1.5">
-              {settingsLinks
-                .filter((item) => !item.adminOnly || userRole === 'ADMIN')
-                .map(({ to, label, icon: Icon }) => (
-                  <li key={to}>
-                    <NavLink
-                      to={to}
-                      className={({ isActive }) =>
-                        `group relative flex items-center gap-2.5 rounded px-4 py-2.5 font-medium duration-300 ease-in-out hover:bg-primary hover:text-white ${
-                          isActive ? 'bg-primary text-white' : ''
-                        }`
-                      }>
-                      <Icon className="h-5" />
-                      {label}
-                    </NavLink>
-                  </li>
-                ))}
-            </ul>
-          </div>
+              <ul className="mb-6 flex flex-col gap-1.5">
+                {section.links
+                  .filter((item) => !item.adminOnly || userRole === 'ADMIN')
+                  .map(({ to, label, icon: Icon, end }) => (
+                    <li key={to}>
+                      <NavLink
+                        to={to}
+                        end={end}
+                        className={({ isActive }) =>
+                          `group relative flex items-center gap-2.5 rounded px-4 py-2.5 text-xs duration-300 ease-in-out hover:bg-primary hover:text-white ${
+                            isActive ? 'bg-primary text-white' : ''
+                          }`
+                        }>
+                        <Icon className="h-5" />
+                        {label}
+                      </NavLink>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
     </aside>

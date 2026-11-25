@@ -13,7 +13,7 @@ const usePostRequest = ({ url, queryKey }: PostRequestProps) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (body) => {
+    mutationFn: async (body: any) => {
       try {
         const response = await axios.post(`${backendUrl}/v1/${url}`, body, {
           headers: {

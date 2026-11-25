@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
 
 const customTheme = createTheme({
   typography: {
-    fontFamily: '"Satoshi"'
+    fontFamily: '"Inter Variable", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif'
   }
 });
 

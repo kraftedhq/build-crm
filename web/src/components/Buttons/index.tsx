@@ -4,15 +4,16 @@ import { Link } from 'react-router-dom';
 
 interface CreateButtonProps {
   to?: string;
+  label?: string;
 }
 
-const CreateButton: FC<CreateButtonProps> = ({ to = 'create-new' }) => {
+const CreateButton: FC<CreateButtonProps> = ({ to = 'create-new', label = 'Add New' }) => {
   return (
     <Link
       to={to}
-      className="inline-flex items-center rounded bg-primary px-2 py-2 text-center text-xs font-medium text-white  hover:bg-opacity-90 md:justify-center md:px-4 md:text-sm xl:px-6">
+      className="inline-flex items-center rounded bg-primary px-2 py-2 text-center text-xs  text-white  hover:bg-opacity-90 md:justify-center md:px-4 md:text-sm xl:px-6">
       <PlusIcon className=" h-4 text-white" />
-      <span className=" ml-1 md:ml-2">Add New</span>
+      <span className=" ml-1 md:ml-2">{label}</span>
     </Link>
   );
 };
@@ -26,7 +27,7 @@ interface LoadingButtonProps {
 
 export const LoadingButton: FC<LoadingButtonProps> = ({ loading, text }) => {
   return (
-    <button className="my-4 inline-flex items-center justify-center rounded bg-primary px-5 py-2 text-center font-medium text-white hover:bg-opacity-90 md:my-8 lg:px-6 xl:px-8">
+    <button className="my-4 inline-flex items-center justify-center rounded bg-primary px-5 py-2 text-center text-sm font-medium text-white hover:bg-opacity-90 md:my-8 lg:px-6 xl:px-8">
       {!loading ? (
         text
       ) : (

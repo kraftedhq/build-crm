@@ -51,9 +51,18 @@ func HashPassword(password string) (string, error) {
 }
 
 func GetUserFromHeader(c *gin.Context) (*models.User, error) {
-	userNumber := c.Request.Header["User-Number"][0]
-	var user models.User
+	if value, exists := c.Get("authenticatedUser"); exists {
+		if user, ok := value.(*models.User); ok {
+			return user, nil
+		}
+	}
 
+	userNumber := strings.TrimSpace(c.GetHeader("User-Number"))
+	if userNumber == "" {
+		return nil, errors.New("User-Number not set")
+	}
+
+	var user models.User
 	if err := database.DB.Where("number = ?", userNumber).First(&user).Error; err != nil {
 		return nil, err
 	}

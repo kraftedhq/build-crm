@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.api
+    container_name: api
+    env_file:
+      - ./api/.env
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    volumes:
+      - ./api/templates:/api/templates
+    ports:
+      - "8080:8080"
+    networks:
+      - default
+
+  postgres:
+    env_file:
+      - ./api/.env
+    container_name: postgres_crm
+    image: postgres:15
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_PASSWORD: aPL!0gbo-D*3cZ1bU"ZK)'[st{o*C"A^0W'_^vNcBy6
+      POSTGRES_USER: postgres
+    restart: unless-stopped
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - default
+    ports:
+      - "5432:5432"
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.web
+    container_name: web
+    env_file:
+      - ./web/.env
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - default
+volumes:
+  postgres_data:
+
+networks:
+  default:
+    driver: bridge

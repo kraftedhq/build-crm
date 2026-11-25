@@ -1,0 +1,6 @@
+.env
+
+# Build files
+tmp
+gin.log
+main

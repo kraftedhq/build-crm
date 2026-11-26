@@ -4,11 +4,11 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	inventoryModels "rbbuildings.co.uk/crm/domain/inventory/models"
-	personnelModels "rbbuildings.co.uk/crm/domain/personnel/models"
-	quotationModels "rbbuildings.co.uk/crm/domain/quotation/models"
-	workActivityModels "rbbuildings.co.uk/crm/domain/work-activities/models"
-	"rbbuildings.co.uk/crm/pkg/database"
+	inventoryModels "krafted.africa/crm/domain/inventory/models"
+	personnelModels "krafted.africa/crm/domain/personnel/models"
+	quotationModels "krafted.africa/crm/domain/quotation/models"
+	workActivityModels "krafted.africa/crm/domain/work-activities/models"
+	"krafted.africa/crm/pkg/database"
 )
 
 func FetchMetrics(c *gin.Context) {

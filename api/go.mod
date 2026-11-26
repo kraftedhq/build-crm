@@ -1,4 +1,4 @@
-module rbbuildings.co.uk/crm
+module krafted.africa/crm
 
 go 1.21
 

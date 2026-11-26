@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"rbbuildings.co.uk/crm/pkg/database"
-	"rbbuildings.co.uk/crm/pkg/routes"
-	"rbbuildings.co.uk/crm/server"
+	"krafted.africa/crm/pkg/database"
+	"krafted.africa/crm/pkg/routes"
+	"krafted.africa/crm/server"
 
 	"github.com/joho/godotenv"
 )

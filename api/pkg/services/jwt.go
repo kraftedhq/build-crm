@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
-	"rbbuildings.co.uk/crm/commons"
+	"krafted.africa/crm/commons"
 )
 
 type TokenDetails struct {

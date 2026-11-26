@@ -6,10 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/commons"
-	inventoryModels "rbbuildings.co.uk/crm/domain/inventory/models"
-	materialModels "rbbuildings.co.uk/crm/domain/material-prices/models"
-	"rbbuildings.co.uk/crm/pkg/database"
+	"krafted.africa/crm/commons"
+	inventoryModels "krafted.africa/crm/domain/inventory/models"
+	materialModels "krafted.africa/crm/domain/material-prices/models"
+	"krafted.africa/crm/pkg/database"
 )
 
 func CreateWarehouse(c *gin.Context) {
@@ -348,11 +348,15 @@ func UpdateInventoryItem(c *gin.Context) {
 		return
 	}
 
-	item.MaterialNumber = payload.MaterialNumber
-	item.WarehouseNumber = payload.WarehouseNumber
-	item.Quantity = payload.Quantity
-	item.ReorderLevel = payload.ReorderLevel
-	if err := database.DB.Save(&item).Error; err != nil {
+	updates := inventoryModels.InventoryItem{
+		MaterialNumber:  payload.MaterialNumber,
+		WarehouseNumber: payload.WarehouseNumber,
+		Quantity:        payload.Quantity,
+		ReorderLevel:    payload.ReorderLevel,
+	}
+	if err := database.DB.Model(&item).Select(
+		"MaterialNumber", "WarehouseNumber", "Quantity", "ReorderLevel",
+	).Updates(updates).Error; err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Inventory item could not be updated"})
 		return
 	}

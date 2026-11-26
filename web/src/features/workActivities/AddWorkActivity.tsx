@@ -7,13 +7,7 @@ import { notifyError, notifySuccess } from '../../components/toasts';
 import useGetRequest from '../../hooks/useGetRequest';
 import usePostRequest from '../../hooks/usePostRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
-
-const stages = [
-  { value: 'PLANNED', label: 'Planned' },
-  { value: 'IN_PROGRESS', label: 'In progress' },
-  { value: 'DONE', label: 'Done' },
-  { value: 'ON_HOLD', label: 'On hold' }
-];
+import { stages } from '../../shared/stages';
 
 const AddWorkActivity: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -114,9 +108,9 @@ const AddWorkActivity: React.FC = () => {
                   value={activity.stage}
                   onChange={(e) => setActivity({ ...activity, stage: e.target.value })}
                   className="input-class mt-2">
-                  {stages.map((stage) => (
-                    <option key={stage.value} value={stage.value}>
-                      {stage.label}
+                  {Object.entries(stages).map(([key, stage]) => (
+                    <option key={key} value={key}>
+                      {stage}
                     </option>
                   ))}
                 </select>

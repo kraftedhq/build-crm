@@ -1,6 +1,6 @@
-import { TrashIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 
+import EntityActions from '../../components/Actions';
 import { FeaturePageHeader } from '../../components/FeaturePageHeader';
 import { TableLoader } from '../../components/Loaders/TableLoader';
 import { DeleteModal } from '../../components/Modals/DeleteModal';
@@ -10,6 +10,7 @@ import { notifyError, notifySuccess } from '../../components/toasts';
 import useDeleteRequest from '../../hooks/useDeleteRequest';
 import useGetRequest from '../../hooks/useGetRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
+import { workActivityStageLabels } from '../../shared/stages';
 
 const WorkActivities = () => {
   const [showModal, setShowModal] = useState(false);
@@ -65,7 +66,7 @@ const WorkActivities = () => {
                 <TableData>{activity.title}</TableData>
                 <TableData>{activity.start_date?.substring(0, 10) || '-'}</TableData>
                 <TableData>{activity.estimated_completion_date?.substring(0, 10) || '-'}</TableData>
-                <TableData>{activity.stage}</TableData>
+                <TableData>{workActivityStageLabels[activity.stage] || activity.stage}</TableData>
                 <TableData>{activity.assigned_person_name || activity.assigned_person}</TableData>
                 <TableData>{activity.people_involved || '-'}</TableData>
                 <TableData>{activity.tools_needed || '-'}</TableData>
@@ -73,15 +74,13 @@ const WorkActivities = () => {
                 <TableData>£ {Number(activity.estimate || 0).toLocaleString()}</TableData>
                 <TableData>{activity.notes || '-'}</TableData>
                 <TableData>
-                  <button
-                    className="hover:text-danger"
-                    aria-label="Delete work activity"
-                    onClick={() => {
+                  <EntityActions
+                    editUrl={`/dashboard/work-activities/edit/${activity.number}`}
+                    onTrashClick={() => {
                       setSelected(activity.number);
                       setShowModal(true);
-                    }}>
-                    <TrashIcon className="h-4" />
-                  </button>
+                    }}
+                  />
                 </TableData>
               </tr>
             ))}

@@ -2,13 +2,13 @@ package migrations
 
 import (
 	"gorm.io/gorm"
-	authModels "rbbuildings.co.uk/crm/domain/auth/models"
-	customerModels "rbbuildings.co.uk/crm/domain/customer/models"
-	inventoryModels "rbbuildings.co.uk/crm/domain/inventory/models"
-	materialModels "rbbuildings.co.uk/crm/domain/material-prices/models"
-	personnelModels "rbbuildings.co.uk/crm/domain/personnel/models"
-	quotationModel "rbbuildings.co.uk/crm/domain/quotation/models"
-	workActivityModels "rbbuildings.co.uk/crm/domain/work-activities/models"
+	authModels "krafted.africa/crm/domain/auth/models"
+	customerModels "krafted.africa/crm/domain/customer/models"
+	inventoryModels "krafted.africa/crm/domain/inventory/models"
+	materialModels "krafted.africa/crm/domain/material-prices/models"
+	personnelModels "krafted.africa/crm/domain/personnel/models"
+	quotationModel "krafted.africa/crm/domain/quotation/models"
+	workActivityModels "krafted.africa/crm/domain/work-activities/models"
 )
 
 func Init(DB *gorm.DB) error {

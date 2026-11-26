@@ -5,9 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/commons"
-	personnelModels "rbbuildings.co.uk/crm/domain/personnel/models"
-	"rbbuildings.co.uk/crm/pkg/database"
+	"krafted.africa/crm/commons"
+	personnelModels "krafted.africa/crm/domain/personnel/models"
+	"krafted.africa/crm/pkg/database"
 )
 
 func CreatePersonnel(c *gin.Context) {
@@ -67,6 +67,72 @@ func FetchPersonnelDetails(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": person})
+}
+
+func UpdatePersonnel(c *gin.Context) {
+	var payload struct {
+		Name       string `json:"name"`
+		Email      string `json:"email"`
+		Phone      string `json:"phone"`
+		Role       string `json:"role"`
+		JobTitle   string `json:"job_title"`
+		Department string `json:"department"`
+		Address    string `json:"address"`
+		Status     string `json:"status"`
+		Notes      string `json:"notes"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid input"})
+		return
+	}
+	if payload.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Personnel name is required"})
+		return
+	}
+	if payload.Status != "" && payload.Status != "ACTIVE" && payload.Status != "INACTIVE" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Personnel status must be ACTIVE or INACTIVE"})
+		return
+	}
+
+	var person personnelModels.Personnel
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&person).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Personnel not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch personnel"})
+		return
+	}
+
+	// Update the personnel record
+	status := payload.Status
+	if status == "" {
+		status = person.Status
+	}
+
+	updates := personnelModels.Personnel{
+		Name:       payload.Name,
+		Email:      payload.Email,
+		Phone:      payload.Phone,
+		Role:       payload.Role,
+		JobTitle:   payload.JobTitle,
+		Department: payload.Department,
+		Address:    payload.Address,
+		Status:     status,
+		Notes:      payload.Notes,
+	}
+
+	if err := database.DB.Model(&person).Select(
+		"Name", "Email", "Phone", "Role", "JobTitle", "Department", "Address", "Status", "Notes",
+	).Updates(updates).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Personnel could not be updated"})
+		return
+	}
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&person).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to reload updated personnel"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Personnel updated successfully", "data": person})
 }
 
 func DeletePersonnel(c *gin.Context) {

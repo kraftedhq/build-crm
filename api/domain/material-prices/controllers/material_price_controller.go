@@ -5,12 +5,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/commons"
-	"rbbuildings.co.uk/crm/domain/material-prices/api/requests"
-	"rbbuildings.co.uk/crm/domain/material-prices/api/responses"
-	"rbbuildings.co.uk/crm/domain/material-prices/models"
-	"rbbuildings.co.uk/crm/pkg/database"
-	"rbbuildings.co.uk/crm/pkg/helpers"
+	"krafted.africa/crm/commons"
+	"krafted.africa/crm/domain/material-prices/api/requests"
+	"krafted.africa/crm/domain/material-prices/api/responses"
+	"krafted.africa/crm/domain/material-prices/models"
+	"krafted.africa/crm/pkg/database"
+	"krafted.africa/crm/pkg/helpers"
 )
 
 func CreateMaterialPrice(c *gin.Context) {
@@ -182,7 +182,9 @@ func UpdateMaterialPrice(c *gin.Context) {
 		UnitCost: payload.UnitCost,
 	}
 
-	if err := database.DB.Model(&material).Where("number = ?", materialNumber).Updates(&updateMaterial).Error; err != nil {
+	if err := database.DB.Model(&material).Where("number = ?", materialNumber).Select(
+		"Name", "UnitCost",
+	).Updates(updateMaterial).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update material price"})
 		return
 	}

@@ -8,12 +8,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/commons"
-	"rbbuildings.co.uk/crm/domain/customer/api/requests"
-	"rbbuildings.co.uk/crm/domain/customer/api/responses"
-	"rbbuildings.co.uk/crm/domain/customer/models"
-	"rbbuildings.co.uk/crm/pkg/database"
-	"rbbuildings.co.uk/crm/pkg/helpers"
+	"krafted.africa/crm/commons"
+	"krafted.africa/crm/domain/customer/api/requests"
+	"krafted.africa/crm/domain/customer/api/responses"
+	"krafted.africa/crm/domain/customer/models"
+	"krafted.africa/crm/pkg/database"
+	"krafted.africa/crm/pkg/helpers"
 )
 
 func CreateCustomer(c *gin.Context) {
@@ -235,7 +235,10 @@ func UpdateCustomer(c *gin.Context) {
 		Province:                 payload.Province,
 	}
 
-	if err := database.DB.Model(&customer).Where("number = ?", customerNumber).Updates(&updateCustomer).Error; err != nil {
+	if err := database.DB.Model(&customer).Where("number = ?", customerNumber).Select(
+		"FirstName", "OtherName", "PhoneNumber", "StreetAddress", "AlternativeStreetAddress",
+		"PostalCode", "EmailAddress", "City", "Status", "Province",
+	).Updates(updateCustomer).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update customer"})
 		return
 	}

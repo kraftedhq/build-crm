@@ -10,12 +10,12 @@ import (
 
 	"github.com/badoux/checkmail"
 	"github.com/gin-gonic/gin"
-	"rbbuildings.co.uk/crm/commons"
-	"rbbuildings.co.uk/crm/domain/auth/api/requests"
-	"rbbuildings.co.uk/crm/domain/auth/api/responses"
-	"rbbuildings.co.uk/crm/domain/auth/models"
-	"rbbuildings.co.uk/crm/pkg/database"
-	"rbbuildings.co.uk/crm/pkg/services"
+	"krafted.africa/crm/commons"
+	"krafted.africa/crm/domain/auth/api/requests"
+	"krafted.africa/crm/domain/auth/api/responses"
+	"krafted.africa/crm/domain/auth/models"
+	"krafted.africa/crm/pkg/database"
+	"krafted.africa/crm/pkg/services"
 )
 
 func RegisterUser(c *gin.Context) {

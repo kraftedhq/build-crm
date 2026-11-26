@@ -6,17 +6,17 @@ import (
 
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
-	"rbbuildings.co.uk/crm/commons"
-	authControllers "rbbuildings.co.uk/crm/domain/auth/controllers"
-	customerControllers "rbbuildings.co.uk/crm/domain/customer/controllers"
-	inventoryControllers "rbbuildings.co.uk/crm/domain/inventory/controllers"
-	materialControllers "rbbuildings.co.uk/crm/domain/material-prices/controllers"
-	metricsControllers "rbbuildings.co.uk/crm/domain/metrics/controllers"
-	personnelControllers "rbbuildings.co.uk/crm/domain/personnel/controllers"
-	quotationControllers "rbbuildings.co.uk/crm/domain/quotation/controllers"
-	workActivityControllers "rbbuildings.co.uk/crm/domain/work-activities/controllers"
-	"rbbuildings.co.uk/crm/integrations"
-	"rbbuildings.co.uk/crm/pkg/middleware"
+	"krafted.africa/crm/commons"
+	authControllers "krafted.africa/crm/domain/auth/controllers"
+	customerControllers "krafted.africa/crm/domain/customer/controllers"
+	inventoryControllers "krafted.africa/crm/domain/inventory/controllers"
+	materialControllers "krafted.africa/crm/domain/material-prices/controllers"
+	metricsControllers "krafted.africa/crm/domain/metrics/controllers"
+	personnelControllers "krafted.africa/crm/domain/personnel/controllers"
+	quotationControllers "krafted.africa/crm/domain/quotation/controllers"
+	workActivityControllers "krafted.africa/crm/domain/work-activities/controllers"
+	"krafted.africa/crm/integrations"
+	"krafted.africa/crm/pkg/middleware"
 )
 
 func Routes() (*gin.Engine, error) {
@@ -109,6 +109,8 @@ func Routes() (*gin.Engine, error) {
 		{
 			workActivities.POST("", workActivityControllers.CreateWorkActivity)
 			workActivities.GET("", workActivityControllers.FetchWorkActivities)
+			workActivities.GET("/:number", workActivityControllers.FetchWorkActivity)
+			workActivities.PATCH("/:number", workActivityControllers.UpdateWorkActivity)
 			workActivities.DELETE("/:number", workActivityControllers.DeleteWorkActivity)
 		}
 
@@ -133,6 +135,7 @@ func Routes() (*gin.Engine, error) {
 			personnel.POST("", personnelControllers.CreatePersonnel)
 			personnel.GET("", personnelControllers.FetchPersonnel)
 			personnel.GET("/:number", personnelControllers.FetchPersonnelDetails)
+			personnel.PATCH("/:number", personnelControllers.UpdatePersonnel)
 			personnel.DELETE("/:number", personnelControllers.DeletePersonnel)
 		}
 	}

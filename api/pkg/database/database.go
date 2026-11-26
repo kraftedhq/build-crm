@@ -10,7 +10,7 @@ import (
 	slogGorm "github.com/orandin/slog-gorm"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/pkg/migrations"
+	"krafted.africa/crm/pkg/migrations"
 )
 
 var (

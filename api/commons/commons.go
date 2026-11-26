@@ -12,8 +12,8 @@ import (
 	"github.com/alexedwards/argon2id"
 	"github.com/gin-gonic/gin"
 	uuid "github.com/satori/go.uuid"
-	"rbbuildings.co.uk/crm/domain/auth/models"
-	"rbbuildings.co.uk/crm/pkg/database"
+	"krafted.africa/crm/domain/auth/models"
+	"krafted.africa/crm/pkg/database"
 )
 
 func Health(c *gin.Context) {

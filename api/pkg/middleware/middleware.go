@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"rbbuildings.co.uk/crm/commons"
-	"rbbuildings.co.uk/crm/pkg/services"
+	"krafted.africa/crm/commons"
+	"krafted.africa/crm/pkg/services"
 )
 
 func AuthorizeJWT() gin.HandlerFunc {

@@ -36,6 +36,7 @@ import UserDetails from './features/userManagement/UserDetails';
 import Users from './features/userManagement/Users';
 import WorkActivities from './features/workActivities';
 import AddWorkActivity from './features/workActivities/AddWorkActivity';
+import EditWorkActivity from './features/workActivities/EditWorkActivity';
 import ResetPassword from './pages/Authentication/ResetPassword';
 import SetPassword from './pages/Authentication/SetPassword';
 import SignIn from './pages/Authentication/SignIn';
@@ -156,6 +157,16 @@ export const protectedRoutes: AppRoute[] = [
     title: 'Create Work Activity | RB Buildings',
     component: AddWorkActivity
   },
+  {
+    path: 'dashboard/work-activities/edit/:number',
+    title: 'Edit Work Activity | RB Buildings',
+    component: EditWorkActivity
+  },
   { path: 'dashboard/personnel', title: 'Personnel | RB Buildings', component: Personnel },
-  { path: 'dashboard/personnel/create-new', title: 'Add Personnel | RB Buildings', component: AddPersonnel }
+  { path: 'dashboard/personnel/create-new', title: 'Add Personnel | RB Buildings', component: AddPersonnel },
+  {
+    path: 'dashboard/personnel/edit/:number',
+    title: 'Edit Personnel | RB Buildings',
+    component: EditPersonnel
+  }
 ];

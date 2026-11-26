@@ -6,12 +6,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"rbbuildings.co.uk/crm/commons"
-	"rbbuildings.co.uk/crm/domain/auth/api/requests"
-	"rbbuildings.co.uk/crm/domain/auth/api/responses"
-	"rbbuildings.co.uk/crm/domain/auth/models"
-	"rbbuildings.co.uk/crm/pkg/database"
-	"rbbuildings.co.uk/crm/pkg/services"
+	"krafted.africa/crm/commons"
+	"krafted.africa/crm/domain/auth/api/requests"
+	"krafted.africa/crm/domain/auth/api/responses"
+	"krafted.africa/crm/domain/auth/models"
+	"krafted.africa/crm/pkg/database"
+	"krafted.africa/crm/pkg/services"
 )
 
 func InviteUser(c *gin.Context) {
@@ -143,7 +143,9 @@ func EditProfile(c *gin.Context) {
 		Phone:     payload.Phone,
 	}
 
-	if err := database.DB.Model(&user).Where("number = ?", user.Number).Updates(&updateUser).Error; err != nil {
+	if err := database.DB.Model(&user).Where("number = ?", user.Number).Select(
+		"FirstName", "OtherName", "Email", "Phone",
+	).Updates(updateUser).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update profile"})
 		return
 	}
@@ -266,7 +268,9 @@ func EditUserDetails(c *gin.Context) {
 		IsAdmin:   adminRole,
 	}
 
-	if err := database.DB.Model(&selectedUser).Where("number = ?", userNumber).Updates(&updateUser).Error; err != nil {
+	if err := database.DB.Model(&selectedUser).Where("number = ?", userNumber).Select(
+		"Role", "Status", "FirstName", "OtherName", "Email", "Phone", "IsAdmin",
+	).Updates(updateUser).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update user"})
 		return
 	}

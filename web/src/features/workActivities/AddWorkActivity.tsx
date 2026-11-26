@@ -8,6 +8,13 @@ import useGetRequest from '../../hooks/useGetRequest';
 import usePostRequest from '../../hooks/usePostRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
 
+const stages = [
+  { value: 'PLANNED', label: 'Planned' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'DONE', label: 'Done' },
+  { value: 'ON_HOLD', label: 'On hold' }
+];
+
 const AddWorkActivity: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [activity, setActivity] = useState({
@@ -107,10 +114,11 @@ const AddWorkActivity: React.FC = () => {
                   value={activity.stage}
                   onChange={(e) => setActivity({ ...activity, stage: e.target.value })}
                   className="input-class mt-2">
-                  <option value="PLANNED">Planned</option>
-                  <option value="IN_PROGRESS">In progress</option>
-                  <option value="DONE">Done</option>
-                  <option value="ON_HOLD">On hold</option>
+                  {stages.map((stage) => (
+                    <option key={stage.value} value={stage.value}>
+                      {stage.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="sm:col-span-3">

@@ -3,8 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 interface ActionsProps {
-  editUrl: string;
-  detailsUrl: string;
+  editUrl?: string;
+  detailsUrl?: string;
   onTrashClick: () => void;
 }
 
@@ -45,19 +45,23 @@ const Actions: React.FC<ActionsProps> = ({ editUrl, detailsUrl, onTrashClick }) 
 
       <div className={` ${dropdownOpen ? 'relative z-10' : 'hidden'}  divide-y divide-gray-100 rounded `}>
         <div className="absolute -left-10 z-10 w-auto justify-start rounded-md border border-[#eee] bg-white py-2 text-13 text-gray-700 shadow ">
-          <Link className="flex flex-row items-center px-3 py-2" to={detailsUrl}>
-            <span>
-              <EyeIcon className="mr-3 h-4 text-sky-700" />
-            </span>
-            <span className="pr-3 text-sm">View</span>
-          </Link>
+          {detailsUrl && (
+            <Link className="flex flex-row items-center px-3 py-2" to={detailsUrl}>
+              <span>
+                <EyeIcon className="mr-3 h-4 text-sky-700" />
+              </span>
+              <span className="pr-3 text-sm">View</span>
+            </Link>
+          )}
 
-          <Link className=" flex flex-row items-center px-3 py-2" to={editUrl}>
-            <span>
-              <PencilSquareIcon className="mr-3 h-4" />
-            </span>
-            <span className=" pr-3 text-sm">Edit</span>
-          </Link>
+          {editUrl && (
+            <Link className=" flex flex-row items-center px-3 py-2" to={editUrl}>
+              <span>
+                <PencilSquareIcon className="mr-3 h-4" />
+              </span>
+              <span className=" pr-3 text-sm">Edit</span>
+            </Link>
+          )}
 
           <span className="flex cursor-pointer flex-row items-center px-3 py-2" onClick={onTrashClick}>
             <button className="  text-red-700 hover:text-primary">

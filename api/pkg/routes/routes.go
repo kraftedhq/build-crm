@@ -123,6 +123,9 @@ func Routes() (*gin.Engine, error) {
 			inventory.GET("allocations", inventoryControllers.FetchAllocations)
 			inventory.GET("reports", inventoryControllers.FetchInventoryReports)
 			inventory.POST("items", inventoryControllers.CreateInventoryItem)
+			inventory.GET("/:number", inventoryControllers.FetchInventoryItem)
+			inventory.PATCH("/:number", inventoryControllers.UpdateInventoryItem)
+			inventory.DELETE("/:number", inventoryControllers.DeleteInventoryItem)
 		}
 
 		personnel := v1.Group("/personnel")

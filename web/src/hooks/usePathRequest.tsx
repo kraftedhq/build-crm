@@ -7,13 +7,13 @@ interface PatchRequestProps {
   queryKey: string;
 }
 
-const usePatchRequest = ({ url, queryKey }: PatchRequestProps) => {
+const usePatchRequest = <TVariables = void,>({ url, queryKey }: PatchRequestProps) => {
   const token = localStorage.getItem('token');
   const userIdentifier = localStorage.getItem('userNumber');
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (body) => {
+  return useMutation<any, Error, TVariables>({
+    mutationFn: (body: TVariables) => {
       return axios.patch(`${backendUrl}/v1/${url}`, body, {
         headers: {
           Authorization: `Bearer ${token}`,

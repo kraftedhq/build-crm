@@ -14,7 +14,7 @@ import { Loader } from '../../components/Loaders/TableLoader';
 import { notifyError, notifySuccess } from '../../components/toasts';
 import { usePrice } from '../../context/PriceContext';
 import useGetRequest from '../../hooks/useGetRequest';
-import usePatchRequest from '../../hooks/usePathRequest';
+import usePatchRequest from '../../hooks/usePatchRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
 import {
   basePlateType,

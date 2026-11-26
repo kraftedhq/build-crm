@@ -11,7 +11,7 @@ import { QuotationLabel } from '../../components/Forms';
 import { Loader } from '../../components/Loaders/TableLoader';
 import { notifyError, notifySuccess } from '../../components/toasts';
 import useGetRequest from '../../hooks/useGetRequest';
-import usePatchRequest from '../../hooks/usePathRequest';
+import usePatchRequest from '../../hooks/usePatchRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
 import { MaterialSchema } from '../../types/schemas';
 

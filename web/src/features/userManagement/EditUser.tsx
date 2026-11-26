@@ -11,7 +11,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { QuotationLabel } from '../../components/Forms';
 import { notifyError, notifySuccess } from '../../components/toasts';
 import useGetRequest from '../../hooks/useGetRequest';
-import usePatchRequest from '../../hooks/usePathRequest';
+import usePatchRequest from '../../hooks/usePatchRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
 import { roleTypes, userStatuses } from '../../types';
 import { EditUserSchema } from '../../types/schemas';

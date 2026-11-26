@@ -274,6 +274,91 @@ func CreateInventoryItem(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Inventory item created successfully", "data": item})
 }
 
+func DeleteInventoryItem(c *gin.Context) {
+	var item inventoryModels.InventoryItem
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&item).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "Inventory item not found"})
+		return
+	}
+	if err := database.DB.Delete(&item).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Inventory item could not be deleted"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Inventory item deleted successfully"})
+}
+
+func FetchInventoryItem(c *gin.Context) {
+	var item inventoryModels.InventoryItem
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&item).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Inventory item not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch inventory item"})
+		return
+	}
+
+	var material materialModels.MaterialPrice
+	var warehouse inventoryModels.Warehouse
+	database.DB.Where("number = ?", item.MaterialNumber).First(&material)
+	database.DB.Where("number = ?", item.WarehouseNumber).First(&warehouse)
+
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{
+		"number": item.Number, "material_number": item.MaterialNumber,
+		"material_name": material.Name, "warehouse_number": item.WarehouseNumber,
+		"warehouse_name": warehouse.Name, "quantity": item.Quantity,
+		"reorder_level": item.ReorderLevel, "low_stock": item.Quantity <= item.ReorderLevel,
+	}})
+}
+
+func UpdateInventoryItem(c *gin.Context) {
+	var item inventoryModels.InventoryItem
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&item).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Inventory item not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch inventory item"})
+		return
+	}
+
+	var payload struct {
+		MaterialNumber  string  `json:"material_number"`
+		WarehouseNumber string  `json:"warehouse_number"`
+		Quantity        float64 `json:"quantity"`
+		ReorderLevel    float64 `json:"reorder_level"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil || payload.MaterialNumber == "" || payload.WarehouseNumber == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Material and warehouse are required"})
+		return
+	}
+	if payload.Quantity < 0 || payload.ReorderLevel < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Quantity and reorder level must not be negative"})
+		return
+	}
+
+	var existing inventoryModels.InventoryItem
+	err := database.DB.Where("material_number = ? AND warehouse_number = ? AND number != ?", payload.MaterialNumber, payload.WarehouseNumber, item.Number).First(&existing).Error
+	if err == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "This material already exists in the selected warehouse"})
+		return
+	}
+	if err != gorm.ErrRecordNotFound {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to check inventory"})
+		return
+	}
+
+	item.MaterialNumber = payload.MaterialNumber
+	item.WarehouseNumber = payload.WarehouseNumber
+	item.Quantity = payload.Quantity
+	item.ReorderLevel = payload.ReorderLevel
+	if err := database.DB.Save(&item).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Inventory item could not be updated"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Inventory item updated successfully", "data": item})
+}
+
 func normalizeMovement(value string) string {
 	if value == "in" {
 		return "IN"

@@ -1,0 +1,441 @@
+import { type SubmitEvent, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, Navigate, Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { Eye, Pencil, Search, Trash2, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger
+} from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { configProperties } from "@/config";
+import { useAuth } from "@/hooks/use-auth";
+import useGetRequest from "@/hooks/use-get-request";
+import usePatchRequest from "@/hooks/use-patch-request";
+import usePostRequest from "@/hooks/use-post-request";
+import { notifyError, notifySuccess } from "@/lib/utils";
+import { deleteApi } from "@/services/api-service";
+import type {
+  InviteUserPayload,
+  ManagedUser,
+  ManagedUserRole,
+  ManagedUserStatus,
+  UpdateManagedUserPayload
+} from "@/types";
+
+const roles: Array<{ value: ManagedUserRole; label: string }> = [
+  { value: "STAFF", label: "Staff" },
+  { value: "ADMIN", label: "Administrator" }
+];
+
+const statuses: Array<{ value: ManagedUserStatus; label: string }> = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "DEACTIVATED", label: "Deactivated" }
+];
+
+export function UserManagementLayout() {
+  const { userRole } = useAuth();
+  if (userRole !== configProperties.roles.admin) return <Navigate to="/dashboard" />;
+  return <Outlet />;
+}
+
+export function UsersPage() {
+  const { data, isLoading, isError } = useGetRequest<ManagedUser[]>("users", "users");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const queryClient = useQueryClient();
+  const deleteUser = useMutation({
+    mutationFn: (number: string) => deleteApi(`users/${number}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] })
+  });
+  const users = (data?.data ?? []).filter((user) => {
+    const term = search.trim().toLowerCase();
+    return !term || [user.name, user.email, user.role, user.status].some((value) => value.toLowerCase().includes(term));
+  });
+
+  async function removeUser(user: ManagedUser) {
+    if (!window.confirm(`Remove CRM access for ${user.name}?`)) return;
+    try {
+      await deleteUser.mutateAsync(user.number);
+      notifySuccess("User access removed");
+    } catch (error) {
+      notifyError(error instanceof Error ? error.message : "User could not be deleted");
+    }
+  }
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">User Management</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Manage CRM access, roles, and invitations.</p>
+        </div>
+        <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
+          <SheetTrigger asChild>
+            <Button>
+              <UserPlus aria-hidden="true" />
+              Invite user
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+            <SheetHeader>
+              <SheetTitle>Invite a user</SheetTitle>
+              <SheetDescription>Send an invitation to join the CRM.</SheetDescription>
+            </SheetHeader>
+            <InviteUserForm onInvited={() => setInviteOpen(false)} />
+          </SheetContent>
+        </Sheet>
+      </header>
+
+      <div className="max-w-sm space-y-1.5">
+        <Label htmlFor="user-search">Search users</Label>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <Input
+            id="user-search"
+            className="pl-9"
+            placeholder="Name, email, role, or status"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="bg-background overflow-hidden rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
+                  Loading users...
+                </TableCell>
+              </TableRow>
+            )}
+            {isError && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-destructive h-24 text-center">
+                  Could not load users.
+                </TableCell>
+              </TableRow>
+            )}
+            {!isLoading && !isError && users.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
+                  {search ? "No users match that search." : "No users to manage yet. Invite someone to get started."}
+                </TableCell>
+              </TableRow>
+            )}
+            {!isError &&
+              users.map((user) => (
+                <TableRow key={user.number}>
+                  <TableCell className="font-medium">{user.name}</TableCell>
+                  <TableCell>
+                    <span className={user.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
+                      {statusLabel(user.status)}
+                    </span>
+                  </TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>{user.phone || "—"}</TableCell>
+                  <TableCell>{roleLabel(user.role)}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
+                        <Link to="/dashboard/settings/users/$number" params={{ number: user.number }}>
+                          <Eye aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${user.name}`}>
+                        <Link to="/dashboard/settings/users/edit/$number" params={{ number: user.number }}>
+                          <Pencil aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`Delete ${user.name}`}
+                        disabled={deleteUser.isPending}
+                        onClick={() => removeUser(user)}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+          </TableBody>
+        </Table>
+      </div>
+      <p className="text-muted-foreground text-sm">{data?.total ?? data?.data?.length ?? 0} users</p>
+    </section>
+  );
+}
+
+function InviteUserForm({ onInvited }: { onInvited: () => void }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [role, setRole] = useState<ManagedUserRole>("STAFF");
+  const inviteUser = usePostRequest({ url: "users/invite", queryKey: "users" });
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const payload: InviteUserPayload = {
+      first_name: String(formData.get("first_name") ?? "").trim(),
+      other_name: String(formData.get("other_name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      telephone: String(formData.get("telephone") ?? "").trim(),
+      role
+    };
+    void sendInvite(payload);
+  }
+
+  async function sendInvite(payload: InviteUserPayload) {
+    try {
+      await inviteUser.mutateAsync(payload);
+      notifySuccess("Invitation sent");
+      formRef.current?.reset();
+      setRole("STAFF");
+      onInvited();
+    } catch (error) {
+      notifyError(error instanceof Error ? error.message : "Invitation could not be sent");
+    }
+  }
+
+  return (
+    <form ref={formRef} className="flex flex-1 flex-col gap-5 px-4" onSubmit={submit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-first-name">
+            First name <span className="text-destructive">*</span>
+          </Label>
+          <Input id="invite-first-name" name="first_name" required autoComplete="given-name" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-last-name">
+            Last name <span className="text-destructive">*</span>
+          </Label>
+          <Input id="invite-last-name" name="other_name" required autoComplete="family-name" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="invite-email">
+            Email <span className="text-destructive">*</span>
+          </Label>
+          <Input id="invite-email" name="email" type="email" required autoComplete="email" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="invite-telephone">Telephone</Label>
+          <Input id="invite-telephone" name="telephone" type="tel" autoComplete="tel" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="invite-role">
+            Role <span className="text-destructive">*</span>
+          </Label>
+          <Select name="role" value={role} onValueChange={(value) => setRole(value as ManagedUserRole)} required>
+            <SelectTrigger id="invite-role" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {roles.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <SheetFooter className="px-0">
+        <Button type="submit" disabled={inviteUser.isPending}>
+          {inviteUser.isPending ? "Sending invitation..." : "Send invitation"}
+        </Button>
+        <SheetClose asChild>
+          <Button type="button" variant="outline">
+            Cancel
+          </Button>
+        </SheetClose>
+      </SheetFooter>
+    </form>
+  );
+}
+
+export function UserDetailsPage() {
+  const { number } = useParams({ from: "/dashboard/settings/users/$number" });
+  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${number}`, `user-${number}`, {
+    number
+  });
+  const user = data?.data;
+
+  if (isLoading) return <p className="text-muted-foreground text-sm">Loading user...</p>;
+  if (isError || !user) return <p className="text-destructive text-sm">Could not load this user.</p>;
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-muted-foreground text-sm">CRM user</p>
+          <h1 className="text-xl font-semibold">{user.name}</h1>
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/dashboard/settings/users/edit/$number" params={{ number }}>
+            Edit user
+          </Link>
+        </Button>
+      </header>
+      <dl className="grid gap-x-8 gap-y-5 border-t py-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <dt className="text-muted-foreground text-sm">Email</dt>
+          <dd className="mt-1 text-sm font-medium break-all">{user.email}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">Telephone</dt>
+          <dd className="mt-1 text-sm font-medium">{user.phone || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">Role</dt>
+          <dd className="mt-1 text-sm font-medium">{roleLabel(user.role)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">Status</dt>
+          <dd className="mt-1 text-sm font-medium">{statusLabel(user.status)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+export function EditUserPage() {
+  const { number } = useParams({ from: "/dashboard/settings/users/edit/$number" });
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${number}`, `user-${number}`, {
+    number
+  });
+  const updateUser = usePatchRequest<UpdateManagedUserPayload>({ url: `users/${number}`, queryKey: `user-${number}` });
+  const user = data?.data;
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const payload: UpdateManagedUserPayload = {
+      first_name: String(formData.get("first_name") ?? "").trim(),
+      other_name: String(formData.get("other_name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      phone: String(formData.get("phone") ?? "").trim(),
+      role: formData.get("role") === "ADMIN" ? "ADMIN" : "STAFF",
+      status: statuses.some(({ value }) => value === formData.get("status"))
+        ? (formData.get("status") as ManagedUserStatus)
+        : "INACTIVE"
+    };
+    void saveUser(payload);
+  }
+
+  async function saveUser(payload: UpdateManagedUserPayload) {
+    try {
+      await updateUser.mutateAsync(payload);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["users"] }),
+        queryClient.invalidateQueries({ queryKey: [`user-${number}`] })
+      ]);
+      notifySuccess("User updated");
+      await navigate({ to: "/dashboard/settings/users" });
+    } catch (error) {
+      notifyError(error instanceof Error ? error.message : "User could not be updated");
+    }
+  }
+
+  if (isLoading) return <p className="text-muted-foreground text-sm">Loading user...</p>;
+  if (isError || !user) return <p className="text-destructive text-sm">Could not load this user.</p>;
+
+  return (
+    <section className="max-w-3xl space-y-5">
+      <header>
+        <h1 className="text-xl font-semibold">Edit user</h1>
+      </header>
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-first-name">First name</Label>
+          <Input id="user-first-name" name="first_name" required defaultValue={user.first_name} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-last-name">Last name</Label>
+          <Input id="user-last-name" name="other_name" required defaultValue={user.other_name} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-email">Email</Label>
+          <Input id="user-email" name="email" type="email" readOnly defaultValue={user.email} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-phone">Telephone</Label>
+          <Input id="user-phone" name="phone" type="tel" defaultValue={user.phone} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-role">Role</Label>
+          <Select name="role" defaultValue={user.role}>
+            <SelectTrigger id="user-role" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {roles.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="user-status">Status</Label>
+          <Select name="status" defaultValue={user.status}>
+            <SelectTrigger id="user-status" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statuses.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex gap-2 sm:col-span-2">
+          <Button type="submit" disabled={updateUser.isPending}>
+            {updateUser.isPending ? "Saving..." : "Save changes"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/settings/users" })}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function roleLabel(role: ManagedUserRole) {
+  return roles.find((item) => item.value === role)?.label ?? role;
+}
+
+function statusLabel(status: ManagedUserStatus) {
+  return statuses.find((item) => item.value === status)?.label ?? status;
+}

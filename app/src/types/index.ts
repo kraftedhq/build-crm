@@ -119,6 +119,25 @@ export interface QuotationOption {
   generated_quotation_number?: string;
 }
 
+export type QuotationStatus = "DRAFT" | "SENT" | "REVISED" | "EXPIRED" | "CANCELLED" | "CONVERTED";
+
+export interface Quotation {
+  number: string;
+  generated_quotation_number?: string;
+  quotation_number?: string;
+  created_at: string;
+  updated_at?: string;
+  customer: string;
+  status: QuotationStatus | string;
+  email_address?: string;
+  phone_number?: string;
+  street_address?: string;
+  postal_code?: string;
+  city?: string;
+  province?: string;
+  building_type?: string;
+}
+
 export interface ProjectAllocation {
   number: string;
   project_number: string;

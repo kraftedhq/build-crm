@@ -1,4 +1,3 @@
-import userThree from '../assets/user-03.png';
 import Breadcrumb from '../components/Breadcrumb';
 import DefaultLayout from '../layout/DefaultLayout';
 
@@ -197,9 +196,7 @@ const Settings = () => {
               <div className="p-7">
                 <form action="#">
                   <div className="mb-4 flex items-center gap-3">
-                    <div className="h-14 w-14 rounded-full">
-                      <img src={userThree} alt="User" />
-                    </div>
+                    <div className="h-14 w-14 rounded-full"></div>
                     <div>
                       <span className="mb-1.5 text-black dark:text-white">Edit your photo</span>
                       <span className="flex gap-2.5">

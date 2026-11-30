@@ -14,7 +14,7 @@ const usePatchRequest = <TVariables = void>({ url, queryKey }: PatchRequestProps
 
   return useMutation<any, Error, TVariables>({
     mutationFn: (body: TVariables) => {
-      return axios.patch(`${backendUrl}/v1/${url}`, body, {
+      return axios.patch(`${backendUrl}/${url}`, body, {
         headers: {
           Authorization: `Bearer ${token}`,
           'User-Number': userIdentifier

@@ -48,17 +48,16 @@ func CreateCustomer(c *gin.Context) {
 	generatedCustomerNumber := fmt.Sprintf("CST-%s%03d", strconv.Itoa(currentYear), saveCustomerNumber.ID)
 
 	saveCustomer := models.Customer{
-		Number:                   commons.UUIDGenerator(),
-		FirstName:                payload.FirstName,
-		OtherName:                payload.OtherName,
-		PhoneNumber:              payload.PhoneNumber,
-		StreetAddress:            payload.StreetAddress,
-		AlternativeStreetAddress: payload.AlternativeStreetAddress,
-		PostalCode:               payload.PostalCode,
-		EmailAddress:             payload.EmailAddress,
-		City:                     payload.City,
-		Province:                 payload.Province,
-		GeneratedCustomerNumber:  generatedCustomerNumber,
+		Number:                  commons.UUIDGenerator(),
+		FirstName:               payload.FirstName,
+		OtherName:               payload.OtherName,
+		PhoneNumber:             payload.PhoneNumber,
+		StreetAddress:           payload.StreetAddress,
+		PostalCode:              payload.PostalCode,
+		EmailAddress:            payload.EmailAddress,
+		City:                    payload.City,
+		Province:                payload.Province,
+		GeneratedCustomerNumber: generatedCustomerNumber,
 	}
 
 	if err := tx.Create(&saveCustomer).Error; err != nil {
@@ -113,17 +112,16 @@ func FetchAllCustomers(c *gin.Context) {
 	var customerResponses []responses.CustomerResponse
 	for _, customer := range customers {
 		customerResponse := responses.CustomerResponse{
-			Number:                   customer.Number,
-			Name:                     customer.FirstName + " " + customer.OtherName,
-			PhoneNumber:              customer.PhoneNumber,
-			StreetAddress:            customer.StreetAddress,
-			Status:                   customer.Status,
-			AlternativeStreetAddress: customer.AlternativeStreetAddress,
-			PostalCode:               customer.PostalCode,
-			EmailAddress:             customer.EmailAddress,
-			City:                     customer.City,
-			Province:                 customer.Province,
-			GeneratedCustomerNumber:  customer.GeneratedCustomerNumber,
+			Number:                  customer.Number,
+			Name:                    customer.FirstName + " " + customer.OtherName,
+			PhoneNumber:             customer.PhoneNumber,
+			StreetAddress:           customer.StreetAddress,
+			Status:                  customer.Status,
+			PostalCode:              customer.PostalCode,
+			EmailAddress:            customer.EmailAddress,
+			City:                    customer.City,
+			Province:                customer.Province,
+			GeneratedCustomerNumber: customer.GeneratedCustomerNumber,
 		}
 
 		customerResponses = append(customerResponses, customerResponse)
@@ -152,19 +150,18 @@ func FetchCustomerByNumber(c *gin.Context) {
 	}
 
 	customerResponse := responses.CustomerResponse{
-		Number:                   customer.Number,
-		Name:                     customer.FirstName + " " + customer.OtherName,
-		FirstName:                customer.FirstName,
-		OtherName:                customer.OtherName,
-		PhoneNumber:              customer.PhoneNumber,
-		StreetAddress:            customer.StreetAddress,
-		Status:                   customer.Status,
-		AlternativeStreetAddress: customer.AlternativeStreetAddress,
-		PostalCode:               customer.PostalCode,
-		EmailAddress:             customer.EmailAddress,
-		City:                     customer.City,
-		Province:                 customer.Province,
-		GeneratedCustomerNumber:  customer.GeneratedCustomerNumber,
+		Number:                  customer.Number,
+		Name:                    customer.FirstName + " " + customer.OtherName,
+		FirstName:               customer.FirstName,
+		OtherName:               customer.OtherName,
+		PhoneNumber:             customer.PhoneNumber,
+		StreetAddress:           customer.StreetAddress,
+		Status:                  customer.Status,
+		PostalCode:              customer.PostalCode,
+		EmailAddress:            customer.EmailAddress,
+		City:                    customer.City,
+		Province:                customer.Province,
+		GeneratedCustomerNumber: customer.GeneratedCustomerNumber,
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": customerResponse})
@@ -223,16 +220,15 @@ func UpdateCustomer(c *gin.Context) {
 	}
 
 	updateCustomer := models.Customer{
-		FirstName:                payload.FirstName,
-		OtherName:                payload.OtherName,
-		PhoneNumber:              payload.PhoneNumber,
-		StreetAddress:            payload.StreetAddress,
-		AlternativeStreetAddress: payload.AlternativeStreetAddress,
-		PostalCode:               payload.PostalCode,
-		EmailAddress:             payload.EmailAddress,
-		City:                     payload.City,
-		Status:                   payload.Status,
-		Province:                 payload.Province,
+		FirstName:     payload.FirstName,
+		OtherName:     payload.OtherName,
+		PhoneNumber:   payload.PhoneNumber,
+		StreetAddress: payload.StreetAddress,
+		PostalCode:    payload.PostalCode,
+		EmailAddress:  payload.EmailAddress,
+		City:          payload.City,
+		Status:        payload.Status,
+		Province:      payload.Province,
 	}
 
 	if err := database.DB.Model(&customer).Where("number = ?", customerNumber).Select(
@@ -268,17 +264,16 @@ func SearchCustomerByName(c *gin.Context) {
 	var customerResponses []responses.CustomerResponse
 	for _, customer := range customers {
 		customerResponse := responses.CustomerResponse{
-			Number:                   customer.Number,
-			Name:                     customer.FirstName + " " + customer.OtherName,
-			GeneratedCustomerNumber:  customer.GeneratedCustomerNumber,
-			PhoneNumber:              customer.PhoneNumber,
-			StreetAddress:            customer.StreetAddress,
-			Status:                   customer.Status,
-			AlternativeStreetAddress: customer.AlternativeStreetAddress,
-			PostalCode:               customer.PostalCode,
-			EmailAddress:             customer.EmailAddress,
-			City:                     customer.City,
-			Province:                 customer.Province,
+			Number:                  customer.Number,
+			Name:                    customer.FirstName + " " + customer.OtherName,
+			GeneratedCustomerNumber: customer.GeneratedCustomerNumber,
+			PhoneNumber:             customer.PhoneNumber,
+			StreetAddress:           customer.StreetAddress,
+			Status:                  customer.Status,
+			PostalCode:              customer.PostalCode,
+			EmailAddress:            customer.EmailAddress,
+			City:                    customer.City,
+			Province:                customer.Province,
 		}
 
 		customerResponses = append(customerResponses, customerResponse)

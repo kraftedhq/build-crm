@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { configProperties } from "@/config";
 import { useAuth } from "@/hooks/use-auth";
-import { notifyError } from "@/lib/notifications";
+import { notifyError } from "@/lib/utils";
 
 const signInSchema = z.object({
   email: z.email({ error: "Enter a valid email address." }),

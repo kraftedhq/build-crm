@@ -41,9 +41,8 @@ func Routes() (*gin.Engine, error) {
 
 	// Public routes
 	r.GET("/ping", commons.Health)
-	r.POST("/v1/create-quotation", quotationControllers.CreateQuotation)
 
-	auth := r.Group("/auth")
+	auth := r.Group("/v1/auth")
 	{
 		auth.POST("/login", authControllers.Login)
 		auth.POST("/register", authControllers.RegisterUser)
@@ -118,6 +117,9 @@ func Routes() (*gin.Engine, error) {
 		{
 			inventory.POST("warehouses", inventoryControllers.CreateWarehouse)
 			inventory.GET("warehouses", inventoryControllers.FetchWarehouses)
+			inventory.GET("warehouses/:number", inventoryControllers.FetchWarehouse)
+			inventory.PATCH("warehouses/:number", inventoryControllers.UpdateWarehouse)
+			inventory.DELETE("warehouses/:number", inventoryControllers.DeleteWarehouse)
 			inventory.GET("", inventoryControllers.FetchInventory)
 			inventory.POST("movements", inventoryControllers.RecordStockMovement)
 			inventory.GET("movements", inventoryControllers.FetchStockMovements)

@@ -9,7 +9,6 @@ type QuotationResponse struct {
 	Status                   string `json:"status"`
 	Email                    string `json:"email_address"`
 	PhoneNumber              string `json:"phone_number"`
-	AlternativeStreetAddress string `json:"alternative_street_address"`
 	StreetAddress            string `json:"street_address" `
 	PostalCode               string `json:"postal_code"`
 	City                     string `json:"city"`

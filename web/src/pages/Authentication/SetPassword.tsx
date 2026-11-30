@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { z } from 'zod';
-import Logo from '../../assets/logo.svg';
+import Logo from '../../assets/build-crm-logo.svg';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { notifyError, notifySuccess } from '../../components/toasts';
 import { backendUrl } from '../../config';
@@ -61,7 +61,7 @@ const SetPassword: React.FC = () => {
     <div className=" flex h-screen min-w-full items-center justify-center text-black">
       <div className="w-full p-4 sm:w-4/12 md:w-6/12 lg:w-3/12 ">
         <div className=" flex items-center justify-center">
-          <img className=" mb-6 lg:mb-10 lg:h-20" src={Logo} alt="" />
+          <img className=" mb-6 lg:mb-10 lg:h-20" src={Logo} alt="Build CRM" />
         </div>
 
         <div className="mb-9">

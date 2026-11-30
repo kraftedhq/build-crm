@@ -10,7 +10,7 @@ const useDeleteRequest = (queryKey: string, url: string) => {
 
   return useMutation({
     mutationFn: async () => {
-      await axios.delete(`${backendUrl}/v1/${url}`, {
+      await axios.delete(`${backendUrl}/${url}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           'User-Number': userIdentifier

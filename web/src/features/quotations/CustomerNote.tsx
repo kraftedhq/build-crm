@@ -1,5 +1,4 @@
 import { FC } from 'react';
-import { BottomSection, TopSection } from '../../components/Notes';
 
 interface CustomerNoteProps {
   pdfRef?: any;
@@ -13,14 +12,12 @@ const CustomerNote: FC<CustomerNoteProps> = ({ pdfRef, data }) => {
       style={{ letterSpacing: '0.000001px', fontFamily: 'serif' }}
       ref={pdfRef}
       id="note">
-      <TopSection data={data} />
       <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br />
       <br /> <br /> <br /> <br /> <br /> <br /> <br />
       <br />
       <br />
       <br />
       <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br /> <br />
-      <BottomSection />
     </div>
   );
 };

@@ -4,13 +4,13 @@ repos:
     hooks:
       - id: oxlint
         name: oxlint
-        entry: npm run lint
+        entry: npm --prefix app run lint
         language: system
         files: ^.*\.(ts|tsx|js|jsx)$
         pass_filenames: false
       - id: prettier
         name: prettier
-        entry: npm run format
+        entry: npm --prefix app run format
         language: system
         files: ^.*\.(ts|tsx|js|jsx|json|css|md|yaml|yml)$
         pass_filenames: false
@@ -19,4 +19,5 @@ repos:
     hooks:
       - id: commitlint
         stages: [commit-msg]
+        args: [--config, app/commitlint.config.cjs]
         additional_dependencies: ["@commitlint/config-conventional"]

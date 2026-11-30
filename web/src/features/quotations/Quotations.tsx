@@ -154,7 +154,7 @@ const Quotations = () => {
                 {quotation.building_height} {quotation.building_height_units}
               </TableData>
               <TableData> {quotation.roof_shape} </TableData>
-              <TableData> {quotation.quotation_total.toLocaleString() || 0} </TableData>
+              <TableData> { 0} </TableData>
 
               <TableData className="overflow-visible">
                 <Actions

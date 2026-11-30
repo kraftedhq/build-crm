@@ -238,6 +238,15 @@ func EditUserDetails(c *gin.Context) {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{"message": "Failed to process payload"})
 		return
 	}
+	payload.Prepare()
+	if payload.FirstName == "" || payload.OtherName == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "First name and last name are required"})
+		return
+	}
+	if err := payload.Validate(); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to validate user details"})
+		return
+	}
 
 	userNumber := c.Param("number")
 	var selectedUser models.User
@@ -259,8 +268,8 @@ func EditUserDetails(c *gin.Context) {
 	}
 
 	updateUser := models.User{
-		Role:      selectedUser.Role,
-		Status:    selectedUser.Status,
+		Role:      payload.Role,
+		Status:    payload.Status,
 		FirstName: payload.FirstName,
 		OtherName: payload.OtherName,
 		Email:     payload.Email,

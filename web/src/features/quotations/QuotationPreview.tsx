@@ -8,7 +8,6 @@ import { TableData, TableError } from '../../components/Tables';
 import useGetRequest from '../../hooks/useGetRequest';
 import DefaultLayout from '../../layout/DefaultLayout';
 import CustomerNote from './CustomerNote';
-import PreviewNote from './PreviewNote';
 
 const QuotationPreview = () => {
   const { number } = useParams();
@@ -34,51 +33,32 @@ const QuotationPreview = () => {
         const doc = new jsPDF();
         doc.setFontSize(20);
 
-        const headerImageUrl = 'https://rbbuildings.s3.eu-west-1.amazonaws.com/website-images/RBB-Header.png';
-        const footerImageUrl = 'https://rbbuildings.s3.eu-west-1.amazonaws.com/website-images/RBB-Footer.png';
-
-        const getDataUrlFromImageUrl = async (imageUrl: string) => {
-          const response = await fetch(imageUrl);
-          const blob = await response.blob();
-          return new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.readAsDataURL(blob);
-          });
-        };
-
-        const headerImageDataUrl = await getDataUrlFromImageUrl(headerImageUrl);
-        const footerImageDataUrl = await getDataUrlFromImageUrl(footerImageUrl);
-
         const addHeaders = (pdf: any) => {
           const pageCount = pdf.internal.getNumberOfPages();
           const pageWidth = pdf.internal.pageSize.getWidth();
-          const imageHeight = 30;
 
           for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            pdf.addImage(headerImageDataUrl, 'PNG', 0, 5, pageWidth, imageHeight, undefined, 'FAST');
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(18);
+            pdf.setTextColor(22, 60, 73);
+            pdf.text('Build CRM', 10, 22);
+            pdf.setDrawColor(22, 60, 73);
+            pdf.setLineWidth(0.5);
+            pdf.line(10, 30, pageWidth - 10, 30);
           }
         };
 
         const addFooters = (pdf: any) => {
           const pageCount = pdf.internal.getNumberOfPages();
-          const pageWidth = pdf.internal.pageSize.getWidth();
           const pageHeight = pdf.internal.pageSize.getHeight();
-          const imageHeight = 20;
 
           for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            pdf.addImage(
-              footerImageDataUrl,
-              'PNG',
-              0,
-              pageHeight - imageHeight - 5,
-              pageWidth,
-              imageHeight,
-              undefined,
-              'FAST'
-            );
+            pdf.setFont('helvetica', 'normal');
+            pdf.setFontSize(9);
+            pdf.setTextColor(22, 60, 73);
+            pdf.text('Build CRM', 10, pageHeight - 10);
           }
         };
 
@@ -89,7 +69,7 @@ const QuotationPreview = () => {
             doc.setTextColor(255, 0, 0);
             doc.setFont('helvetica');
             addFooters(doc);
-            doc.save('RB_Buildings_Quotation.pdf');
+            doc.save('Build_CRM_Quotation.pdf');
           },
           x: 10,
           y: 40,
@@ -164,8 +144,6 @@ const QuotationPreview = () => {
           </Link>
         </div>
       </div>
-
-      <PreviewNote data={data?.data} />
     </DefaultLayout>
   );
 };

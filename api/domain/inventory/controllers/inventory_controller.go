@@ -14,14 +14,15 @@ import (
 
 func CreateWarehouse(c *gin.Context) {
 	var payload struct {
-		Name     string `json:"name"`
-		Location string `json:"location"`
+		Name              string  `json:"name"`
+		Location          string  `json:"location"`
+		TotalSquareMetres float64 `json:"total_square_metres"`
 	}
 	if err := c.ShouldBindJSON(&payload); err != nil || payload.Name == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse name is required"})
 		return
 	}
-	warehouse := inventoryModels.Warehouse{Number: commons.UUIDGenerator(), Name: payload.Name, Location: payload.Location}
+	warehouse := inventoryModels.Warehouse{Number: commons.UUIDGenerator(), Name: payload.Name, Location: payload.Location, TotalSquareMetres: payload.TotalSquareMetres}
 	if err := database.DB.Create(&warehouse).Error; err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse could not be created"})
 		return
@@ -45,7 +46,7 @@ func FetchInventory(c *gin.Context) {
 		return
 	}
 
-	var response = []gin.H{}
+	response := []gin.H{}
 	for _, item := range items {
 		var material materialModels.MaterialPrice
 		var warehouse inventoryModels.Warehouse
@@ -135,7 +136,7 @@ func FetchStockMovements(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch stock movements"})
 		return
 	}
-	var response = []gin.H{}
+	response := []gin.H{}
 	for _, movement := range movements {
 		var material materialModels.MaterialPrice
 		var warehouse inventoryModels.Warehouse
@@ -193,7 +194,7 @@ func FetchAllocations(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch allocations"})
 		return
 	}
-	var response = []gin.H{}
+	response := []gin.H{}
 	for _, allocation := range allocations {
 		var material materialModels.MaterialPrice
 		var warehouse inventoryModels.Warehouse
@@ -361,6 +362,87 @@ func UpdateInventoryItem(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Inventory item updated successfully", "data": item})
+}
+
+func FetchWarehouse(c *gin.Context) {
+	var warehouse inventoryModels.Warehouse
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&warehouse).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Warehouse not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch warehouse"})
+		return
+	}
+
+	var inventoryCount int64
+	var inventoryQuantity float64
+	var items []inventoryModels.InventoryItem
+	database.DB.Where("warehouse_number = ?", warehouse.Number).Find(&items)
+	for _, item := range items {
+		inventoryQuantity += item.Quantity
+	}
+	database.DB.Model(&inventoryModels.InventoryItem{}).Where("warehouse_number = ?", warehouse.Number).Count(&inventoryCount)
+
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{
+		"warehouse":            warehouse,
+		"inventory_item_count": inventoryCount,
+		"total_stock_quantity": inventoryQuantity,
+	}})
+}
+
+func UpdateWarehouse(c *gin.Context) {
+	var warehouse inventoryModels.Warehouse
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&warehouse).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Warehouse not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch warehouse"})
+		return
+	}
+
+	var payload struct {
+		Name              string  `json:"name"`
+		Location          string  `json:"location"`
+		TotalSquareMetres float64 `json:"total_square_metres"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil || payload.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse name is required"})
+		return
+	}
+
+	updates := inventoryModels.Warehouse{Name: payload.Name, Location: payload.Location, TotalSquareMetres: payload.TotalSquareMetres}
+	if err := database.DB.Model(&warehouse).Select("Name", "Location", "TotalSquareMetres").Updates(updates).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse could not be updated"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Warehouse updated successfully", "data": warehouse})
+}
+
+func DeleteWarehouse(c *gin.Context) {
+	var warehouse inventoryModels.Warehouse
+	if err := database.DB.Where("number = ?", c.Param("number")).First(&warehouse).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Warehouse not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Failed to fetch warehouse"})
+		return
+	}
+
+	var inventoryCount int64
+	database.DB.Model(&inventoryModels.InventoryItem{}).Where("warehouse_number = ?", warehouse.Number).Count(&inventoryCount)
+	if inventoryCount > 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse cannot be deleted while inventory items are assigned to it"})
+		return
+	}
+
+	if err := database.DB.Delete(&warehouse).Error; err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Warehouse could not be deleted"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Warehouse deleted successfully"})
 }
 
 func normalizeMovement(value string) string {

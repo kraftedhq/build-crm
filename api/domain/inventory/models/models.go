@@ -8,9 +8,10 @@ import (
 
 type Warehouse struct {
 	gorm.Model
-	Number   string `gorm:"primaryKey;type:varchar(36);not null;unique" json:"number"`
-	Name     string `gorm:"type:varchar(100);not null;unique" json:"name"`
-	Location string `gorm:"type:varchar(255)" json:"location"`
+	Number            string  `gorm:"primaryKey;type:varchar(36);not null;unique" json:"number"`
+	Name              string  `gorm:"type:varchar(100);not null;unique" json:"name"`
+	Location          string  `gorm:"type:varchar(255)" json:"location"`
+	TotalSquareMetres float64 `gorm:"not null;default:0" json:"total_square_metres"`
 }
 
 type InventoryItem struct {

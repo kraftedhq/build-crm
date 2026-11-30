@@ -27,6 +27,11 @@ func CreateQuotation(c *gin.Context) {
 
 	payload.Prepare()
 
+	if err := payload.Validate(); err != nil {
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"message": err.Error()})
+		return
+	}
+
 	tx := database.DB.Begin()
 	if tx.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to start quotation transaction"})
@@ -43,17 +48,16 @@ func CreateQuotation(c *gin.Context) {
 
 	generatedCustomerNumber := fmt.Sprintf("CST-%d-%03d", currentYear, saveCustomerNumber.ID)
 	saveCustomer := models.Customer{
-		Number:                   commons.UUIDGenerator(),
-		FirstName:                payload.FirstName,
-		OtherName:                payload.OtherName,
-		PhoneNumber:              payload.PhoneNumber,
-		StreetAddress:            payload.StreetAddress,
-		AlternativeStreetAddress: payload.AlternativeStreetAddress,
-		PostalCode:               payload.PostalCode,
-		EmailAddress:             payload.EmailAddress,
-		City:                     payload.City,
-		Province:                 payload.Province,
-		GeneratedCustomerNumber:  generatedCustomerNumber,
+		Number:                  commons.UUIDGenerator(),
+		FirstName:               payload.FirstName,
+		OtherName:               payload.OtherName,
+		PhoneNumber:             payload.PhoneNumber,
+		StreetAddress:           payload.StreetAddress,
+		PostalCode:              payload.PostalCode,
+		EmailAddress:            payload.EmailAddress,
+		City:                    payload.City,
+		Province:                payload.Province,
+		GeneratedCustomerNumber: generatedCustomerNumber,
 	}
 	if err := tx.Create(&saveCustomer).Error; err != nil {
 		tx.Rollback()
@@ -71,12 +75,15 @@ func CreateQuotation(c *gin.Context) {
 	generatedQuotationNumber := fmt.Sprintf("QT-%d-%03d", currentYear, quotationNumber.ID)
 	saveQuotation := quotationModel.Quotation{
 		Number:                   commons.UUIDGenerator(),
+		QuotationNumber:          generatedQuotationNumber,
+		CustomerID:               saveCustomer.Number,
 		Status:                   payload.Status,
+		CurrencyCode:             "USD",
+		GrandTotal:               payload.QuotationTotal,
 		FirstName:                payload.FirstName,
 		OtherName:                payload.OtherName,
 		EmailAddress:             payload.EmailAddress,
 		PhoneNumber:              payload.PhoneNumber,
-		AlternativeStreetAddress: payload.AlternativeStreetAddress,
 		StreetAddress:            payload.StreetAddress,
 		City:                     payload.City,
 		Province:                 payload.Province,
@@ -149,13 +156,14 @@ func FetchAllQuotationsByStatus(c *gin.Context) {
 	var quotationResponses []responses.QuotationResponse
 	for _, quotation := range quotations {
 		quotationResponse := responses.QuotationResponse{
-			Number:    quotation.Number,
-			CreatedAt: quotation.CreatedAt.String(),
-			UpdatedAt: quotation.UpdatedAt.String(),
-			Customer:  quotation.Customer.FirstName + " " + quotation.Customer.OtherName,
-			Status:    quotation.Status,
-
-			PhoneNumber: quotation.Customer.PhoneNumber,
+			Number:                   quotation.Number,
+			CreatedAt:                quotation.CreatedAt.String(),
+			UpdatedAt:                quotation.UpdatedAt.String(),
+			GeneratedQuotationNumber: quotation.GeneratedQuotationNumber,
+			Customer:                 quotation.Customer.FirstName + " " + quotation.Customer.OtherName,
+			Status:                   quotation.Status,
+			BuildingType:             quotation.BuildingType,
+			PhoneNumber:              quotation.Customer.PhoneNumber,
 		}
 
 		quotationResponses = append(quotationResponses, quotationResponse)
@@ -189,15 +197,16 @@ func FetchQuotationByNumber(c *gin.Context) {
 		Number:                   quotation.Number,
 		CreatedAt:                quotation.CreatedAt.String(),
 		UpdatedAt:                quotation.UpdatedAt.String(),
+		GeneratedQuotationNumber: quotation.GeneratedQuotationNumber,
 		Customer:                 quotation.Customer.FirstName + " " + quotation.Customer.OtherName,
 		PhoneNumber:              quotation.Customer.PhoneNumber,
 		StreetAddress:            quotation.Customer.StreetAddress,
 		Email:                    quotation.Customer.EmailAddress,
-		AlternativeStreetAddress: quotation.Customer.AlternativeStreetAddress,
 		PostalCode:               quotation.Customer.PostalCode,
 		City:                     quotation.Customer.City,
 		Province:                 quotation.Customer.Province,
 		Status:                   quotation.Status,
+		BuildingType:             quotation.BuildingType,
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": quotationResponse})
@@ -333,8 +342,8 @@ func EditQuotation(c *gin.Context) {
 	updates := quotationModel.Quotation{
 		Status: payload.Status, FirstName: payload.FirstName, OtherName: payload.OtherName,
 		EmailAddress: payload.EmailAddress, PhoneNumber: payload.PhoneNumber,
-		StreetAddress: payload.StreetAddress, AlternativeStreetAddress: payload.AlternativeStreetAddress,
-		PostalCode: payload.PostalCode, City: payload.City, Province: payload.Province,
+		StreetAddress: payload.StreetAddress,
+		PostalCode:    payload.PostalCode, City: payload.City, Province: payload.Province,
 		BuildingType: payload.BuildingType,
 	}
 	if err := database.DB.Model(&quotation).Select(
@@ -348,8 +357,8 @@ func EditQuotation(c *gin.Context) {
 	if quotation.CustomerNumber != "" {
 		customerUpdates := models.Customer{
 			FirstName: payload.FirstName, OtherName: payload.OtherName, PhoneNumber: payload.PhoneNumber,
-			StreetAddress: payload.StreetAddress, AlternativeStreetAddress: payload.AlternativeStreetAddress,
-			PostalCode: payload.PostalCode, EmailAddress: payload.EmailAddress, City: payload.City,
+			StreetAddress: payload.StreetAddress,
+			PostalCode:    payload.PostalCode, EmailAddress: payload.EmailAddress, City: payload.City,
 			Province: payload.Province,
 		}
 		database.DB.Model(&models.Customer{}).Where("number = ?", quotation.CustomerNumber).Updates(customerUpdates)
@@ -365,8 +374,7 @@ func quotationResponse(quotation quotationModel.Quotation) responses.QuotationRe
 		Customer:                 quotation.Customer.FirstName + " " + quotation.Customer.OtherName,
 		Status:                   quotation.Status, Email: quotation.Customer.EmailAddress,
 		PhoneNumber: quotation.Customer.PhoneNumber, StreetAddress: quotation.Customer.StreetAddress,
-		AlternativeStreetAddress: quotation.Customer.AlternativeStreetAddress,
-		PostalCode:               quotation.Customer.PostalCode, City: quotation.Customer.City,
+		PostalCode: quotation.Customer.PostalCode, City: quotation.Customer.City,
 		Province: quotation.Customer.Province, BuildingType: quotation.BuildingType,
 	}
 }

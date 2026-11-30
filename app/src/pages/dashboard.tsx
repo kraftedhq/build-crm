@@ -42,7 +42,7 @@ const metricCards: Array<{ key: keyof DashboardMetrics; label: string }> = [
 export function Dashboard() {
   const { token, userNumber, userRole } = useAuth();
   const { pathname } = useLocation();
-  const { data: response, isLoading } = useGetRequest<DashboardMetrics>("v1/metrics", "dashboard_metrics");
+  const { data: response, isLoading } = useGetRequest<DashboardMetrics>("metrics", "dashboard_metrics");
 
   if (!token || !userNumber || !userRole) {
     return <Navigate to="/" />;

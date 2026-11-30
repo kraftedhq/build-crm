@@ -1,7 +1,7 @@
+import { type ReactNode, useState } from "react";
 import { AuthContext } from "@/context/auth-context-value";
 import { getCookie, removeCookie, setCookie } from "@/lib/auth-headers";
 import { loginWithCredentials } from "@/services/auth-service";
-import { type ReactNode, useState } from "react";
 
 interface AuthProviderProps {
   children: ReactNode;

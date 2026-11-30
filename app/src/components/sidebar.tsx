@@ -18,6 +18,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem
@@ -73,6 +74,12 @@ const AppSidebar = () => {
 
   return (
     <Sidebar>
+      <SidebarHeader className="border-sidebar-border border-b px-4 py-3">
+        <a href="/dashboard" className="flex items-center gap-3" aria-label={`${configProperties.appName} home`}>
+          <img src={configProperties.logo.src} alt={configProperties.logo.alt} className="size-9 shrink-0 rounded-lg" />
+          <span className="truncate font-semibold">{configProperties.appName}</span>
+        </a>
+      </SidebarHeader>
       <SidebarContent>
         {sidebarSections.map((section) => {
           const links = section.links.filter(

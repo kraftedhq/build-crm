@@ -13,6 +13,7 @@ import AddWarehouse from './features/inventory/AddWarehouse';
 import EditInventoryItem from './features/inventory/EditInventoryItem';
 import ProjectAllocation from './features/inventory/ProjectAllocation';
 import StockMovement from './features/inventory/StockMovement';
+import WarehouseDetails from './features/inventory/WarehouseDetails';
 import WarehouseInventory from './features/inventory/WarehouseInventory';
 import Warehouses from './features/inventory/Warehouses';
 import AddMaterialPrice from './features/materialPrices/AddMaterialPrice';
@@ -51,122 +52,137 @@ export interface AppRoute {
 }
 
 export const publicRoutes: AppRoute[] = [
-  { path: '/', title: 'Signin | RB Buildings', component: SignIn },
-  { path: '/*', title: 'Page Not Found | RB Buildings', component: PageNotFound },
-  { path: '/reset-password', title: 'Reset Password | RB Buildings', component: ResetPassword },
-  { path: '/set-password/:token', title: 'Set Password | RB Buildings', component: SetPassword },
-  { path: '/dashboard/settings/edit-profile', title: 'Edit Profile | RB Buildings', component: EditProfile },
-  { path: '/quotations', title: 'Quotations | RB Buildings', component: Quotation },
+  { path: '/', title: 'Signin | Build CRM', component: SignIn },
+  { path: '/*', title: 'Page Not Found | Build CRM', component: PageNotFound },
+  { path: '/reset-password', title: 'Reset Password | Build CRM', component: ResetPassword },
+  { path: '/set-password/:token', title: 'Set Password | Build CRM', component: SetPassword },
+  { path: '/dashboard/settings/edit-profile', title: 'Edit Profile | Build CRM', component: EditProfile },
+  { path: '/quotations', title: 'Quotations | Build CRM', component: Quotation },
   {
     path: 'dashboard/quotations/edit/:number',
-    title: 'Edit Building Material Details | RB Buildings',
+    title: 'Edit Building Material Details | Build CRM',
     component: EditBuildingMaterialDetails
   },
   {
     path: 'dashboard/quotations/preview/:number',
-    title: 'Quotation Preview | RB Buildings',
+    title: 'Quotation Preview | Build CRM',
     component: QuotationPreview
   },
   {
     path: 'dashboard/quotation-form/edit/:number',
-    title: 'Edit Quotation Form | RB Buildings',
+    title: 'Edit Quotation Form | Build CRM',
     component: EditQuotation
   }
 ];
 
 export const protectedRoutes: AppRoute[] = [
-  { path: '/dashboard/*', title: 'Page Not Found | RB Buildings', component: NotFound },
-  { path: '/dashboard', title: 'Overview | RB Buildings', component: Overview },
-  { path: 'dashboard/customers', title: 'Customers | RB Buildings', component: Customers },
-  { path: 'dashboard/customers/:number', title: 'Customers | RB Buildings', component: CustomerDetails },
-  { path: 'dashboard/customers/create-new', title: 'Customers | RB Buildings', component: AddCustomer },
-  { path: 'dashboard/customers/q', title: 'Customer Search Results | RB Buildings', component: CustomerSearchResults },
-  { path: 'dashboard/customers/edit/:number', title: 'Edit Customer | RB Buildings', component: EditCustomer },
-  { path: 'dashboard/material-prices', title: 'Materials | RB Buildings', component: MaterialPrices },
+  { path: '/dashboard/*', title: 'Page Not Found | Build CRM', component: NotFound },
+  { path: '/dashboard', title: 'Overview | Build CRM', component: Overview },
+  { path: 'dashboard/customers', title: 'Customers | Build CRM', component: Customers },
+  { path: 'dashboard/customers/:number', title: 'Customers | Build CRM', component: CustomerDetails },
+  { path: 'dashboard/customers/create-new', title: 'Customers | Build CRM', component: AddCustomer },
+  { path: 'dashboard/customers/q', title: 'Customer Search Results | Build CRM', component: CustomerSearchResults },
+  { path: 'dashboard/customers/edit/:number', title: 'Edit Customer | Build CRM', component: EditCustomer },
+  { path: 'dashboard/material-prices', title: 'Materials | Build CRM', component: MaterialPrices },
   {
     path: 'dashboard/material-prices/edit/:number',
-    title: 'Edit Material | RB Buildings',
+    title: 'Edit Material | Build CRM',
     component: EditMaterialPrice
   },
-  { path: 'dashboard/material-prices/:number', title: 'CRM | RB Buildings', component: MaterialPriceDetails },
-  { path: 'dashboard/material-prices/create-new', title: 'Add Material | RB Buildings', component: AddMaterialPrice },
+  { path: 'dashboard/material-prices/:number', title: 'CRM | Build CRM', component: MaterialPriceDetails },
+  { path: 'dashboard/material-prices/create-new', title: 'Add Material | Build CRM', component: AddMaterialPrice },
   {
     path: 'dashboard/material-prices/q',
-    title: 'Material Search Results | RB Buildings',
+    title: 'Material Search Results | Build CRM',
     component: MaterialSearchResults
   },
-  { path: 'dashboard/quotations', title: 'Quotations | RB Buildings', component: Quotations },
-  { path: 'dashboard/quotations/:number', title: 'Quotations Details | RB Buildings', component: QuotationTemplate },
+  { path: 'dashboard/quotations', title: 'Quotations | Build CRM', component: Quotations },
+  { path: 'dashboard/quotations/:number', title: 'Quotations Details | Build CRM', component: QuotationTemplate },
   {
     path: 'dashboard/quotations/q',
-    title: 'Quotation Search Results | RB Buildings',
+    title: 'Quotation Search Results | Build CRM',
     component: QuotationSearchResults
   },
-  { path: 'dashboard/settings/invite-user', title: 'Invite User | RB Buildings', component: InviteUser },
-  { path: 'dashboard/settings/users', title: 'User Management | RB Buildings', component: Users },
-  { path: 'dashboard/settings/users/edit/:number', title: 'Edit User | RB Buildings', component: EditUser },
-  { path: 'dashboard/settings/users/:number', title: 'User Details | RB Buildings', component: UserDetails },
-  { path: 'dashboard/account-settings', title: 'Account Settings | RB Buildings', component: Settings },
-  { path: 'dashboard/inventory/warehouse', title: 'Warehouse Inventory | RB Buildings', component: WarehouseInventory },
-  { path: 'dashboard/inventory/stock-movement', title: 'Stock In / Out | RB Buildings', component: StockMovement },
+  { path: 'dashboard/settings/invite-user', title: 'Invite User | Build CRM', component: InviteUser },
+  { path: 'dashboard/settings/users', title: 'User Management | Build CRM', component: Users },
+  { path: 'dashboard/settings/users/edit/:number', title: 'Edit User | Build CRM', component: EditUser },
+  { path: 'dashboard/settings/users/:number', title: 'User Details | Build CRM', component: UserDetails },
+  { path: 'dashboard/account-settings', title: 'Account Settings | Build CRM', component: Settings },
+  { path: 'dashboard/inventory/warehouse', title: 'Warehouse Inventory | Build CRM', component: WarehouseInventory },
+  { path: 'dashboard/inventory/stock-movement', title: 'Stock In / Out | Build CRM', component: StockMovement },
   {
     path: 'dashboard/inventory/project-allocation',
-    title: 'Project Allocation | RB Buildings',
+    title: 'Project Allocation | Build CRM',
     component: ProjectAllocation
   },
-  { path: 'dashboard/inventory/add-warehouse', title: 'Add Warehouse | RB Buildings', component: AddWarehouse },
+  { path: 'dashboard/inventory/add-warehouse', title: 'Add Warehouse | Build CRM', component: AddWarehouse },
   {
     path: 'dashboard/inventory/add-inventory-item',
-    title: 'Add Inventory Item | RB Buildings',
+    title: 'Add Inventory Item | Build CRM',
     component: AddInventoryItem
   },
   {
     path: 'dashboard/inventory/warehouse/add-warehouse',
-    title: 'Create Warehouse | RB Buildings',
+    title: 'Create Warehouse | Build CRM',
     component: AddWarehouse
   },
   {
     path: 'dashboard/inventory/warehouse/edit/:number',
-    title: 'Edit Inventory Item | RB Buildings',
+    title: 'Edit Inventory Item | Build CRM',
     component: EditInventoryItem
   },
   {
     path: 'dashboard/inventory/warehouse/create-new',
-    title: 'Create Inventory Item | RB Buildings',
+    title: 'Create Inventory Item | Build CRM',
     component: AddInventoryItem
   },
   {
     path: 'dashboard/inventory/stock-movement/create-new',
-    title: 'Record Stock Movement | RB Buildings',
+    title: 'Record Stock Movement | Build CRM',
     component: AddStockMovement
   },
   {
     path: 'dashboard/inventory/project-allocation/create-new',
-    title: 'Allocate Project Materials | RB Buildings',
+    title: 'Allocate Project Materials | Build CRM',
     component: AddProjectAllocation
   },
-  { path: 'dashboard/inventory/warehouses', title: 'Warehouses | RB Buildings', component: Warehouses },
+  { path: 'dashboard/inventory/warehouses', title: 'Warehouses | Build CRM', component: Warehouses },
   {
     path: 'dashboard/inventory/warehouses/create-new',
-    title: 'Create Warehouse | RB Buildings',
+    title: 'Create Warehouse | Build CRM',
     component: AddWarehouse
   },
-  { path: 'dashboard/work-activities', title: 'Work Activities | RB Buildings', component: WorkActivities },
+  {
+    path: 'dashboard/inventory/warehouses/edit/:number',
+    title: 'Edit Warehouse | Build CRM',
+    component: AddWarehouse
+  },
+  {
+    path: 'dashboard/inventory/warehouses/:number',
+    title: 'Warehouse Details | Build CRM',
+    component: WarehouseDetails
+  },
+  { path: 'dashboard/work-activities', title: 'Work Activities | Build CRM', component: WorkActivities },
   {
     path: 'dashboard/work-activities/create-new',
-    title: 'Create Work Activity | RB Buildings',
+    title: 'Create Work Activity | Build CRM',
     component: AddWorkActivity
   },
   {
     path: 'dashboard/work-activities/edit/:number',
-    title: 'Edit Work Activity | RB Buildings',
+    title: 'Edit Work Activity | Build CRM',
     component: EditWorkActivity
   },
-  { path: 'dashboard/personnel', title: 'Personnel | RB Buildings', component: Personnel },
-  { path: 'dashboard/personnel/create-new', title: 'Add Personnel | RB Buildings', component: AddPersonnel },
+  { path: 'dashboard/personnel', title: 'Personnel | Build CRM', component: Personnel },
+  { path: 'dashboard/personnel/create-new', title: 'Add Personnel | Build CRM', component: AddPersonnel },
   {
     path: 'dashboard/personnel/edit/:number',
-    title: 'Edit Personnel | RB Buildings',
-    component: EditPersonnel
+    title: 'Edit Personnel | Build CRM',
+    component: AddPersonnel
+  },
+  {
+    path: 'dashboard/inventory/warehouse/:number',
+    title: 'Warehouse Details | Build CRM',
+    component: WarehouseDetails
   }
 ];

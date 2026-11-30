@@ -47,7 +47,6 @@ func Config() error {
 	}
 
 	databaseOpen, err := DB.DB()
-
 	if err != nil {
 		log.Println(err)
 	}
@@ -58,7 +57,7 @@ func Config() error {
 
 	err = migrations.Init(DB)
 	if err != nil {
-		log.Fatal("Database migration not successful")
+		log.Fatal("Database migration not successful: ", err)
 	}
 
 	return nil

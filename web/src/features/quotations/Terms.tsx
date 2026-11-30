@@ -6,7 +6,7 @@ export const TermsOne = () => {
       <li>Payment terms: 50% deposit upon order, balance upon completion.</li>
       <li>Work will commence within 4 weeks of receiving the deposit.</li>
       <li>Any changes to the project scope may incur additional costs.</li>
-      <li>RBBuildings is not responsible for obtaining necessary permits.</li>
+      <li>Build CRM is not responsible for obtaining necessary permits.</li>
     </ul>
   );
 };
@@ -19,7 +19,7 @@ export const TermsTwo = () => {
       <li>Payment terms: 50% deposit upon order, balance upon completion.</li>
       <li>Work will commence within 4 weeks of receiving the deposit.</li>
       <li>Any changes to the project scope may incur additional costs.</li>
-      <li>RBBuildings is not responsible for obtaining necessary permits.</li>
+      <li>Build CRM is not responsible for obtaining necessary permits.</li>
     </ul>
   );
 };
@@ -32,7 +32,7 @@ export const TermsThree = () => {
       <li>Payment terms: 50% deposit upon order, balance upon completion.</li>
       <li>Work will commence within 4 weeks of receiving the deposit.</li>
       <li>Any changes to the project scope may incur additional costs.</li>
-      <li>RBBuildings is not responsible for obtaining necessary permits.</li>
+      <li>Build CRM is not responsible for obtaining necessary permits.</li>
     </ul>
   );
 };

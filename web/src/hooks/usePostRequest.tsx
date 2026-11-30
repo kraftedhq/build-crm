@@ -15,7 +15,7 @@ const usePostRequest = ({ url, queryKey }: PostRequestProps) => {
   return useMutation({
     mutationFn: async (body: any) => {
       try {
-        const response = await axios.post(`${backendUrl}/v1/${url}`, body, {
+        const response = await axios.post(`${backendUrl}/${url}`, body, {
           headers: {
             Authorization: `Bearer ${token}`,
             'User-Number': userNumber

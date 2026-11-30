@@ -10,7 +10,7 @@ const useGetRequest = (initialUrl: string, queryKey: string, queryOptions?: any)
     queryKey: [queryKey, queryOptions],
     staleTime: Infinity,
     queryFn: async () => {
-      const { data } = await axios.get(`${backendUrl}/v1/${initialUrl}`, {
+      const { data } = await axios.get(`${backendUrl}/${initialUrl}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           'User-Number': userNumber

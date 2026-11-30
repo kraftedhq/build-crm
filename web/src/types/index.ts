@@ -162,32 +162,20 @@ export const materialStatuses = [
 export const quotationFilterStatuses = [
   { value: '', label: 'All' },
   { value: 'DRAFT', label: 'Draft' },
-  { value: 'PENDING_REVIEW', label: 'Pending Review' },
-  { value: 'OUTSTANDING', label: 'Outstanding' },
-  { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-  { value: 'DEPOSIT_REQUIRED', label: 'Deposit Required' },
-  { value: 'DEPOSIT_PAID', label: 'Deposit Paid' },
-  { value: 'AWAITING_PARTS', label: 'Awaiting Parts' },
-  { value: 'AWAITING_DELIVERY', label: 'Awaiting Delivery' },
-  { value: 'ARRANGE_DELIVERY', label: 'Arrange Delivery' },
-  { value: 'ARRANGE_INVOICE', label: 'Arrange Invoice' },
-  { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
-  { value: 'ARCHIVED', label: 'Archived' }
+  { value: 'SENT', label: 'Sent' },
+  { value: 'REVISED', label: 'Revised' },
+  { value: 'EXPIRED', label: 'Expired' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'CONVERTED', label: 'Converted' }
 ];
 
 export const quotationStatuses = [
   { value: 'DRAFT', label: 'Draft' },
-  { value: 'PENDING_REVIEW', label: 'Pending Review' },
-  { value: 'OUTSTANDING', label: 'Outstanding' },
-  { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-  { value: 'DEPOSIT_REQUIRED', label: 'Deposit Required' },
-  { value: 'DEPOSIT_PAID', label: 'Deposit Paid' },
-  { value: 'AWAITING_PARTS', label: 'Awaiting Parts' },
-  { value: 'AWAITING_DELIVERY', label: 'Awaiting Delivery' },
-  { value: 'ARRANGE_DELIVERY', label: 'Arrange Delivery' },
-  { value: 'ARRANGE_INVOICE', label: 'Arrange Invoice' },
-  { value: 'PENDING_PAYMENT', label: 'Pending Payment' },
-  { value: 'ARCHIVED', label: 'Archived' }
+  { value: 'SENT', label: 'Sent' },
+  { value: 'REVISED', label: 'Revised' },
+  { value: 'EXPIRED', label: 'Expired' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'CONVERTED', label: 'Converted' }
 ];
 
 export const customerStatuses = [

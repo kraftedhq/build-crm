@@ -52,7 +52,7 @@ export function WarehouseInventoryPage() {
           </Link>
         </Button>
       </header>
-      <div className="bg-background overflow-hidden rounded-md border">
+      <div className="bg-background overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

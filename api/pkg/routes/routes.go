@@ -108,6 +108,9 @@ func Routes() (*gin.Engine, error) {
 		{
 			workActivities.POST("", workActivityControllers.CreateWorkActivity)
 			workActivities.GET("", workActivityControllers.FetchWorkActivities)
+			workActivities.GET("/board", workActivityControllers.FetchWorkActivityBoard)
+			workActivities.PATCH("/board/:number/move", workActivityControllers.MoveWorkActivityOnBoard)
+			workActivities.PATCH("/board/columns/reorder", workActivityControllers.ReorderWorkActivityColumns)
 			workActivities.GET("/:number", workActivityControllers.FetchWorkActivity)
 			workActivities.PATCH("/:number", workActivityControllers.UpdateWorkActivity)
 			workActivities.DELETE("/:number", workActivityControllers.DeleteWorkActivity)

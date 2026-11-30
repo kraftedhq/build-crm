@@ -1,12 +1,14 @@
 import type { SubmitEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Columns3, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { WorkActivitiesBoard } from "@/features/work-activities/work-activities-board";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -27,6 +29,7 @@ const stageLabel = Object.fromEntries(stages.map(({ value, label }) => [value, l
 >;
 
 export function WorkActivitiesPage() {
+  const [view, setView] = useState<"board" | "list">("board");
   const { data, isLoading, isError } = useGetRequest<WorkActivity[]>("work-activities", "work-activities");
   const queryClient = useQueryClient();
   const deleteActivity = useMutation({
@@ -50,87 +53,105 @@ export function WorkActivitiesPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Work Activities</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Track assignments, schedules, and estimates.</p>
+          <p className="text-muted-foreground mt-1 text-sm">Move project work through each stage.</p>
         </div>
-        <Button asChild>
-          <Link to="/dashboard/work-activities/create-new">
-            <Plus aria-hidden="true" />
-            Create activity
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md border p-0.5" aria-label="Work activity view">
+            <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}>
+              <Columns3 aria-hidden="true" />
+              Board
+            </Button>
+            <Button size="sm" variant={view === "list" ? "secondary" : "ghost"} onClick={() => setView("list")}>
+              <List aria-hidden="true" />
+              List
+            </Button>
+          </div>
+          <Button asChild>
+            <Link to="/dashboard/work-activities/create-new">
+              <Plus aria-hidden="true" />
+              Create activity
+            </Link>
+          </Button>
+        </div>
       </header>
-      <div className="bg-background overflow-hidden rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Activity</TableHead>
-              <TableHead>Schedule</TableHead>
-              <TableHead>Stage</TableHead>
-              <TableHead>Assigned person</TableHead>
-              <TableHead>Estimate</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading work activities...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load work activities.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && activities.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No work activities. Create an activity to assign people, tools, and estimates.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              activities.map((activity) => (
-                <TableRow key={activity.number}>
-                  <TableCell className="font-medium">{activity.title}</TableCell>
-                  <TableCell>
-                    {activity.start_date?.slice(0, 10) || "—"} –{" "}
-                    {activity.estimated_completion_date?.slice(0, 10) || "—"}
-                  </TableCell>
-                  <TableCell>{stageLabel[activity.stage] || activity.stage}</TableCell>
-                  <TableCell>{activity.assigned_person_name || activity.assigned_person}</TableCell>
-                  <TableCell>
-                    {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
-                      activity.estimate || 0
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
-                        <Link to="/dashboard/work-activities/edit/$number" params={{ number: activity.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${activity.title}`}
-                        disabled={deleteActivity.isPending}
-                        onClick={() => removeActivity(activity)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
+      {view === "board" ? (
+        <WorkActivitiesBoard />
+      ) : (
+        <>
+          <div className="bg-background overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Activity</TableHead>
+                  <TableHead>Schedule</TableHead>
+                  <TableHead>Stage</TableHead>
+                  <TableHead>Assigned person</TableHead>
+                  <TableHead>Estimate</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-          </TableBody>
-        </Table>
-      </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? activities.length} activities</p>
+              </TableHeader>
+              <TableBody>
+                {isLoading && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
+                      Loading work activities...
+                    </TableCell>
+                  </TableRow>
+                )}
+                {isError && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-destructive h-24 text-center">
+                      Could not load work activities.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!isLoading && !isError && activities.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
+                      No work activities. Create an activity to assign people, tools, and estimates.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!isError &&
+                  activities.map((activity) => (
+                    <TableRow key={activity.number}>
+                      <TableCell className="font-medium">{activity.title}</TableCell>
+                      <TableCell>
+                        {activity.start_date?.slice(0, 10) || "—"} –{" "}
+                        {activity.estimated_completion_date?.slice(0, 10) || "—"}
+                      </TableCell>
+                      <TableCell>{stageLabel[activity.stage] || activity.stage}</TableCell>
+                      <TableCell>{activity.assigned_person_name || activity.assigned_person}</TableCell>
+                      <TableCell>
+                        {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
+                          activity.estimate || 0
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1">
+                          <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
+                            <Link to="/dashboard/work-activities/edit/$number" params={{ number: activity.number }}>
+                              <Pencil aria-hidden="true" />
+                            </Link>
+                          </Button>
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Delete ${activity.title}`}
+                            disabled={deleteActivity.isPending}
+                            onClick={() => removeActivity(activity)}>
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </div>
+          <p className="text-muted-foreground text-sm">{data?.total ?? activities.length} activities</p>
+        </>
+      )}
     </section>
   );
 }

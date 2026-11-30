@@ -57,7 +57,7 @@ export function CustomerDetailsPage({ number }: { number: string }) {
       </dl>
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Quotations</h2>
-        <div className="bg-background overflow-hidden rounded-md border">
+        <div className="bg-background overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>

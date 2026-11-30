@@ -29,11 +29,33 @@ func Init(DB *gorm.DB) error {
 		&inventoryModels.StockMovement{},
 		&inventoryModels.MaterialAllocation{},
 		&workActivityModels.WorkActivity{},
+		&workActivityModels.WorkActivityColumn{},
 		&inventoryModels.MaterialAllocation{},
 		&workActivityModels.WorkActivity{},
 		&personnelModels.Personnel{},
 		&personnelModels.Personnel{},
 	)
 
-	return err
+	if err != nil {
+		return err
+	}
+
+	columns := []workActivityModels.WorkActivityColumn{
+		{Number: "kanban-col-planned", Name: "To do", Stage: "PLANNED", Position: 0},
+		{Number: "kanban-col-in-progress", Name: "In progress", Stage: "IN_PROGRESS", Position: 1},
+		{Number: "kanban-col-on-hold", Name: "On hold", Stage: "ON_HOLD", Position: 2},
+		{Number: "kanban-col-done", Name: "Done", Stage: "DONE", Position: 3},
+	}
+	for _, column := range columns {
+		if err := DB.Where("stage = ?", column.Stage).FirstOrCreate(&column).Error; err != nil {
+			return err
+		}
+		if column.Stage == "PLANNED" && column.Name == "Planned" {
+			if err := DB.Model(&column).Update("name", "To do").Error; err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }

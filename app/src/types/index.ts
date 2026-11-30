@@ -161,6 +161,7 @@ export interface WorkActivity {
   number: string;
   title: string;
   stage: WorkActivityStage;
+  position?: number;
   customer_number: string;
   address: string;
   description: string;
@@ -174,6 +175,14 @@ export interface WorkActivity {
   in_charge_name?: string;
   start_date: string;
   estimated_completion_date: string;
+}
+
+export interface WorkActivityColumn {
+  number: string;
+  name: string;
+  stage: WorkActivityStage;
+  position: number;
+  activities: WorkActivity[];
 }
 
 export type WorkActivityPayload = Omit<WorkActivity, "number" | "assigned_person_name" | "in_charge_name">;

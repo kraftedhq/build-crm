@@ -72,8 +72,14 @@ func CreateWorkActivity(c *gin.Context) {
 		return
 	}
 
+	var position int64
+	if err := database.DB.Model(&workActivityModels.WorkActivity{}).Where("stage = ?", payload.Stage).Count(&position).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Activity position could not be determined"})
+		return
+	}
 	activity := workActivityModels.WorkActivity{
 		Number: commons.UUIDGenerator(), Title: payload.Title, Stage: payload.Stage,
+		Position:       int(position),
 		CustomerNumber: payload.CustomerNumber, Address: payload.Address,
 		Description: payload.Description, AssignedPerson: payload.AssignedPerson,
 		Estimate: payload.Estimate, Notes: payload.Notes,
@@ -116,6 +122,174 @@ func FetchWorkActivities(c *gin.Context) {
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"data": response, "total": len(response)})
+}
+
+func FetchWorkActivityBoard(c *gin.Context) {
+	var columns []workActivityModels.WorkActivityColumn
+	if err := database.DB.Order("position ASC").Find(&columns).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to fetch work activity board"})
+		return
+	}
+	var activities []workActivityModels.WorkActivity
+	if err := database.DB.Order("position ASC, created_at ASC").Find(&activities).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to fetch work activity board"})
+		return
+	}
+
+	personNames := make(map[string]string)
+	response := make([]gin.H, 0, len(columns))
+	for _, column := range columns {
+		cards := make([]gin.H, 0)
+		for _, activity := range activities {
+			if activity.Stage != column.Stage {
+				continue
+			}
+			if _, ok := personNames[activity.AssignedPerson]; !ok {
+				var assigned personnelModels.Personnel
+				database.DB.Where("number = ?", activity.AssignedPerson).First(&assigned)
+				personNames[activity.AssignedPerson] = assigned.Name
+			}
+			cards = append(cards, gin.H{
+				"number": activity.Number, "title": activity.Title, "stage": activity.Stage,
+				"position": activity.Position, "customer_number": activity.CustomerNumber,
+				"description": activity.Description, "assigned_person": activity.AssignedPerson,
+				"assigned_person_name": personNames[activity.AssignedPerson], "estimate": activity.Estimate,
+				"start_date": activity.StartDate, "estimated_completion_date": activity.EstimatedCompletion,
+			})
+		}
+		response = append(response, gin.H{
+			"number": column.Number, "name": column.Name, "stage": column.Stage,
+			"position": column.Position, "activities": cards,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"data": response, "total": len(activities)})
+}
+
+func MoveWorkActivityOnBoard(c *gin.Context) {
+	var payload struct {
+		Stage    string `json:"stage"`
+		Position int    `json:"position"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil || payload.Stage == "" || payload.Position < 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "A valid stage and position are required"})
+		return
+	}
+
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var column workActivityModels.WorkActivityColumn
+		if err := tx.Where("stage = ?", payload.Stage).First(&column).Error; err != nil {
+			return err
+		}
+		var activity workActivityModels.WorkActivity
+		if err := tx.Where("number = ?", c.Param("number")).First(&activity).Error; err != nil {
+			return err
+		}
+
+		var source []workActivityModels.WorkActivity
+		if err := tx.Where("stage = ? AND number <> ?", activity.Stage, activity.Number).
+			Order("position ASC, created_at ASC").Find(&source).Error; err != nil {
+			return err
+		}
+		if activity.Stage == payload.Stage {
+			source = append(source, activity)
+			for index, item := range source {
+				if item.Number == activity.Number {
+					source = append(source[:index], source[index+1:]...)
+					break
+				}
+			}
+			position := payload.Position
+			if position > len(source) {
+				position = len(source)
+			}
+			source = append(source, workActivityModels.WorkActivity{})
+			copy(source[position+1:], source[position:])
+			source[position] = activity
+			for index, item := range source {
+				if err := tx.Model(&workActivityModels.WorkActivity{}).Where("number = ?", item.Number).
+					Update("position", index).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+
+		var target []workActivityModels.WorkActivity
+		if err := tx.Where("stage = ?", payload.Stage).Order("position ASC, created_at ASC").Find(&target).Error; err != nil {
+			return err
+		}
+		position := payload.Position
+		if position > len(target) {
+			position = len(target)
+		}
+		target = append(target, workActivityModels.WorkActivity{})
+		copy(target[position+1:], target[position:])
+		target[position] = activity
+		for index, item := range source {
+			if err := tx.Model(&workActivityModels.WorkActivity{}).Where("number = ?", item.Number).
+				Update("position", index).Error; err != nil {
+				return err
+			}
+		}
+		for index, item := range target {
+			if err := tx.Model(&workActivityModels.WorkActivity{}).Where("number = ?", item.Number).
+				Updates(map[string]interface{}{"stage": payload.Stage, "position": index}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Work activity or board column not found"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Work activity could not be moved"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Work activity moved successfully"})
+}
+
+func ReorderWorkActivityColumns(c *gin.Context) {
+	var payload struct {
+		ColumnNumbers []string `json:"column_numbers"`
+	}
+	if err := c.ShouldBindJSON(&payload); err != nil || len(payload.ColumnNumbers) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Column order is required"})
+		return
+	}
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var columns []workActivityModels.WorkActivityColumn
+		if err := tx.Find(&columns).Error; err != nil {
+			return err
+		}
+		if len(columns) != len(payload.ColumnNumbers) {
+			return gorm.ErrInvalidData
+		}
+		known := make(map[string]bool, len(columns))
+		for _, column := range columns {
+			known[column.Number] = true
+		}
+		for position, number := range payload.ColumnNumbers {
+			if !known[number] {
+				return gorm.ErrInvalidData
+			}
+			delete(known, number)
+			if err := tx.Model(&workActivityModels.WorkActivityColumn{}).Where("number = ?", number).
+				Update("position", position).Error; err != nil {
+				return err
+			}
+		}
+		if len(known) != 0 {
+			return gorm.ErrInvalidData
+		}
+		return nil
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Board columns could not be reordered"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Board columns reordered successfully"})
 }
 
 func FetchWorkActivity(c *gin.Context) {

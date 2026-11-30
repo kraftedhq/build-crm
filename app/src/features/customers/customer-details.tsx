@@ -1,6 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import useGetRequest from "@/hooks/use-get-request";
 import type { Customer, CustomerQuotation } from "@/types";
 
@@ -58,59 +58,41 @@ export function CustomerDetailsPage({ number }: { number: string }) {
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Quotations</h2>
         <div className="bg-background overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Quotation no.</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Building</TableHead>
-                <TableHead>Dimensions</TableHead>
-                <TableHead>Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {quotationsLoading && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground h-20 text-center">
-                    Loading quotations...
-                  </TableCell>
-                </TableRow>
-              )}
-              {quotationsError && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-destructive h-20 text-center">
-                    Could not load quotations.
-                  </TableCell>
-                </TableRow>
-              )}
-              {!quotationsLoading && !quotationsError && (quotations?.data ?? []).length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground h-20 text-center">
-                    No quotations for this customer.
-                  </TableCell>
-                </TableRow>
-              )}
-              {!quotationsError &&
-                quotations?.data?.map((quotation) => (
-                  <TableRow key={quotation.number}>
-                    <TableCell className="font-medium">{quotation.generated_quotation_number}</TableCell>
-                    <TableCell>{quotation.created_at?.slice(0, 10) || "—"}</TableCell>
-                    <TableCell>{quotation.status}</TableCell>
-                    <TableCell>{quotation.building_type}</TableCell>
-                    <TableCell>
-                      {quotation.no_of_bays * quotation.bay_size} m × {quotation.building_width}{" "}
-                      {quotation.building_width_units} × {quotation.building_height} {quotation.building_height_units}
-                    </TableCell>
-                    <TableCell>
-                      {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
-                        quotation.quotation_total ?? 0
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={quotations?.data ?? []}
+            isLoading={quotationsLoading}
+            isError={quotationsError}
+            loadingMessage="Loading quotations..."
+            errorMessage="Could not load quotations."
+            emptyMessage="No quotations for this customer."
+            columns={[
+              {
+                header: "Quotation no.",
+                accessor: "generated_quotation_number",
+                cell: (quotation) => quotation.generated_quotation_number
+              },
+              {
+                header: "Created",
+                accessor: "created_at",
+                cell: (quotation) => quotation.created_at?.slice(0, 10) || "—"
+              },
+              { header: "Status", accessor: "status", cell: (quotation) => quotation.status },
+              { header: "Building", accessor: "building_type", cell: (quotation) => quotation.building_type },
+              {
+                header: "Dimensions",
+                cell: (quotation) =>
+                  `${quotation.no_of_bays * quotation.bay_size} m × ${quotation.building_width} ${quotation.building_width_units} × ${quotation.building_height} ${quotation.building_height_units}`
+              },
+              {
+                header: "Total",
+                accessor: "quotation_total",
+                cell: (quotation) =>
+                  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
+                    quotation.quotation_total ?? 0
+                  )
+              }
+            ]}
+          />
         </div>
       </section>
     </section>

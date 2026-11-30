@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { MaterialPriceFormPage } from "@/features/material-prices/material-price-form-page";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/dashboard/material-prices/create")({
-  component: () => <MaterialPriceFormPage />
+  component: () => <Navigate to="/dashboard/material-prices" />
 });

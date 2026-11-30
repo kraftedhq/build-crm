@@ -3,10 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -48,72 +48,50 @@ export function PersonnelPage() {
         </Button>
       </header>
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Job title</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading personnel...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load personnel.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && people.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No personnel found. Add people to assign them to work activities.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              people.map((person) => (
-                <TableRow key={person.number}>
-                  <TableCell className="font-medium">{person.name}</TableCell>
-                  <TableCell>{person.job_title || "—"}</TableCell>
-                  <TableCell>{person.phone || "—"}</TableCell>
-                  <TableCell>{person.email || "—"}</TableCell>
-                  <TableCell>
-                    <span className={person.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
-                      {person.status === "ACTIVE" ? "Active" : "Inactive"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${person.name}`}>
-                        <Link to="/dashboard/personnel/edit/$number" params={{ number: person.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${person.name}`}
-                        disabled={deletePerson.isPending}
-                        onClick={() => removePerson(person)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={people}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading personnel..."
+          errorMessage="Could not load personnel."
+          emptyMessage="No personnel found. Add people to assign them to work activities."
+          columns={[
+            { header: "Name", accessor: "name", cell: (person) => person.name },
+            { header: "Job title", accessor: "job_title", cell: (person) => person.job_title || "—" },
+            { header: "Phone", accessor: "phone", cell: (person) => person.phone || "—" },
+            { header: "Email", accessor: "email", cell: (person) => person.email || "—" },
+            {
+              header: "Status",
+              accessor: "status",
+              cell: (person) => (
+                <span className={person.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
+                  {person.status === "ACTIVE" ? "Active" : "Inactive"}
+                </span>
+              )
+            },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (person) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${person.name}`}>
+                    <Link to="/dashboard/personnel/edit/$number" params={{ number: person.number }}>
+                      <Pencil aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${person.name}`}
+                    disabled={deletePerson.isPending}
+                    onClick={() => removePerson(person)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? people.length} people</p>
     </section>

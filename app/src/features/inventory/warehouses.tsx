@@ -3,9 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -47,69 +47,49 @@ export function WarehousesPage() {
         </Button>
       </header>
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Total area</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-muted-foreground h-24 text-center">
-                  Loading warehouses...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-destructive h-24 text-center">
-                  Could not load warehouses.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && warehouses.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-muted-foreground h-24 text-center">
-                  No warehouses found. Add a warehouse before creating inventory items.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              warehouses.map((warehouse) => (
-                <TableRow key={warehouse.number}>
-                  <TableCell className="font-medium">{warehouse.name}</TableCell>
-                  <TableCell>{warehouse.location || "—"}</TableCell>
-                  <TableCell>{Number(warehouse.total_square_metres || 0).toLocaleString()} m²</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${warehouse.name}`}>
-                        <Link to="/dashboard/inventory/warehouses/$number" params={{ number: warehouse.number }}>
-                          <Eye aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${warehouse.name}`}>
-                        <Link to="/dashboard/inventory/warehouses/edit/$number" params={{ number: warehouse.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${warehouse.name}`}
-                        disabled={deleteWarehouse.isPending}
-                        onClick={() => removeWarehouse(warehouse)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={warehouses}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading warehouses..."
+          errorMessage="Could not load warehouses."
+          emptyMessage="No warehouses found. Add a warehouse before creating inventory items."
+          columns={[
+            { header: "Name", accessor: "name", cell: (warehouse) => warehouse.name },
+            { header: "Location", accessor: "location", cell: (warehouse) => warehouse.location || "—" },
+            {
+              header: "Total area",
+              accessor: "total_square_metres",
+              cell: (warehouse) => `${Number(warehouse.total_square_metres || 0).toLocaleString()} m²`
+            },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (warehouse) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${warehouse.name}`}>
+                    <Link to="/dashboard/inventory/warehouses/$number" params={{ number: warehouse.number }}>
+                      <Eye aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${warehouse.name}`}>
+                    <Link to="/dashboard/inventory/warehouses/edit/$number" params={{ number: warehouse.number }}>
+                      <Pencil aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${warehouse.name}`}
+                    disabled={deleteWarehouse.isPending}
+                    onClick={() => removeWarehouse(warehouse)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? warehouses.length} warehouses</p>
     </section>

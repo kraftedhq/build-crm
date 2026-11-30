@@ -22,7 +22,7 @@ const fields: Array<{ name: keyof CustomerPayload; label: string; required?: boo
   { name: "postal_code", label: "Postcode" }
 ];
 
-export function CustomerFormPage({ number }: { number?: string }) {
+export function CustomerForm({ number }: { number?: string }) {
   const isEditing = Boolean(number);
   const navigate = useNavigate();
   const { data, isLoading, isError } = useGetRequest<Customer>(
@@ -124,5 +124,5 @@ export function CustomerFormPage({ number }: { number?: string }) {
 
 export function CustomerEditPage() {
   const { number } = useParams({ from: "/dashboard/customers/edit/$number" });
-  return <CustomerFormPage number={number} />;
+  return <CustomerForm number={number} />;
 }

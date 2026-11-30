@@ -2,9 +2,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 @plugin "@tailwindcss/forms";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
   --background: #f4f7f6;

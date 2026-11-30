@@ -47,6 +47,8 @@ export interface MaterialPrice {
   number: string;
   name: string;
   unit_cost: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface MaterialPricePayload {
@@ -136,6 +138,20 @@ export interface Quotation {
   city?: string;
   province?: string;
   building_type?: string;
+}
+
+export interface QuotationPayload {
+  first_name: string;
+  other_name: string;
+  email_address: string;
+  status: QuotationStatus;
+  phone_number: string;
+  street_address: string;
+  city: string;
+  province: string;
+  quotation_total: number;
+  postal_code: string;
+  building_type: string;
 }
 
 export interface ProjectAllocation {

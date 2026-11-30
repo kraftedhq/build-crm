@@ -1,6 +1,7 @@
-import { Link, useParams } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import { useParams } from "@tanstack/react-router";
+import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
 import useGetRequest from "@/hooks/use-get-request";
+import { formatCurrency, formatTimestamp } from "@/lib/utils";
 import type { MaterialPrice } from "@/types";
 
 export function MaterialPriceDetailsPage({ number }: { number: string }) {
@@ -21,11 +22,6 @@ export function MaterialPriceDetailsPage({ number }: { number: string }) {
           <p className="text-muted-foreground text-sm">Material price</p>
           <h1 className="text-xl font-semibold">{material.name}</h1>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/dashboard/material-prices/edit/$number" params={{ number }}>
-            <span>Edit material</span>
-          </Link>
-        </Button>
       </header>
       <dl className="grid gap-x-8 gap-y-5 border-t py-5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
@@ -34,11 +30,18 @@ export function MaterialPriceDetailsPage({ number }: { number: string }) {
         </div>
         <div>
           <dt className="text-muted-foreground text-sm">Unit cost</dt>
-          <dd className="mt-1 text-sm font-medium">
-            {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(material.unit_cost)}
-          </dd>
+          <dd className="mt-1 text-sm font-medium">{formatCurrency(material.unit_cost)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">Created at</dt>
+          <dd className="mt-1 text-sm font-medium">{formatTimestamp(material.created_at)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-sm">Updated at</dt>
+          <dd className="mt-1 text-sm font-medium">{formatTimestamp(material.updated_at)}</dd>
         </div>
       </dl>
+      <MaterialPriceEditSheet number={number} name={material.name} />
     </section>
   );
 }

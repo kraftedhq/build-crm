@@ -1,13 +1,15 @@
 import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { MaterialPriceCreateSheet } from "@/features/material-prices/material-price-create-sheet";
+import { MaterialPriceDetailsSheet } from "@/features/material-prices/material-price-details-sheet";
+import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
 import useGetRequest from "@/hooks/use-get-request";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { formatCurrency, formatTimestamp, notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type { MaterialPrice } from "@/types";
 
@@ -51,12 +53,7 @@ export function MaterialPricesPage() {
           <h1 className="text-xl font-semibold">Material Prices</h1>
           <p className="text-muted-foreground mt-1 text-sm">Materials and current unit costs</p>
         </div>
-        <Button asChild>
-          <Link to="/dashboard/material-prices/create">
-            <Plus aria-hidden="true" />
-            Add material
-          </Link>
-        </Button>
+        <MaterialPriceCreateSheet />
       </header>
 
       <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
@@ -72,69 +69,50 @@ export function MaterialPricesPage() {
       </form>
 
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Unit cost</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-muted-foreground h-24 text-center">
-                  Loading materials...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-destructive h-24 text-center">
-                  Could not load materials.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && materials.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-muted-foreground h-24 text-center">
-                  No materials found.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              materials.map((material) => (
-                <TableRow key={material.number}>
-                  <TableCell className="font-medium">{material.name}</TableCell>
-                  <TableCell>
-                    {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(material.unit_cost)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${material.name}`}>
-                        <Link to="/dashboard/material-prices/$number" params={{ number: material.number }}>
-                          <Eye aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${material.name}`}>
-                        <Link to="/dashboard/material-prices/edit/$number" params={{ number: material.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${material.name}`}
-                        disabled={deleteMaterialPrice.isPending}
-                        onClick={() => removeMaterial(material.number)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={materials}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading materials..."
+          errorMessage="Could not load materials."
+          emptyMessage="No materials found."
+          columns={[
+            { header: "Name", accessor: "name", cell: (material) => material.name },
+            {
+              header: "Unit cost",
+              accessor: "unit_cost",
+              cell: (material) => formatCurrency(material.unit_cost)
+            },
+            {
+              header: "Created at",
+              accessor: "created_at",
+              cell: (material) => formatTimestamp(material.created_at)
+            },
+            {
+              header: "Updated at",
+              accessor: "updated_at",
+              cell: (material) => formatTimestamp(material.updated_at)
+            },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (material) => (
+                <div className="flex justify-end gap-1">
+                  <MaterialPriceDetailsSheet number={material.number} name={material.name} />
+                  <MaterialPriceEditSheet number={material.number} name={material.name} iconOnly />
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${material.name}`}
+                    disabled={deleteMaterialPrice.isPending}
+                    onClick={() => removeMaterial(material.number)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
 
       <DataPagination

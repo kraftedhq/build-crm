@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { MaterialPriceDetailsRoutePage } from "@/features/material-prices/material-price-details-page";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/dashboard/material-prices/$number")({
-  component: MaterialPriceDetailsRoutePage
+  component: () => <Navigate to="/dashboard/material-prices" />
 });

@@ -33,7 +33,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <RouterProvider router={router} />
         </AuthProvider>
-        <Toaster toastOptions={{ style: { boxShadow: "none" } }} />
+        <Toaster richColors closeButton toastOptions={{ style: { boxShadow: "none" } }} />
       </QueryClientProvider>
     </TooltipProvider>
   </StrictMode>

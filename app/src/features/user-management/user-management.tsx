@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Search, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +17,6 @@ import {
   SheetTitle,
   SheetTrigger
 } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { configProperties } from "@/config";
 import { useAuth } from "@/hooks/use-auth";
 import useGetRequest from "@/hooks/use-get-request";
@@ -115,77 +115,57 @@ export function UsersPage() {
       </div>
 
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading users...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load users.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && users.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  {search ? "No users match that search." : "No users to manage yet. Invite someone to get started."}
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              users.map((user) => (
-                <TableRow key={user.number}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>
-                    <span className={user.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
-                      {statusLabel(user.status)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>{user.phone || "—"}</TableCell>
-                  <TableCell>{roleLabel(user.role)}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
-                        <Link to="/dashboard/settings/users/$number" params={{ number: user.number }}>
-                          <Eye aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${user.name}`}>
-                        <Link to="/dashboard/settings/users/edit/$number" params={{ number: user.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${user.name}`}
-                        disabled={deleteUser.isPending}
-                        onClick={() => removeUser(user)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={users}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading users..."
+          errorMessage="Could not load users."
+          emptyMessage={
+            search ? "No users match that search." : "No users to manage yet. Invite someone to get started."
+          }
+          columns={[
+            { header: "Name", accessor: "name", cell: (user) => user.name },
+            {
+              header: "Status",
+              accessor: "status",
+              cell: (user) => (
+                <span className={user.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
+                  {statusLabel(user.status)}
+                </span>
+              )
+            },
+            { header: "Email", accessor: "email", cell: (user) => user.email },
+            { header: "Phone", accessor: "phone", cell: (user) => user.phone || "—" },
+            { header: "Role", accessor: "role", cell: (user) => roleLabel(user.role) },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (user) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
+                    <Link to="/dashboard/settings/users/$number" params={{ number: user.number }}>
+                      <Eye aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${user.name}`}>
+                    <Link to="/dashboard/settings/users/edit/$number" params={{ number: user.number }}>
+                      <Pencil aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${user.name}`}
+                    disabled={deleteUser.isPending}
+                    onClick={() => removeUser(user)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? data?.data?.length ?? 0} users</p>
     </section>

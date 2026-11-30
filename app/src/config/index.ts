@@ -7,6 +7,10 @@ export const configProperties = {
     alt: "Build CRM logo"
   },
   supportEmail: "support@build-crm.com",
+  currency: {
+    locale: "en-GB",
+    code: "GBP"
+  },
   roles: {
     admin: "ADMIN"
   }

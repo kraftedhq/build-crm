@@ -1,17 +1,18 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
-import { Eye, Search, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Eye, Plus, Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
+import usePostRequest from "@/hooks/use-post-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import type { Quotation } from "@/types";
+import type { Quotation, QuotationPayload } from "@/types";
 
 const PAGE_SIZE = 20;
 
@@ -62,9 +63,17 @@ export function QuotationsPage() {
 
   return (
     <section className="space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">Quotations</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Customer quotations and lifecycle status</p>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">Quotations</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Customer quotations and lifecycle status</p>
+        </div>
+        <Button asChild>
+          <Link to="/dashboard/quotations/create">
+            <Plus aria-hidden="true" />
+            Create quotation
+          </Link>
+        </Button>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,74 +114,58 @@ export function QuotationsPage() {
       </div>
 
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Quotation no.</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Building type</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading quotations...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load quotations.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && quotations.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No quotations found.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              quotations.map((quotation) => (
-                <TableRow key={quotation.number}>
-                  <TableCell className="font-medium">
-                    {quotation.generated_quotation_number || quotation.quotation_number || "N/A"}
-                  </TableCell>
-                  <TableCell>{quotation.customer || "—"}</TableCell>
-                  <TableCell>
-                    <span className={quotation.status === "CONVERTED" ? "text-emerald-700" : "text-muted-foreground"}>
-                      {quotation.status}
-                    </span>
-                  </TableCell>
-                  <TableCell>{quotation.building_type || "—"}</TableCell>
-                  <TableCell>{quotation.created_at?.slice(0, 10) || "—"}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label="View quotation">
-                        <Link to="/dashboard/quotations/$number" params={{ number: quotation.number }}>
-                          <Eye aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label="Delete quotation"
-                        disabled={deleteQuotation.isPending}
-                        onClick={() => removeQuotation(quotation)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={quotations}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading quotations..."
+          errorMessage="Could not load quotations."
+          emptyMessage="No quotations found."
+          columns={[
+            {
+              header: "Quotation no.",
+              accessor: "generated_quotation_number",
+              cell: (quotation) => quotation.generated_quotation_number || quotation.quotation_number || "N/A"
+            },
+            { header: "Customer", accessor: "customer", cell: (quotation) => quotation.customer || "—" },
+            {
+              header: "Status",
+              accessor: "status",
+              cell: (quotation) => (
+                <span className={quotation.status === "CONVERTED" ? "text-emerald-700" : "text-muted-foreground"}>
+                  {quotation.status}
+                </span>
+              )
+            },
+            { header: "Building type", accessor: "building_type", cell: (quotation) => quotation.building_type || "—" },
+            {
+              header: "Created",
+              accessor: "created_at",
+              cell: (quotation) => quotation.created_at?.slice(0, 10) || "—"
+            },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (quotation) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label="View quotation">
+                    <Link to="/dashboard/quotations/$number" params={{ number: quotation.number }}>
+                      <Eye aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Delete quotation"
+                    disabled={deleteQuotation.isPending}
+                    onClick={() => removeQuotation(quotation)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
 
       <DataPagination
@@ -183,6 +176,105 @@ export function QuotationsPage() {
         disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
+    </section>
+  );
+}
+
+export function QuotationCreatePage() {
+  const navigate = useNavigate();
+  const createQuotation = usePostRequest({ url: "quotations", queryKey: "quotations" });
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const value = (name: string) => String(formData.get(name) ?? "").trim();
+    const payload: QuotationPayload = {
+      first_name: value("first_name"),
+      other_name: value("other_name"),
+      email_address: value("email_address"),
+      status: value("status") as QuotationPayload["status"],
+      phone_number: value("phone_number"),
+      street_address: value("street_address"),
+      city: value("city"),
+      province: value("province"),
+      quotation_total: Number(formData.get("quotation_total") || 0),
+      postal_code: value("postal_code"),
+      building_type: value("building_type")
+    };
+    void saveQuotation(payload);
+  }
+
+  async function saveQuotation(payload: QuotationPayload) {
+    try {
+      await createQuotation.mutateAsync(payload);
+      notifySuccess("Quotation created");
+      await navigate({ to: "/dashboard/quotations" });
+    } catch (error) {
+      notifyError(error instanceof Error ? error.message : "Quotation could not be created");
+    }
+  }
+
+  return (
+    <section className="max-w-4xl space-y-5">
+      <header>
+        <h1 className="text-xl font-semibold">Create quotation</h1>
+        <p className="text-muted-foreground mt-1 text-sm">Add the customer contact and quotation details.</p>
+      </header>
+      <form className="space-y-6" onSubmit={submit}>
+        <div>
+          <h2 className="mb-3 text-sm font-semibold">Customer details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField id="first_name" label="First name" required />
+            <FormField id="other_name" label="Last name" required />
+            <FormField id="email_address" label="Email address" type="email" required />
+            <FormField id="phone_number" label="Phone number" type="tel" />
+            <FormField id="street_address" label="Street address" required />
+            <FormField id="postal_code" label="Postal code" />
+            <FormField id="city" label="City" />
+            <FormField id="province" label="Province / county" />
+          </div>
+        </div>
+
+        <div>
+          <h2 className="mb-3 text-sm font-semibold">Quotation details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="building_type">
+                Building type <span className="text-destructive">*</span>
+              </Label>
+              <Input id="building_type" name="building_type" required maxLength={255} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quotation_total">Quotation total</Label>
+              <Input id="quotation_total" name="quotation_total" type="number" min="0" step="0.01" defaultValue="0" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="status">Status</Label>
+              <Select name="status" defaultValue="DRAFT">
+                <SelectTrigger id="status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {quotationStatuses.slice(1).map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <Button type="submit" disabled={createQuotation.isPending}>
+            {createQuotation.isPending ? "Creating..." : "Create quotation"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/quotations" })}>
+            Cancel
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }
@@ -233,6 +325,27 @@ function Detail({ label, value }: { label: string; value?: string }) {
     <div>
       <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
       <p className="mt-1 text-sm">{value || "—"}</p>
+    </div>
+  );
+}
+
+function FormField({
+  id,
+  label,
+  required = false,
+  type = "text"
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  type?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>
+        {label} {required && <span className="text-destructive">*</span>}
+      </Label>
+      <Input id={id} name={id} type={type} required={required} maxLength={255} />
     </div>
   );
 }

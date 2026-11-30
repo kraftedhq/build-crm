@@ -1,0 +1,133 @@
+import { type SubmitEvent, useState } from "react";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger
+} from "@/components/ui/sheet";
+import useGetRequest from "@/hooks/use-get-request";
+import usePatchRequest from "@/hooks/use-patch-request";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
+import type { MaterialPrice, MaterialPricePayload } from "@/types";
+
+interface MaterialPriceEditSheetProps {
+  number: string;
+  name?: string;
+  iconOnly?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function MaterialPriceEditSheet({
+  number,
+  name,
+  iconOnly = false,
+  open: controlledOpen,
+  onOpenChange
+}: MaterialPriceEditSheetProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
+  const { data, isLoading, isError } = useGetRequest<MaterialPrice>(
+    open ? `material-prices/${number}` : "",
+    `material-price-${number}`,
+    { number, enabled: open }
+  );
+  const updateMaterial = usePatchRequest<MaterialPricePayload>({
+    url: `material-prices/${number}`,
+    queryKey: "material-prices"
+  });
+  const material = data?.data;
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      await updateMaterial.mutateAsync({
+        name: String(formData.get("name") ?? "").trim(),
+        unit_cost: Number(formData.get("unit_cost"))
+      });
+      notifySuccess("Material price updated");
+      setOpen(false);
+    } catch {
+      notifyError("Material price could not be updated");
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        {iconOnly ? (
+          <Button size="icon-sm" variant="ghost" aria-label={`Edit ${name || "material"}`}>
+            <Pencil aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button variant="outline">Edit material</Button>
+        )}
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>Edit material price</SheetTitle>
+          <SheetDescription>Update the material name and unit cost.</SheetDescription>
+        </SheetHeader>
+
+        {isLoading ? (
+          <p className="text-muted-foreground p-4 text-sm">Loading material price...</p>
+        ) : isError || !material ? (
+          <p className="text-destructive p-4 text-sm">Could not load this material price.</p>
+        ) : (
+          <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+            <div className="flex flex-1 flex-col gap-4 p-4">
+              <div className="space-y-1.5">
+                <Label htmlFor={`material-edit-name-${number}`}>
+                  Name <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id={`material-edit-name-${number}`}
+                  name="name"
+                  required
+                  maxLength={100}
+                  defaultValue={material.name}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`material-edit-unit-cost-${number}`}>
+                  Unit cost ({getCurrencySymbol()}) <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id={`material-edit-unit-cost-${number}`}
+                  name="unit_cost"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                  defaultValue={material.unit_cost}
+                />
+              </div>
+            </div>
+
+            <SheetFooter>
+              <Button type="submit" disabled={updateMaterial.isPending}>
+                {updateMaterial.isPending ? "Saving..." : "Save changes"}
+              </Button>
+              <SheetClose asChild>
+                <Button type="button" variant="outline">
+                  Cancel
+                </Button>
+              </SheetClose>
+            </SheetFooter>
+          </form>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

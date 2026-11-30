@@ -1,6 +1,6 @@
-# CRM
-An ERP for construction related businesses.
+# Build CRM
 
+An ERP for construction related businesses.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ Clone the repository:
 To set up the API, first, create a Docker container or use a local Postgres installation.
 
 ```bash
-$ docker run --name some-postgres -e POSTGRES_PASSWORD=mysecretpassword -d postgres
+docker run --name some-postgres -e POSTGRES_PASSWORD=mysecretpassword -d postgres
 ```
 
 Here are the `.env` variables you need.
@@ -60,9 +60,9 @@ SMTP_USERNAME
 Then, run the API,
 
 ```bash
-$ cd api
-$ go get ./...
-$ air (requires [Air](https://github.com/air-verse/air) to be installed globally)
+cd api
+go get ./...
+air (requires [Air](https://github.com/air-verse/air) to be installed globally)
 ```
 
 ## Frontend
@@ -86,11 +86,11 @@ VITE_BASE_URL
 Run the `.deploy.sh` file at the root of the project to spin up the containers.
 
 ```bash
-$ sh ./deploy.sh
+sh ./deploy.sh
 ```
 
 Stopping the Application
 
 ```bash
-$ docker-compose down
-``` 
+docker-compose down
+```

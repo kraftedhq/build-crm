@@ -88,6 +88,8 @@ func FetchAllMaterialPrices(c *gin.Context) {
 			Name:           material.Name,
 			UnitCost:       material.UnitCost,
 			NameIdentifier: material.NameIdentifier,
+			CreatedAt:      material.CreatedAt,
+			UpdatedAt:      material.UpdatedAt,
 		}
 
 		materialPriceResponses = append(materialPriceResponses, materialPriceResponse)
@@ -120,6 +122,8 @@ func FetchMaterialPriceByNumber(c *gin.Context) {
 		Name:           material.Name,
 		UnitCost:       material.UnitCost,
 		NameIdentifier: material.NameIdentifier,
+		CreatedAt:      material.CreatedAt,
+		UpdatedAt:      material.UpdatedAt,
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": response})
@@ -221,6 +225,8 @@ func SearchMaterialPriceByName(c *gin.Context) {
 			Name:           material.Name,
 			UnitCost:       material.UnitCost,
 			NameIdentifier: material.NameIdentifier,
+			CreatedAt:      material.CreatedAt,
+			UpdatedAt:      material.UpdatedAt,
 		}
 
 		materialPriceResponses = append(materialPriceResponses, materialPriceResponse)

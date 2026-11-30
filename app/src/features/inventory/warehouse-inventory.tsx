@@ -4,10 +4,10 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -53,76 +53,54 @@ export function WarehouseInventoryPage() {
         </Button>
       </header>
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Material</TableHead>
-              <TableHead>Warehouse</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Reorder level</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading inventory...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load inventory.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No inventory items. Add an item to start tracking stock.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              visibleItems.map((item) => (
-                <TableRow key={item.number}>
-                  <TableCell className="font-medium">{item.material_name || "—"}</TableCell>
-                  <TableCell>{item.warehouse_name || "—"}</TableCell>
-                  <TableCell>{Number(item.quantity).toLocaleString()}</TableCell>
-                  <TableCell>{Number(item.reorder_level).toLocaleString()}</TableCell>
-                  <TableCell>
-                    <span className={item.low_stock ? "text-destructive font-medium" : "text-emerald-700"}>
-                      {item.low_stock ? "Low stock" : "In stock"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        asChild
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Edit ${item.material_name} inventory`}>
-                        <Link to="/dashboard/inventory/warehouse/edit/$number" params={{ number: item.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${item.material_name} inventory`}
-                        disabled={deleteItem.isPending}
-                        onClick={() => removeItem(item)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={visibleItems}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading inventory..."
+          errorMessage="Could not load inventory."
+          emptyMessage="No inventory items. Add an item to start tracking stock."
+          columns={[
+            { header: "Material", accessor: "material_name", cell: (item) => item.material_name || "—" },
+            { header: "Warehouse", accessor: "warehouse_name", cell: (item) => item.warehouse_name || "—" },
+            { header: "Quantity", accessor: "quantity", cell: (item) => Number(item.quantity).toLocaleString() },
+            {
+              header: "Reorder level",
+              accessor: "reorder_level",
+              cell: (item) => Number(item.reorder_level).toLocaleString()
+            },
+            {
+              header: "Status",
+              accessor: "low_stock",
+              cell: (item) => (
+                <span className={item.low_stock ? "text-destructive font-medium" : "text-emerald-700"}>
+                  {item.low_stock ? "Low stock" : "In stock"}
+                </span>
+              )
+            },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (item) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.material_name} inventory`}>
+                    <Link to="/dashboard/inventory/warehouse/edit/$number" params={{ number: item.number }}>
+                      <Pencil aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${item.material_name} inventory`}
+                    disabled={deleteItem.isPending}
+                    onClick={() => removeItem(item)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
       {items.length > 0 && (
         <DataPagination

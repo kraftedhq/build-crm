@@ -1,4 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CustomersPage } from "@/features/customers/customers";
+import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
+import { Customers } from "@/features/customers/customers";
 
-export const Route = createFileRoute("/dashboard/customers")({ component: CustomersPage });
+function CustomersRouteLayout() {
+  const { pathname } = useLocation();
+
+  return pathname === "/dashboard/customers" || pathname === "/dashboard/customers/" ? <Customers /> : <Outlet />;
+}
+
+export const Route = createFileRoute("/dashboard/customers")({ component: CustomersRouteLayout });

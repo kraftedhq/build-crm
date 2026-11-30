@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import type { MaterialPrice, MaterialPricePayload } from "@/types";
 
 export function MaterialPriceFormPage({ number }: { number?: string }) {
@@ -52,7 +52,9 @@ export function MaterialPriceFormPage({ number }: { number?: string }) {
     <section className="max-w-3xl space-y-5">
       <header>
         <h1 className="text-xl font-semibold">{isEditing ? "Edit material price" : "Create material price"}</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Set a material name and unit cost in pounds.</p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Set a material name and unit cost using the configured currency.
+        </p>
       </header>
       <form key={number ?? "new-material"} className="space-y-6" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -63,7 +65,7 @@ export function MaterialPriceFormPage({ number }: { number?: string }) {
             <Input id="name" name="name" required maxLength={100} defaultValue={data?.data?.name ?? ""} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="unit_cost">Unit cost (£)</Label>
+            <Label htmlFor="unit_cost">Unit cost ({getCurrencySymbol()})</Label>
             <Input
               id="unit_cost"
               name="unit_cost"

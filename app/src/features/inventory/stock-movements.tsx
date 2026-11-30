@@ -2,10 +2,10 @@ import type { SubmitEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
@@ -30,58 +30,37 @@ export function StockMovementsPage() {
         </Button>
       </header>
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Material</TableHead>
-              <TableHead>Warehouse</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Reference</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading stock movements...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load stock movements.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && movements.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No stock movements have been recorded.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              movements.map((movement) => (
-                <TableRow key={movement.number}>
-                  <TableCell>
-                    {movement.movement_date ? new Date(movement.movement_date).toLocaleDateString() : "—"}
-                  </TableCell>
-                  <TableCell className="font-medium">{movement.material_name}</TableCell>
-                  <TableCell>{movement.warehouse_name}</TableCell>
-                  <TableCell>
-                    <span className={movement.movement_type === "IN" ? "text-emerald-700" : "text-amber-700"}>
-                      {movement.movement_type === "IN" ? "Stock in" : "Stock out"}
-                    </span>
-                  </TableCell>
-                  <TableCell>{Number(movement.quantity).toLocaleString()}</TableCell>
-                  <TableCell>{movement.reference || "—"}</TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={movements}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading stock movements..."
+          errorMessage="Could not load stock movements."
+          emptyMessage="No stock movements have been recorded."
+          columns={[
+            {
+              header: "Date",
+              cell: (movement) => (movement.movement_date ? new Date(movement.movement_date).toLocaleDateString() : "—")
+            },
+            { header: "Material", accessor: "material_name", cell: (movement) => movement.material_name },
+            { header: "Warehouse", accessor: "warehouse_name", cell: (movement) => movement.warehouse_name },
+            {
+              header: "Type",
+              accessor: "movement_type",
+              cell: (movement) => (
+                <span className={movement.movement_type === "IN" ? "text-emerald-700" : "text-amber-700"}>
+                  {movement.movement_type === "IN" ? "Stock in" : "Stock out"}
+                </span>
+              )
+            },
+            {
+              header: "Quantity",
+              accessor: "quantity",
+              cell: (movement) => Number(movement.quantity).toLocaleString()
+            },
+            { header: "Reference", accessor: "reference", cell: (movement) => movement.reference || "—" }
+          ]}
+        />
       </div>
       <p className="text-muted-foreground text-sm">Showing {movements.length} recent movements (maximum 200).</p>
     </section>

@@ -1,13 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
@@ -15,7 +15,8 @@ import type { Customer } from "@/types";
 
 const PAGE_SIZE = 20;
 
-export function CustomersPage() {
+export function Customers() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [searchInput, setSearchInput] = useState("");
@@ -31,7 +32,7 @@ export function CustomersPage() {
   });
   const customers = data?.data ?? [];
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
+  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setPage(1);
     setSearchTerm(searchInput.trim());
@@ -54,11 +55,9 @@ export function CustomersPage() {
           <h1 className="text-xl font-semibold">Customers</h1>
           <p className="text-muted-foreground mt-1 text-sm">Customer records and contact details</p>
         </div>
-        <Button asChild>
-          <Link to="/dashboard/customers/create">
-            <Plus aria-hidden="true" />
-            Add customer
-          </Link>
+        <Button type="button" onClick={() => void navigate({ to: "/dashboard/customers/create" })}>
+          <Plus aria-hidden="true" />
+          Add customer
         </Button>
       </header>
 
@@ -97,77 +96,62 @@ export function CustomersPage() {
       </div>
 
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Customer no.</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>City</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading customers...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load customers.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && customers.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No customers found.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              customers.map((customer) => (
-                <TableRow key={customer.number}>
-                  <TableCell className="font-medium">{customer.generated_customer_number || "N/A"}</TableCell>
-                  <TableCell>{customer.name || `${customer.first_name} ${customer.other_name}`.trim()}</TableCell>
-                  <TableCell>
-                    <span className={customer.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
-                      {customer.status}
-                    </span>
-                  </TableCell>
-                  <TableCell>{customer.city || "—"}</TableCell>
-                  <TableCell>{customer.phone_number || "—"}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${customer.name || "customer"}`}>
-                        <Link to="/dashboard/customers/$number" params={{ number: customer.number }}>
-                          <Eye aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${customer.name || "customer"}`}>
-                        <Link to="/dashboard/customers/edit/$number" params={{ number: customer.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${customer.name || "customer"}`}
-                        disabled={deleteCustomer.isPending}
-                        onClick={() => removeCustomer(customer.number)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={customers}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading customers..."
+          errorMessage="Could not load customers."
+          emptyMessage="No customers found."
+          columns={[
+            {
+              header: "Customer no.",
+              accessor: "generated_customer_number",
+              cell: (customer) => customer.generated_customer_number || "N/A"
+            },
+            {
+              header: "Name",
+              cell: (customer) => customer.name || `${customer.first_name} ${customer.other_name}`.trim()
+            },
+            {
+              header: "Status",
+              accessor: "status",
+              cell: (customer) => (
+                <span className={customer.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
+                  {customer.status}
+                </span>
+              )
+            },
+            { header: "City", accessor: "city", cell: (customer) => customer.city || "—" },
+            { header: "Phone", accessor: "phone_number", cell: (customer) => customer.phone_number || "—" },
+            {
+              header: <span className="block text-right">Actions</span>,
+              className: "text-right",
+              cell: (customer) => (
+                <div className="flex justify-end gap-1">
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${customer.name || "customer"}`}>
+                    <Link to="/dashboard/customers/$number" params={{ number: customer.number }}>
+                      <Eye aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${customer.name || "customer"}`}>
+                    <Link to="/dashboard/customers/edit/$number" params={{ number: customer.number }}>
+                      <Pencil aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete ${customer.name || "customer"}`}
+                    disabled={deleteCustomer.isPending}
+                    onClick={() => removeCustomer(customer.number)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+              )
+            }
+          ]}
+        />
       </div>
 
       <DataPagination

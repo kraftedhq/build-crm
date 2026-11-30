@@ -2,10 +2,10 @@ import type { SubmitEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import useGetRequest from "@/hooks/use-get-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
@@ -33,54 +33,30 @@ export function ProjectAllocationsPage() {
         </Button>
       </header>
       <div className="bg-background overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Project</TableHead>
-              <TableHead>Material</TableHead>
-              <TableHead>Warehouse</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  Loading allocations...
-                </TableCell>
-              </TableRow>
-            )}
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-destructive h-24 text-center">
-                  Could not load project allocations.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isLoading && !isError && allocations.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No project allocations. Allocate materials to a project to see them here.
-                </TableCell>
-              </TableRow>
-            )}
-            {!isError &&
-              allocations.map((allocation) => (
-                <TableRow key={allocation.number}>
-                  <TableCell>
-                    {allocation.allocation_date ? new Date(allocation.allocation_date).toLocaleDateString() : "—"}
-                  </TableCell>
-                  <TableCell className="font-medium">{allocation.project_number}</TableCell>
-                  <TableCell>{allocation.material_name}</TableCell>
-                  <TableCell>{allocation.warehouse_name}</TableCell>
-                  <TableCell>{Number(allocation.quantity).toLocaleString()}</TableCell>
-                  <TableCell>{allocation.status}</TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={allocations}
+          isLoading={isLoading}
+          isError={isError}
+          loadingMessage="Loading allocations..."
+          errorMessage="Could not load project allocations."
+          emptyMessage="No project allocations. Allocate materials to a project to see them here."
+          columns={[
+            {
+              header: "Date",
+              cell: (allocation) =>
+                allocation.allocation_date ? new Date(allocation.allocation_date).toLocaleDateString() : "—"
+            },
+            { header: "Project", accessor: "project_number", cell: (allocation) => allocation.project_number },
+            { header: "Material", accessor: "material_name", cell: (allocation) => allocation.material_name },
+            { header: "Warehouse", accessor: "warehouse_name", cell: (allocation) => allocation.warehouse_name },
+            {
+              header: "Quantity",
+              accessor: "quantity",
+              cell: (allocation) => Number(allocation.quantity).toLocaleString()
+            },
+            { header: "Status", accessor: "status", cell: (allocation) => allocation.status }
+          ]}
+        />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? allocations.length} allocations</p>
     </section>

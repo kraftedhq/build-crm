@@ -1,6 +1,6 @@
 # CRM
+An ERP for construction related businesses.
 
-A CRM built for RB Buildings
 
 ## Table of Contents
 

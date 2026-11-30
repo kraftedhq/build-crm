@@ -2,6 +2,7 @@ import type { SubmitEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -33,19 +34,17 @@ export function WarehousesPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Warehouses</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage warehouse locations and capacity.</p>
-        </div>
+    <FeatureLayout
+      title="Warehouses"
+      description="Manage warehouse locations and capacity."
+      action={
         <Button asChild>
           <Link to="/dashboard/inventory/warehouses/create-new">
             <Plus aria-hidden="true" />
             Add warehouse
           </Link>
         </Button>
-      </header>
+      }>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={warehouses}
@@ -91,8 +90,7 @@ export function WarehousesPage() {
           ]}
         />
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? warehouses.length} warehouses</p>
-    </section>
+    </FeatureLayout>
   );
 }
 
@@ -144,10 +142,7 @@ export function WarehouseFormPage({ number }: { number?: string }) {
 
   const warehouse = data?.data?.warehouse;
   return (
-    <section className="max-w-3xl space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">{editing ? "Edit warehouse" : "Add warehouse"}</h1>
-      </header>
+    <FeatureLayout title={editing ? "Edit warehouse" : "Add warehouse"} className="max-w-3xl space-y-5">
       <form key={number ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
@@ -179,7 +174,7 @@ export function WarehouseFormPage({ number }: { number?: string }) {
           </Button>
         </div>
       </form>
-    </section>
+    </FeatureLayout>
   );
 }
 
@@ -201,18 +196,16 @@ export function WarehouseDetailsPage() {
   if (isError || !warehouse) return <p className="text-destructive text-sm">Could not load this warehouse.</p>;
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-muted-foreground text-sm">Warehouse</p>
-          <h1 className="text-xl font-semibold">{warehouse.name}</h1>
-        </div>
+    <FeatureLayout
+      title={warehouse.name}
+      description="Warehouse"
+      action={
         <Button asChild variant="outline">
           <Link to="/dashboard/inventory/warehouses/edit/$number" params={{ number }}>
             Edit warehouse
           </Link>
         </Button>
-      </header>
+      }>
       <dl className="grid gap-5 border-t py-5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <dt className="text-muted-foreground text-sm">Location</dt>
@@ -231,6 +224,6 @@ export function WarehouseDetailsPage() {
           <dd className="mt-1 text-sm font-medium">{Number(data?.data?.total_stock_quantity ?? 0).toLocaleString()}</dd>
         </div>
       </dl>
-    </section>
+    </FeatureLayout>
   );
 }

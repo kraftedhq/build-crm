@@ -2,6 +2,7 @@ import type { SubmitEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -34,19 +35,17 @@ export function PersonnelPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Personnel</h1>
-          <p className="text-muted-foreground mt-1 text-sm">People available for work activity assignments.</p>
-        </div>
+    <FeatureLayout
+      title="Personnel"
+      description="People available for work activity assignments."
+      action={
         <Button asChild>
           <Link to="/dashboard/personnel/create-new">
             <Plus aria-hidden="true" />
             Add personnel
           </Link>
         </Button>
-      </header>
+      }>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={people}
@@ -94,7 +93,7 @@ export function PersonnelPage() {
         />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? people.length} people</p>
-    </section>
+    </FeatureLayout>
   );
 }
 
@@ -150,10 +149,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
 
   const person = data?.data;
   return (
-    <section className="max-w-3xl space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">{editing ? "Edit personnel" : "Add personnel"}</h1>
-      </header>
+    <FeatureLayout title={editing ? "Edit personnel" : "Add personnel"} className="max-w-3xl space-y-5">
       <form key={number ?? "new-personnel"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
@@ -215,7 +211,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
           </Button>
         </div>
       </form>
-    </section>
+    </FeatureLayout>
   );
 }
 

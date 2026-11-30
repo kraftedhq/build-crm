@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -39,79 +40,79 @@ export function WarehouseInventoryPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Warehouse Inventory</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Track material quantities and reorder levels.</p>
-        </div>
+    <FeatureLayout
+      title="Warehouse Inventory"
+      description="Track material quantities and reorder levels."
+      action={
         <Button asChild>
           <Link to="/dashboard/inventory/warehouse/create-new">
             <Plus aria-hidden="true" />
             Add inventory item
           </Link>
         </Button>
-      </header>
-      <div className="bg-background overflow-hidden">
-        <DataTable
-          data={visibleItems}
-          isLoading={isLoading}
-          isError={isError}
-          loadingMessage="Loading inventory..."
-          errorMessage="Could not load inventory."
-          emptyMessage="No inventory items. Add an item to start tracking stock."
-          columns={[
-            { header: "Material", accessor: "material_name", cell: (item) => item.material_name || "—" },
-            { header: "Warehouse", accessor: "warehouse_name", cell: (item) => item.warehouse_name || "—" },
-            { header: "Quantity", accessor: "quantity", cell: (item) => Number(item.quantity).toLocaleString() },
-            {
-              header: "Reorder level",
-              accessor: "reorder_level",
-              cell: (item) => Number(item.reorder_level).toLocaleString()
-            },
-            {
-              header: "Status",
-              accessor: "low_stock",
-              cell: (item) => (
-                <span className={item.low_stock ? "text-destructive font-medium" : "text-emerald-700"}>
-                  {item.low_stock ? "Low stock" : "In stock"}
-                </span>
-              )
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (item) => (
-                <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.material_name} inventory`}>
-                    <Link to="/dashboard/inventory/warehouse/edit/$number" params={{ number: item.number }}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${item.material_name} inventory`}
-                    disabled={deleteItem.isPending}
-                    onClick={() => removeItem(item)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
-            }
-          ]}
-        />
-      </div>
-      {items.length > 0 && (
-        <DataPagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          totalCount={items.length}
-          itemLabel="inventory records"
-          onPageChange={setPage}
-        />
-      )}
-    </section>
+      }>
+      <section className="space-y-5">
+        <div className="bg-background overflow-hidden">
+          <DataTable
+            data={visibleItems}
+            isLoading={isLoading}
+            isError={isError}
+            loadingMessage="Loading inventory..."
+            errorMessage="Could not load inventory."
+            emptyMessage="No inventory items. Add an item to start tracking stock."
+            columns={[
+              { header: "Material", accessor: "material_name", cell: (item) => item.material_name || "—" },
+              { header: "Warehouse", accessor: "warehouse_name", cell: (item) => item.warehouse_name || "—" },
+              { header: "Quantity", accessor: "quantity", cell: (item) => Number(item.quantity).toLocaleString() },
+              {
+                header: "Reorder level",
+                accessor: "reorder_level",
+                cell: (item) => Number(item.reorder_level).toLocaleString()
+              },
+              {
+                header: "Status",
+                accessor: "low_stock",
+                cell: (item) => (
+                  <span className={item.low_stock ? "text-destructive font-medium" : "text-emerald-700"}>
+                    {item.low_stock ? "Low stock" : "In stock"}
+                  </span>
+                )
+              },
+              {
+                header: <span className="block text-right">Actions</span>,
+                className: "text-right",
+                cell: (item) => (
+                  <div className="flex justify-end gap-1">
+                    <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.material_name} inventory`}>
+                      <Link to="/dashboard/inventory/warehouse/edit/$number" params={{ number: item.number }}>
+                        <Pencil aria-hidden="true" />
+                      </Link>
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Delete ${item.material_name} inventory`}
+                      disabled={deleteItem.isPending}
+                      onClick={() => removeItem(item)}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
+                )
+              }
+            ]}
+          />
+        </div>
+        {items.length > 0 && (
+          <DataPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            totalCount={items.length}
+            itemLabel="inventory records"
+            onPageChange={setPage}
+          />
+        )}
+      </section>
+    </FeatureLayout>
   );
 }
 

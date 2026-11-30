@@ -2,6 +2,7 @@ import { type SubmitEvent, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Search, Trash2, UserPlus } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -74,12 +75,10 @@ export function UsersPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">User Management</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage CRM access, roles, and invitations.</p>
-        </div>
+    <FeatureLayout
+      title="User Management"
+      description="Manage CRM access, roles, and invitations."
+      action={
         <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
           <SheetTrigger asChild>
             <Button>
@@ -95,8 +94,7 @@ export function UsersPage() {
             <InviteUserForm onInvited={() => setInviteOpen(false)} />
           </SheetContent>
         </Sheet>
-      </header>
-
+      }>
       <div className="max-w-sm space-y-1.5">
         <Label htmlFor="user-search">Search users</Label>
         <div className="relative">
@@ -168,7 +166,7 @@ export function UsersPage() {
         />
       </div>
       <p className="text-muted-foreground text-sm">{data?.total ?? data?.data?.length ?? 0} users</p>
-    </section>
+    </FeatureLayout>
   );
 }
 

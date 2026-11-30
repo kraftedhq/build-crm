@@ -85,7 +85,7 @@ const DropdownUser = () => {
       <div
         ref={dropdown}
         role="menu"
-        className={`border-stroke shadow-default dark:border-strokedark dark:bg-boxdark absolute right-0 mt-4 flex w-62.5 flex-col rounded-sm border bg-white ${
+        className={`absolute right-0 mt-4 flex w-62.5 flex-col rounded-sm border border-gray-100 bg-white ${
           dropdownOpen ? "block" : "hidden"
         }`}>
         <Button

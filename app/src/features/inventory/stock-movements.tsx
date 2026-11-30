@@ -1,6 +1,7 @@
 import type { SubmitEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -16,19 +17,17 @@ export function StockMovementsPage() {
   const movements = data?.data ?? [];
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Stock In / Out</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Recent stock movements across warehouses.</p>
-        </div>
+    <FeatureLayout
+      title="Stock In / Out"
+      description="Recent stock movements across warehouses."
+      action={
         <Button asChild>
           <Link to="/dashboard/inventory/stock-movement/create-new">
             <Plus aria-hidden="true" />
             Record movement
           </Link>
         </Button>
-      </header>
+      }>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={movements}
@@ -63,7 +62,7 @@ export function StockMovementsPage() {
         />
       </div>
       <p className="text-muted-foreground text-sm">Showing {movements.length} recent movements (maximum 200).</p>
-    </section>
+    </FeatureLayout>
   );
 }
 
@@ -108,94 +107,95 @@ export function StockMovementFormPage() {
   const formDisabled =
     materialsLoading || warehousesLoading || materialsError || warehousesError || recordMovement.isPending;
   return (
-    <section className="max-w-3xl space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">Record stock movement</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Stock out movements cannot exceed the available quantity.</p>
-      </header>
-      {(materialsError || warehousesError) && (
-        <p className="text-destructive text-sm">Materials or warehouses could not be loaded.</p>
-      )}
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-        <div className="space-y-1.5">
-          <Label htmlFor="material_number">
-            Material <span className="text-destructive">*</span>
-          </Label>
-          <Select name="material_number" required>
-            <SelectTrigger id="material_number" className="w-full">
-              <SelectValue placeholder="Select material" />
-            </SelectTrigger>
-            <SelectContent>
-              {(materialData?.data ?? []).map((material) => (
-                <SelectItem key={material.number} value={material.number}>
-                  {material.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="warehouse_number">
-            Warehouse <span className="text-destructive">*</span>
-          </Label>
-          <Select name="warehouse_number" required>
-            <SelectTrigger id="warehouse_number" className="w-full">
-              <SelectValue placeholder="Select warehouse" />
-            </SelectTrigger>
-            <SelectContent>
-              {(warehouseData?.data ?? []).map((warehouse) => (
-                <SelectItem key={warehouse.number} value={warehouse.number}>
-                  {warehouse.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="movement_type">
-            Movement type <span className="text-destructive">*</span>
-          </Label>
-          <Select name="movement_type" required defaultValue="IN">
-            <SelectTrigger id="movement_type" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="IN">Stock in</SelectItem>
-              <SelectItem value="OUT">Stock out</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="quantity">
-            Quantity <span className="text-destructive">*</span>
-          </Label>
-          <Input id="quantity" name="quantity" type="number" required min="0.01" step="0.01" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="reference">Reference</Label>
-          <Input id="reference" name="reference" maxLength={100} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="notes">Notes</Label>
-          <textarea
-            id="notes"
-            name="notes"
-            maxLength={500}
-            className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="flex items-end gap-2 sm:col-span-2">
-          <Button type="submit" disabled={Boolean(formDisabled)}>
-            Record movement
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate({ to: "/dashboard/inventory/stock-movement" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
-    </section>
+    <FeatureLayout
+      title="Record stock movement"
+      description="Stock out movements cannot exceed the available quantity."
+      className="max-w-3xl space-y-5">
+      <section>
+        {(materialsError || warehousesError) && (
+          <p className="text-destructive text-sm">Materials or warehouses could not be loaded.</p>
+        )}
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+          <div className="space-y-1.5">
+            <Label htmlFor="material_number">
+              Material <span className="text-destructive">*</span>
+            </Label>
+            <Select name="material_number" required>
+              <SelectTrigger id="material_number" className="w-full">
+                <SelectValue placeholder="Select material" />
+              </SelectTrigger>
+              <SelectContent>
+                {(materialData?.data ?? []).map((material) => (
+                  <SelectItem key={material.number} value={material.number}>
+                    {material.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="warehouse_number">
+              Warehouse <span className="text-destructive">*</span>
+            </Label>
+            <Select name="warehouse_number" required>
+              <SelectTrigger id="warehouse_number" className="w-full">
+                <SelectValue placeholder="Select warehouse" />
+              </SelectTrigger>
+              <SelectContent>
+                {(warehouseData?.data ?? []).map((warehouse) => (
+                  <SelectItem key={warehouse.number} value={warehouse.number}>
+                    {warehouse.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="movement_type">
+              Movement type <span className="text-destructive">*</span>
+            </Label>
+            <Select name="movement_type" required defaultValue="IN">
+              <SelectTrigger id="movement_type" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="IN">Stock in</SelectItem>
+                <SelectItem value="OUT">Stock out</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="quantity">
+              Quantity <span className="text-destructive">*</span>
+            </Label>
+            <Input id="quantity" name="quantity" type="number" required min="0.01" step="0.01" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reference">Reference</Label>
+            <Input id="reference" name="reference" maxLength={100} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="notes">Notes</Label>
+            <textarea
+              id="notes"
+              name="notes"
+              maxLength={500}
+              className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex items-end gap-2 sm:col-span-2">
+            <Button type="submit" disabled={Boolean(formDisabled)}>
+              Record movement
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate({ to: "/dashboard/inventory/stock-movement" })}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </section>
+    </FeatureLayout>
   );
 }

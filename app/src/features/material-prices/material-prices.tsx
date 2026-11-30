@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -47,15 +48,10 @@ export function MaterialPricesPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Material Prices</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Materials and current unit costs</p>
-        </div>
-        <MaterialPriceCreateSheet />
-      </header>
-
+    <FeatureLayout
+      title="Material Prices"
+      description="Materials and current unit costs"
+      action={<MaterialPriceCreateSheet />}>
       <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
         <Input
           aria-label="Search materials"
@@ -123,6 +119,6 @@ export function MaterialPricesPage() {
         disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
-    </section>
+    </FeatureLayout>
   );
 }

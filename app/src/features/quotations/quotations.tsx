@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Plus, Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -62,20 +63,17 @@ export function QuotationsPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Quotations</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Customer quotations and lifecycle status</p>
-        </div>
+    <FeatureLayout
+      title="Quotations"
+      description="Customer quotations and lifecycle status"
+      action={
         <Button asChild>
           <Link to="/dashboard/quotations/create">
             <Plus aria-hidden="true" />
             Create quotation
           </Link>
         </Button>
-      </header>
-
+      }>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
           <Input
@@ -137,7 +135,11 @@ export function QuotationsPage() {
                 </span>
               )
             },
-            { header: "Building type", accessor: "building_type", cell: (quotation) => quotation.building_type || "—" },
+            {
+              header: "Building type",
+              accessor: "building_type",
+              cell: (quotation) => quotation.building_type || "—"
+            },
             {
               header: "Created",
               accessor: "created_at",
@@ -176,7 +178,7 @@ export function QuotationsPage() {
         disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
-    </section>
+    </FeatureLayout>
   );
 }
 

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { DataPagination } from "@/components/data-pagination";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -49,18 +50,15 @@ export function Customers() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Customers</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Customer records and contact details</p>
-        </div>
+    <FeatureLayout
+      title="Customers"
+      description="Customer records and contact details"
+      action={
         <Button type="button" onClick={() => void navigate({ to: "/dashboard/customers/create" })}>
           <Plus aria-hidden="true" />
           Add customer
         </Button>
-      </header>
-
+      }>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
           <Input
@@ -162,6 +160,6 @@ export function Customers() {
         disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
-    </section>
+    </FeatureLayout>
   );
 }

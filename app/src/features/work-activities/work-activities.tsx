@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Columns3, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -49,13 +50,11 @@ export function WorkActivitiesPage() {
   }
 
   return (
-    <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Work Activities</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Move project work through each stage.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <FeatureLayout
+      title="Work Activities"
+      description="Move project work through each stage."
+      action={
+        <>
           <div className="inline-flex rounded-md border p-0.5" aria-label="Work activity view">
             <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}>
               <Columns3 aria-hidden="true" />
@@ -69,76 +68,72 @@ export function WorkActivitiesPage() {
           <Button asChild>
             <Link to="/dashboard/work-activities/create-new">
               <Plus aria-hidden="true" />
-              Create activity
+              Add activity
             </Link>
           </Button>
-        </div>
-      </header>
-      {view === "board" ? (
-        <WorkActivitiesBoard />
-      ) : (
-        <>
-          <div className="bg-background overflow-hidden">
-            <DataTable
-              data={activities}
-              isLoading={isLoading}
-              isError={isError}
-              loadingMessage="Loading work activities..."
-              errorMessage="Could not load work activities."
-              emptyMessage="No work activities. Create an activity to assign people, tools, and estimates."
-              columns={[
-                { header: "Activity", accessor: "title", cell: (activity) => activity.title },
-                {
-                  header: "Schedule",
-                  cell: (activity) =>
-                    `${activity.start_date?.slice(0, 10) || "—"} – ${activity.estimated_completion_date?.slice(0, 10) || "—"}`
-                },
-                {
-                  header: "Stage",
-                  accessor: "stage",
-                  cell: (activity) => stageLabel[activity.stage] || activity.stage
-                },
-                {
-                  header: "Assigned person",
-                  accessor: "assigned_person_name",
-                  cell: (activity) => activity.assigned_person_name || activity.assigned_person
-                },
-                {
-                  header: "Estimate",
-                  accessor: "estimate",
-                  cell: (activity) =>
-                    new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
-                      activity.estimate || 0
-                    )
-                },
-                {
-                  header: <span className="block text-right">Actions</span>,
-                  className: "text-right",
-                  cell: (activity) => (
-                    <div className="flex justify-end gap-1">
-                      <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
-                        <Link to="/dashboard/work-activities/edit/$number" params={{ number: activity.number }}>
-                          <Pencil aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Delete ${activity.title}`}
-                        disabled={deleteActivity.isPending}
-                        onClick={() => removeActivity(activity)}>
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )
-                }
-              ]}
-            />
-          </div>
-          <p className="text-muted-foreground text-sm">{data?.total ?? activities.length} activities</p>
         </>
-      )}
-    </section>
+      }>
+      <div className="bg-background overflow-hidden">
+        {view === "board" ? (
+          <WorkActivitiesBoard />
+        ) : (
+          <DataTable
+            data={activities}
+            isLoading={isLoading}
+            isError={isError}
+            loadingMessage="Loading work activities..."
+            errorMessage="Could not load work activities."
+            emptyMessage="No work activities. Create an activity to assign people, tools, and estimates."
+            columns={[
+              { header: "Activity", accessor: "title", cell: (activity) => activity.title },
+              {
+                header: "Schedule",
+                cell: (activity) =>
+                  `${activity.start_date?.slice(0, 10) || "—"} – ${activity.estimated_completion_date?.slice(0, 10) || "—"}`
+              },
+              {
+                header: "Stage",
+                accessor: "stage",
+                cell: (activity) => stageLabel[activity.stage] || activity.stage
+              },
+              {
+                header: "Assigned person",
+                accessor: "assigned_person_name",
+                cell: (activity) => activity.assigned_person_name || activity.assigned_person
+              },
+              {
+                header: "Estimate",
+                accessor: "estimate",
+                cell: (activity) =>
+                  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(activity.estimate || 0)
+              },
+              {
+                header: <span className="block text-right">Actions</span>,
+                className: "text-right",
+                cell: (activity) => (
+                  <div className="flex justify-end gap-1">
+                    <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
+                      <Link to="/dashboard/work-activities/edit/$number" params={{ number: activity.number }}>
+                        <Pencil aria-hidden="true" />
+                      </Link>
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Delete ${activity.title}`}
+                      disabled={deleteActivity.isPending}
+                      onClick={() => removeActivity(activity)}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
+                )
+              }
+            ]}
+          />
+        )}
+      </div>
+      <p className="text-muted-foreground text-sm">{data?.total ?? activities.length} activities</p>
+    </FeatureLayout>
   );
 }
 

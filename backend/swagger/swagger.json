@@ -1,0 +1,391 @@
+{
+	"components": {
+		"schemas": {
+			"crm.UserMetadata": {
+				"properties": {
+					"user_role": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.APIStatus": {
+				"properties": {
+					"message": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"message"
+				],
+				"type": "object"
+			},
+			"server.User": {
+				"properties": {
+					"created_at": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string"
+					},
+					"full_name": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"last_login_at": {
+						"type": "string"
+					},
+					"metadata": {
+						"$ref": "#/components/schemas/crm.UserMetadata"
+					},
+					"phone": {
+						"type": "string"
+					},
+					"role_name": {
+						"type": "string"
+					},
+					"username": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.fetchUserResponse": {
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"token": {
+						"type": "string"
+					},
+					"user": {
+						"$ref": "#/components/schemas/server.User"
+					}
+				},
+				"required": [
+					"message"
+				],
+				"type": "object"
+			},
+			"server.inviteUserRequest": {
+				"properties": {
+					"email": {
+						"type": "string"
+					},
+					"full_name": {
+						"type": "string"
+					},
+					"role": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.loginRequest": {
+				"properties": {
+					"code": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string"
+					},
+					"password": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.requestPasswordResetRequest": {
+				"properties": {
+					"email": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.resetPasswordRequest": {
+				"properties": {
+					"confirm_password": {
+						"type": "string"
+					},
+					"password": {
+						"type": "string"
+					},
+					"token": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			}
+		},
+		"securitySchemes": {
+			"ApiKeyAuth": {
+				"in": "header",
+				"name": "Authorization",
+				"type": "apiKey"
+			}
+		}
+	},
+	"info": {
+		"contact": {
+			"email": "hello@krafted.africa",
+			"name": "Luigi Morel"
+		},
+		"title": "CRM's API documentation",
+		"version": "0.1.0"
+	},
+	"openapi": "3.0.3",
+	"paths": {
+		"/auth/invite": {
+			"post": {
+				"description": "Invite a user by email.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.inviteUserRequest"
+							}
+						}
+					},
+					"description": "Invite User Request Body",
+					"required": true,
+					"x-originalParamName": "inviteUserRequest"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Invitation sent successfully"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "invalid request body"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "internal server error"
+					}
+				},
+				"tags": [
+					"Users"
+				]
+			}
+		},
+		"/auth/login/{provider}": {
+			"post": {
+				"description": "Login handles user authentication via OAuth2 providers.",
+				"parameters": [
+					{
+						"description": "OAuth2 Provider (e.g., google)",
+						"in": "path",
+						"name": "provider",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.loginRequest"
+							}
+						}
+					},
+					"description": "Login Request Body",
+					"required": true,
+					"x-originalParamName": "loginRequest"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.fetchUserResponse"
+								}
+							}
+						},
+						"description": "Login successful"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Bad request or invalid credentials"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Internal server error"
+					}
+				},
+				"tags": [
+					"Authenticating"
+				]
+			}
+		},
+		"/auth/me": {
+			"get": {
+				"description": "FetchCurrentUser retrieves the currently authenticated user's details.",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.fetchUserResponse"
+								}
+							}
+						},
+						"description": "Fetched current user"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Internal server error"
+					}
+				},
+				"tags": [
+					"Users"
+				]
+			}
+		},
+		"/auth/password/confirm": {
+			"post": {
+				"description": "ResetPassword applies a new password using a valid reset token.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.resetPasswordRequest"
+							}
+						}
+					},
+					"description": "Reset Password Request Body",
+					"required": true,
+					"x-originalParamName": "resetPasswordRequest"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Password reset successfully"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Bad request or invalid/expired token"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Internal server error"
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			}
+		},
+		"/auth/password/reset": {
+			"post": {
+				"description": "RequestPasswordReset sends a password reset email to the user.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.requestPasswordResetRequest"
+							}
+						}
+					},
+					"description": "Password Reset Request Body",
+					"required": true,
+					"x-originalParamName": "requestPasswordResetRequest"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Password reset email sent"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Bad request"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Internal server error"
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			}
+		}
+	}
+}

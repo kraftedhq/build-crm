@@ -1,0 +1,152 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/render"
+	"github.com/kraftedhq/build-crm/crm"
+)
+
+type GenericRequest struct{}
+
+func (g GenericRequest) Bind(_ *http.Request) error { return nil }
+
+type pagingInfo struct {
+	Total   int64 `json:"total"    validate:"required"`
+	PerPage int64 `json:"per_page" validate:"required"`
+	Page    int64 `json:"page"     validate:"required"`
+}
+
+type meta struct {
+	Paging pagingInfo `json:"paging" validate:"required"`
+}
+
+type APIStatus struct {
+	statusCode int
+	Message    string `json:"message" validate:"required"`
+}
+
+func (a APIStatus) Render(w http.ResponseWriter, r *http.Request) error {
+	render.Status(r, a.statusCode)
+	return nil
+}
+
+type APIError struct {
+	APIStatus
+}
+
+func newAPIStatus(code int, s string, args ...any) APIStatus {
+	if len(args) > 0 {
+		s = fmt.Sprintf(s, args...)
+	}
+
+	return APIStatus{
+		statusCode: code,
+		Message:    s,
+	}
+}
+
+type fetchUserResponse struct {
+	User  User   `json:"user"`
+	Token string `json:"token"`
+	APIStatus
+}
+type User struct {
+	ID          string            `json:"id"`
+	Username    string            `json:"username"`
+	Email       string            `json:"email"`
+	FullName    string            `json:"full_name"`
+	Phone       string            `json:"phone"`
+	CreatedAt   time.Time         `json:"created_at"`
+	LastLoginAt time.Time         `json:"last_login_at"`
+	Metadata    *crm.UserMetadata `json:"metadata"`
+	RoleName    string            `json:"role_name"`
+}
+
+type UserResponse struct {
+	User *crm.User `json:"user"`
+	APIStatus
+}
+
+type deletedAPIResponse struct {
+	APIStatus
+}
+
+type customerResponse struct {
+	Customer *crm.Customer `json:"customer"`
+	APIStatus
+}
+
+type customerListResponse struct {
+	Customers []*crm.Customer `json:"customers"`
+	Meta      meta            `json:"meta"`
+	APIStatus
+}
+
+type materialResponse struct {
+	Material *crm.Material `json:"material"`
+	APIStatus
+}
+
+type materialListResponse struct {
+	Materials []*crm.Material `json:"materials"`
+	Meta      meta            `json:"meta"`
+	APIStatus
+}
+
+type supplierResponse struct {
+	Supplier *crm.Supplier `json:"supplier"`
+	APIStatus
+}
+
+type supplierListResponse struct {
+	Suppliers []*crm.Supplier `json:"suppliers"`
+	Meta      meta            `json:"meta"`
+	APIStatus
+}
+
+type personnelResponse struct {
+	Personnel *crm.Personnel `json:"personnel"`
+	APIStatus
+}
+
+type personnelListResponse struct {
+	Personnel []*crm.Personnel `json:"personnel"`
+	Meta      meta             `json:"meta"`
+	APIStatus
+}
+
+type quotationResponse struct {
+	Quotation *crm.Quotation `json:"quotation"`
+	APIStatus
+}
+
+type quotationListResponse struct {
+	Quotations []*crm.Quotation `json:"quotations"`
+	Meta       meta             `json:"meta"`
+	APIStatus
+}
+
+type workActivityResponse struct {
+	WorkActivity *crm.WorkActivity `json:"work_activity"`
+	APIStatus
+}
+
+type workActivityListResponse struct {
+	WorkActivities []*crm.WorkActivity `json:"work_activities"`
+	Meta           meta                `json:"meta"`
+	APIStatus
+}
+
+type warehouseResponse struct {
+	Warehouse *crm.Warehouse `json:"warehouse"`
+	APIStatus
+}
+
+type warehouseListResponse struct {
+	Warehouses []*crm.Warehouse `json:"warehouses"`
+	Meta       meta             `json:"meta"`
+	APIStatus
+}

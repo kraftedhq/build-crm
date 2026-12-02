@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getInitials, notifyError, notifySuccess } from "@/lib/utils";
 import { patchApi, postApi, toApiError } from "@/services/api-service";
 import type { Personnel, WorkActivity, WorkActivityColumn } from "@/types";
 
@@ -116,7 +116,7 @@ export function WorkActivitiesBoard() {
   const isDoneStage = (stage: string) => /done|complete/i.test(stage);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-white">
       <div className="-mx-1 overflow-x-auto px-1 pb-3">
         <div className="flex min-h-104 items-start gap-2">
           {columns.map((column) => (
@@ -227,15 +227,6 @@ export function WorkActivitiesBoard() {
       </div>
     </div>
   );
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (event: React.DragEvent) => void }) {

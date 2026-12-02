@@ -42,3 +42,12 @@ export function formatTimestamp(value?: string) {
   const date = parseISO(value);
   return isValid(date) ? format(date, "dd MMM yyyy") : "—";
 }
+
+export function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}

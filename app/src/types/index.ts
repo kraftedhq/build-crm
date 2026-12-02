@@ -43,6 +43,27 @@ export interface CustomerQuotation {
   quotation_total: number;
 }
 
+export type SupplierStatus = "ACTIVE" | "INACTIVE";
+
+export interface Supplier {
+  number: string;
+  name: string;
+  contact_name: string;
+  email_address: string;
+  phone_number: string;
+  street_address: string;
+  city: string;
+  province: string;
+  postal_code: string;
+  tax_number: string;
+  status: SupplierStatus | string;
+  notes: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type SupplierPayload = Omit<Supplier, "number" | "created_at" | "updated_at">;
+
 export interface MaterialPrice {
   number: string;
   name: string;

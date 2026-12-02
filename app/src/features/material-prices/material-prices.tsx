@@ -10,7 +10,7 @@ import { MaterialPriceCreateSheet } from "@/features/material-prices/material-pr
 import { MaterialPriceDetailsSheet } from "@/features/material-prices/material-price-details-sheet";
 import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
 import useGetRequest from "@/hooks/use-get-request";
-import { formatCurrency, formatTimestamp, notifyError, notifySuccess } from "@/lib/utils";
+import { formatCurrency, formatTimestamp, getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type { MaterialPrice } from "@/types";
 
@@ -64,7 +64,7 @@ export function MaterialPricesPage() {
         </Button>
       </form>
 
-      <div className="bg-background overflow-hidden">
+      <div className="overflow-hidden bg-white">
         <DataTable
           data={materials}
           isLoading={isLoading}
@@ -75,7 +75,7 @@ export function MaterialPricesPage() {
           columns={[
             { header: "Name", accessor: "name", cell: (material) => material.name },
             {
-              header: "Unit cost",
+              header: `Unit cost (${getCurrencySymbol()})`,
               accessor: "unit_cost",
               cell: (material) => formatCurrency(material.unit_cost)
             },

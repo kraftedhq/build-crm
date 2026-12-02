@@ -1,5 +1,5 @@
 import React, { type ReactNode, useState } from "react";
-import AppSidebar from "@/components/sidebar";
+import AppSidebar from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import Header from "../header";
 
@@ -10,7 +10,7 @@ const DefaultLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <AppSidebar />
 
-      <SidebarInset>
+      <SidebarInset className="bg-white">
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
         <main>

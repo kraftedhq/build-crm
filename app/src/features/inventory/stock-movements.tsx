@@ -61,7 +61,6 @@ export function StockMovementsPage() {
           ]}
         />
       </div>
-      <p className="text-muted-foreground text-sm">Showing {movements.length} recent movements (maximum 200).</p>
     </FeatureLayout>
   );
 }

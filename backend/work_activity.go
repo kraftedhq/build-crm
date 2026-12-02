@@ -59,3 +59,8 @@ type WorkActivityColumnRepository interface {
 	Update(context.Context, *WorkActivityColumn) (*WorkActivityColumn, error)
 	Delete(context.Context, uuid.UUID) error
 }
+
+const (
+	ErrWorkActivityNotFound = CRMError("work activity not found")
+	ErrWorkActivityExists   = CRMError("work activity already exists")
+)

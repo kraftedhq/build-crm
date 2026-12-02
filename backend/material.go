@@ -2,11 +2,15 @@ package crm
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
+)
+
+const (
+	ErrMaterialNotFound = CRMError("material not found")
+	ErrMaterialExists   = CRMError("material with the same name already exists")
 )
 
 type Material struct {
@@ -17,11 +21,6 @@ type Material struct {
 	UpdatedAt     time.Time  `json:"updated_at" bun:"default:current_timestamp,notnull"`
 	DeletedAt     *time.Time `json:"-"          bun:",soft_delete,nullzero"`
 	bun.BaseModel `json:"-" bun:"table:materials"`
-}
-
-func FormatNameIdentifier(name string) string {
-	replacer := strings.NewReplacer(" ", "_", "-", "", "(", "", ")", "", "@", "", ".", "")
-	return strings.ToLower(replacer.Replace(name))
 }
 
 type FindMaterialOptions struct {

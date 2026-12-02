@@ -5,10 +5,7 @@
 
 package crm
 
-import (
-	"errors"
-	"fmt"
-)
+import "fmt"
 
 const (
 	// WorkActivityStagePLANNED is a WorkActivityStage of type PLANNED.
@@ -21,7 +18,7 @@ const (
 	WorkActivityStageONHOLD WorkActivityStage = "ON_HOLD"
 )
 
-var ErrInvalidWorkActivityStage = errors.New("not a valid WorkActivityStage")
+var ErrInvalidWorkActivityStage = CRMError("not a valid WorkActivityStage")
 
 // String implements the Stringer interface.
 func (x WorkActivityStage) String() string {

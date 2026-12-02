@@ -20,6 +20,16 @@ type warehouseRequest struct {
 	TotalSquareMetres float64 `json:"total_square_metres"`
 }
 
+// @Description List warehouses with pagination.
+// @Tags Warehouses
+// @Produce json
+// @Security ApiKeyAuth
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} warehouseListResponse "Warehouses fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch warehouses"
+// @Router /v1/warehouses/ [get]
 func (h *warehouseHandler) listAll(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -45,6 +55,17 @@ func (h *warehouseHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a warehouse.
+// @Tags Warehouses
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param warehouse body warehouseRequest true "Warehouse details"
+// @Success 201 {object} warehouseResponse "Warehouse created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create warehouse"
+// @Router /v1/warehouses/ [post]
 func (h *warehouseHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -79,6 +100,18 @@ func (h *warehouseHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Update a warehouse.
+// @Tags Warehouses
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Warehouse reference"
+// @Param warehouse body warehouseRequest true "Updated warehouse details"
+// @Success 200 {object} warehouseResponse "Warehouse updated"
+// @Failure 400 {object} APIStatus "Invalid request body or warehouse id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update warehouse"
+// @Router /v1/warehouses/{reference} [patch]
 func (h *warehouseHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -119,6 +152,16 @@ func (h *warehouseHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a warehouse.
+// @Tags Warehouses
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Warehouse reference"
+// @Success 200 {object} deletedAPIResponse "Warehouse deleted"
+// @Failure 400 {object} APIStatus "Invalid warehouse id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete warehouse"
+// @Router /v1/warehouses/{reference} [delete]
 func (h *warehouseHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -144,6 +187,16 @@ func (h *warehouseHandler) delete(
 	}, StatusSuccess
 }
 
+// @Description Fetch a warehouse by reference.
+// @Tags Warehouses
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Warehouse reference"
+// @Success 200 {object} warehouseResponse "Warehouse fetched"
+// @Failure 400 {object} APIStatus "Invalid warehouse id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Warehouse not found"
+// @Router /v1/warehouses/{reference} [get]
 func (h *warehouseHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,

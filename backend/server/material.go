@@ -19,6 +19,16 @@ type materialRequest struct {
 	UnitCost float64 `json:"unit_cost"`
 }
 
+// @Description List materials with pagination.
+// @Tags Materials
+// @Produce json
+// @Security ApiKeyAuth
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} materialListResponse "Materials fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch materials"
+// @Router /v1/materials/ [get]
 func (h *materialHandler) listAll(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -42,6 +52,17 @@ func (h *materialHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a material.
+// @Tags Materials
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param material body materialRequest true "Material details"
+// @Success 201 {object} materialResponse "Material created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create material"
+// @Router /v1/materials/ [post]
 func (h *materialHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -73,6 +94,16 @@ func (h *materialHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a material by reference.
+// @Tags Materials
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Material reference"
+// @Success 200 {object} materialResponse "Material fetched"
+// @Failure 400 {object} APIStatus "Invalid material id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Material not found"
+// @Router /v1/materials/{reference} [get]
 func (h *materialHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -95,6 +126,18 @@ func (h *materialHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a material.
+// @Tags Materials
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Material reference"
+// @Param material body materialRequest true "Updated material details"
+// @Success 200 {object} materialResponse "Material updated"
+// @Failure 400 {object} APIStatus "Invalid request body or material id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update material"
+// @Router /v1/materials/{reference} [patch]
 func (h *materialHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -132,6 +175,16 @@ func (h *materialHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a material.
+// @Tags Materials
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Material reference"
+// @Success 200 {object} deletedAPIResponse "Material deleted"
+// @Failure 400 {object} APIStatus "Invalid material id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete material"
+// @Router /v1/materials/{reference} [delete]
 func (h *materialHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,

@@ -20,7 +20,7 @@ type Quotation struct {
 	IssueDate                *time.Time       `json:"issue_date"                 bun:"issue_date,type:date"`
 	ValidUntil               *time.Time       `json:"valid_until"                bun:"valid_until,type:date"`
 	Title                    *string          `json:"title"                      bun:"title,type:varchar(255)"`
-	Reference                *string          `json:"reference"                  bun:"reference,type:varchar(255)"`
+	Reference                *string        	  `json:"reference"                  bun:"reference,type:varchar(255)"`
 	Subtotal                 float64          `json:"subtotal"                   bun:"subtotal,type:numeric(18,2),notnull,default:0"`
 	DiscountTotal            float64          `json:"discount_total"             bun:"discount_total,type:numeric(18,2),notnull,default:0"`
 	TaxTotal                 float64          `json:"tax_total"                  bun:"tax_total,type:numeric(18,2),notnull,default:0"`
@@ -138,3 +138,8 @@ type QuotationSequenceRepository interface {
 	List(context.Context, string, string, int) (*QuotationSequence, error)
 	Update(context.Context, *QuotationSequence) (*QuotationSequence, error)
 }
+
+const (
+	ErrQuotationNotFound = CRMError("quotation not found")
+	ErrQuotationExists   = CRMError("quotation already exists")
+)

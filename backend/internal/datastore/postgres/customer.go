@@ -24,6 +24,9 @@ func (r *customerRepo) Create(ctx context.Context, customer *crm.Customer) (*crm
 
 	_, err := r.inner.NewInsert().Model(customer).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrCustomerExists
+		}
 		return nil, err
 	}
 
@@ -50,7 +53,7 @@ func (r *customerRepo) List(
 
 	if err := query.Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, sql.ErrNoRows
+			return nil, crm.ErrCustomerNotFound
 		}
 
 		return nil, err

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -20,6 +21,9 @@ func (r *supplierRepo) Create(ctx context.Context, supplier *crm.Supplier) (*crm
 
 	_, err := r.inner.NewInsert().Model(supplier).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrSupplierExists
+		}
 		return nil, err
 	}
 
@@ -57,6 +61,9 @@ func (r *supplierRepo) List(
 	}
 
 	if err := query.Scan(ctx); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, crm.ErrSupplierNotFound
+		}
 		return nil, err
 	}
 
@@ -141,3 +148,11 @@ func (r *supplierRepo) Delete(ctx context.Context, id uuid.UUID) error {
 
 	return err
 }
+
+const (
+	ErrSupplierNotFound = crm.CRMError("supplier not found")
+	ErrInvalidArgument  = crm.CRMError("invalid argument")
+	supplierErrInternal = crm.CRMError("internal error")
+)
+
+ 

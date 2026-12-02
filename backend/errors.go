@@ -2,7 +2,7 @@ package crm
 
 import "strings"
 
-var ErrDuplicateRecord = "duplicate key value violates unique constraint"
+var ErrDuplicateRecord = CRMError("duplicate key value violates unique constraint")
 
 type CRMError string
 

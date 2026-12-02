@@ -8,6 +8,12 @@ import (
 	"github.com/uptrace/bun"
 )
 
+const (
+	ErrCustomerNotFound = CRMError("customer not found")
+	ErrCustomerExists   = CRMError("customer with the same email already exists")
+)
+
+
 // ENUM(ACTIVE, INACTIVE)
 type CustomerStatus string
 
@@ -41,3 +47,4 @@ type CustomerRepository interface {
 	Update(context.Context, *Customer) (*Customer, error)
 	Delete(context.Context, uuid.UUID) error
 }
+

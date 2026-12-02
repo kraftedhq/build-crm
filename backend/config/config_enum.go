@@ -6,8 +6,9 @@
 package config
 
 import (
-	"errors"
 	"fmt"
+
+	"github.com/kraftedhq/build-crm/crm"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 	EnvTypeDevelopment EnvType = "development"
 )
 
-var ErrInvalidEnvType = errors.New("not a valid EnvType")
+var ErrInvalidEnvType = crm.CRMError("not a valid EnvType")
 
 // String implements the Stringer interface.
 func (x EnvType) String() string {
@@ -51,7 +52,7 @@ const (
 	LogModeDev LogMode = "dev"
 )
 
-var ErrInvalidLogMode = errors.New("not a valid LogMode")
+var ErrInvalidLogMode = crm.CRMError("not a valid LogMode")
 
 // String implements the Stringer interface.
 func (x LogMode) String() string {

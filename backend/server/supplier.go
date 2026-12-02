@@ -53,6 +53,17 @@ func (h *supplierHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a supplier.
+// @Tags Suppliers
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param supplier body supplierRequest true "Supplier details"
+// @Success 201 {object} supplierResponse "Supplier created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create supplier"
+// @Router /v1/suppliers/ [post]
 func (h *supplierHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -95,6 +106,16 @@ func (h *supplierHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a supplier by reference.
+// @Tags Suppliers
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Supplier reference"
+// @Success 200 {object} supplierResponse "Supplier fetched"
+// @Failure 400 {object} APIStatus "Invalid supplier id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Supplier not found"
+// @Router /v1/suppliers/{reference} [get]
 func (h *supplierHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -117,6 +138,18 @@ func (h *supplierHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a supplier.
+// @Tags Suppliers
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Supplier reference"
+// @Param supplier body supplierRequest true "Updated supplier details"
+// @Success 200 {object} supplierResponse "Supplier updated"
+// @Failure 400 {object} APIStatus "Invalid request body or supplier id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update supplier"
+// @Router /v1/suppliers/{reference} [patch]
 func (h *supplierHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -165,6 +198,16 @@ func (h *supplierHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a supplier.
+// @Tags Suppliers
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Supplier reference"
+// @Success 200 {object} deletedAPIResponse "Supplier deleted"
+// @Failure 400 {object} APIStatus "Invalid supplier id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete supplier"
+// @Router /v1/suppliers/{reference} [delete]
 func (h *supplierHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -189,3 +232,4 @@ func (h *supplierHandler) delete(
 		APIStatus: newAPIStatus(http.StatusOK, "supplier deleted"),
 	}, StatusSuccess
 }
+

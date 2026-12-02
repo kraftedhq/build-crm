@@ -89,6 +89,17 @@ type quotationPartyRequest struct {
 	AddressSnapshot   string `json:"address_snapshot"`
 }
 
+// @Description List quotations with pagination.
+// @Tags Quotations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param tenant_id query string false "Tenant reference"
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} quotationListResponse "Quotations fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch quotations"
+// @Router /v1/quotations/ [get]
 func (h *quotationHandler) listAll(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -115,6 +126,17 @@ func (h *quotationHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a quotation.
+// @Tags Quotations
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param quotation body quotationRequest true "Quotation details"
+// @Success 201 {object} quotationResponse "Quotation created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create quotation"
+// @Router /v1/quotations/ [post]
 func (h *quotationHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -218,6 +240,16 @@ func (h *quotationHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a quotation by reference.
+// @Tags Quotations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Quotation reference"
+// @Success 200 {object} quotationResponse "Quotation fetched"
+// @Failure 400 {object} APIStatus "Invalid quotation id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Quotation not found"
+// @Router /v1/quotations/{reference} [get]
 func (h *quotationHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -240,6 +272,18 @@ func (h *quotationHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a quotation.
+// @Tags Quotations
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Quotation reference"
+// @Param quotation body quotationRequest true "Updated quotation details"
+// @Success 200 {object} quotationResponse "Quotation updated"
+// @Failure 400 {object} APIStatus "Invalid request body or quotation id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update quotation"
+// @Router /v1/quotations/{reference} [patch]
 func (h *quotationHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -349,6 +393,16 @@ func (h *quotationHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a quotation.
+// @Tags Quotations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Quotation reference"
+// @Success 200 {object} deletedAPIResponse "Quotation deleted"
+// @Failure 400 {object} APIStatus "Invalid quotation id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete quotation"
+// @Router /v1/quotations/{reference} [delete]
 func (h *quotationHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,

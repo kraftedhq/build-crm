@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -25,6 +27,9 @@ func (r *warehouseRepo) Create(
 
 	_, err := r.inner.NewInsert().Model(warehouse).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrWarehouseExists
+		}
 		return nil, err
 	}
 
@@ -37,6 +42,9 @@ func (r *warehouseRepo) List(ctx context.Context, id uuid.UUID) (*crm.Warehouse,
 
 	warehouse := new(crm.Warehouse)
 	if err := r.inner.NewSelect().Model(warehouse).Where("id = ?", id).Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, crm.ErrWarehouseNotFound
+		}
 		return nil, err
 	}
 

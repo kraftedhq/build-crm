@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/render"
@@ -26,6 +27,16 @@ type personnelRequest struct {
 	Notes      string              `json:"notes"`
 }
 
+// @Description List personnel with pagination.
+// @Tags Personnel
+// @Produce json
+// @Security ApiKeyAuth
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} personnelListResponse "Personnel fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch personnel"
+// @Router /v1/personnel/ [get]
 func (h *personnelHandler) listAll(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -49,6 +60,17 @@ func (h *personnelHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a personnel record.
+// @Tags Personnel
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param personnel body personnelRequest true "Personnel details"
+// @Success 201 {object} personnelResponse "Personnel created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create personnel"
+// @Router /v1/personnel/ [post]
 func (h *personnelHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -75,6 +97,9 @@ func (h *personnelHandler) create(
 
 	created, err := h.repo.Create(ctx, item)
 	if err != nil {
+		if errors.Is(err, crm.ErrPersonnelExists) {
+			return newAPIStatus(http.StatusConflict, err.Error()), StatusFailed
+		}
 		return newAPIStatus(
 			http.StatusInternalServerError,
 			"could not create personnel",
@@ -87,6 +112,16 @@ func (h *personnelHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a personnel record by reference.
+// @Tags Personnel
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Personnel reference"
+// @Success 200 {object} personnelResponse "Personnel fetched"
+// @Failure 400 {object} APIStatus "Invalid personnel id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Personnel not found"
+// @Router /v1/personnel/{reference} [get]
 func (h *personnelHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -100,7 +135,10 @@ func (h *personnelHandler) list(
 
 	item, err := h.repo.List(ctx, &crm.FindPersonnelOptions{ID: id})
 	if err != nil {
-		return newAPIStatus(http.StatusNotFound, "personnel not found"), StatusFailed
+		if errors.Is(err, crm.ErrPersonnelNotFound) {
+			return newAPIStatus(http.StatusNotFound, err.Error()), StatusFailed
+		}
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch personnel"), StatusFailed
 	}
 
 	return personnelResponse{
@@ -109,6 +147,18 @@ func (h *personnelHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a personnel record.
+// @Tags Personnel
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Personnel reference"
+// @Param personnel body personnelRequest true "Updated personnel details"
+// @Success 200 {object} personnelResponse "Personnel updated"
+// @Failure 400 {object} APIStatus "Invalid request body or personnel id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update personnel"
+// @Router /v1/personnel/{reference} [patch]
 func (h *personnelHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -153,6 +203,16 @@ func (h *personnelHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a personnel record.
+// @Tags Personnel
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Personnel reference"
+// @Success 200 {object} deletedAPIResponse "Personnel deleted"
+// @Failure 400 {object} APIStatus "Invalid personnel id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete personnel"
+// @Router /v1/personnel/{reference} [delete]
 func (h *personnelHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,

@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -23,6 +25,9 @@ func (r *personnelRepo) Create(
 
 	_, err := r.inner.NewInsert().Model(personnel).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrPersonnelExists
+		}
 		return nil, err
 	}
 
@@ -52,6 +57,9 @@ func (r *personnelRepo) List(
 	}
 
 	if err := query.Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, crm.ErrPersonnelNotFound
+		}
 		return nil, err
 	}
 

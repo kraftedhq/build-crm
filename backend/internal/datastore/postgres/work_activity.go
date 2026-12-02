@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -23,6 +25,9 @@ func (r *workActivityRepo) Create(
 
 	_, err := r.inner.NewInsert().Model(activity).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrWorkActivityExists
+		}
 		return nil, err
 	}
 
@@ -35,6 +40,9 @@ func (r *workActivityRepo) List(ctx context.Context, id uuid.UUID) (*crm.WorkAct
 
 	activity := new(crm.WorkActivity)
 	if err := r.inner.NewSelect().Model(activity).Where("id = ?", id).Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, crm.ErrWorkActivityNotFound
+		}
 		return nil, err
 	}
 
@@ -76,7 +84,10 @@ func (r *workActivityRepo) Update(
 		Returning("*").
 		Exec(ctx)
 	if err != nil {
-		return nil, err
+		if err == sql.ErrNoRows {
+			return nil, crm.ErrWorkActivityNotFound
+		}
+		return nil, workActivityErrInternal
 	}
 
 	return activity, nil
@@ -87,8 +98,14 @@ func (r *workActivityRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	defer cancel()
 
 	_, err := r.inner.NewDelete().Model((*crm.WorkActivity)(nil)).Where("id = ?", id).Exec(ctx)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return crm.ErrWorkActivityNotFound
+		}
+		return workActivityErrInternal
+	}
 
-	return err
+	return nil
 }
 
 type workActivityColumnRepo struct{ inner *bun.DB }
@@ -174,10 +191,16 @@ func (r *workActivityColumnRepo) Delete(ctx context.Context, id uuid.UUID) error
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewDelete().
-		Model((*crm.WorkActivityColumn)(nil)).
-		Where("id = ?", id).
-		Exec(ctx)
+	_, err := r.inner.NewDelete().Model((*crm.WorkActivityColumn)(nil)).Where("id = ?", id).Exec(ctx)
 
 	return err
 }
+
+const (
+	ErrNotFound                  = crm.CRMError("not found")
+	workActivityErrAlreadyExists = crm.CRMError("already exists")
+	workActivityErrInvalidInput  = crm.CRMError("invalid input")
+	ErrUnauthorized              = crm.CRMError("unauthorized")
+	ErrForbidden                 = crm.CRMError("forbidden")
+	workActivityErrInternal      = crm.CRMError("internal server error")
+)

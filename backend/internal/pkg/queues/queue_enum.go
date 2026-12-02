@@ -6,8 +6,9 @@
 package queue
 
 import (
-	"errors"
 	"fmt"
+
+	"github.com/kraftedhq/build-crm/crm"
 )
 
 const (
@@ -35,7 +36,7 @@ const (
 	QueueTopicResetPasswordSuccess QueueTopic = "reset_password_success"
 )
 
-var ErrInvalidQueueTopic = errors.New("not a valid QueueTopic")
+var ErrInvalidQueueTopic = crm.CRMError("not a valid QueueTopic")
 
 // String implements the Stringer interface.
 func (x QueueTopic) String() string {

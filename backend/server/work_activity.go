@@ -56,6 +56,17 @@ func (h *workActivityHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a work activity.
+// @Tags Work Activities
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param workActivity body workActivityRequest true "Work activity details"
+// @Success 201 {object} workActivityResponse "Work activity created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create work activity"
+// @Router /v1/work-activities/ [post]
 func (h *workActivityHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -99,6 +110,16 @@ func (h *workActivityHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a work activity by reference.
+// @Tags Work Activities
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Work activity reference"
+// @Success 200 {object} workActivityResponse "Work activity fetched"
+// @Failure 400 {object} APIStatus "Invalid work activity id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Work activity not found"
+// @Router /v1/work-activities/{reference} [get]
 func (h *workActivityHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -121,6 +142,18 @@ func (h *workActivityHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a work activity.
+// @Tags Work Activities
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Work activity reference"
+// @Param workActivity body workActivityRequest true "Updated work activity details"
+// @Success 200 {object} workActivityResponse "Work activity updated"
+// @Failure 400 {object} APIStatus "Invalid request body or work activity id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update work activity"
+// @Router /v1/work-activities/{reference} [patch]
 func (h *workActivityHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -170,6 +203,16 @@ func (h *workActivityHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a work activity.
+// @Tags Work Activities
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Work activity reference"
+// @Success 200 {object} deletedAPIResponse "Work activity deleted"
+// @Failure 400 {object} APIStatus "Invalid work activity id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete work activity"
+// @Router /v1/work-activities/{reference} [delete]
 func (h *workActivityHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -192,3 +235,4 @@ func (h *workActivityHandler) delete(
 		APIStatus: newAPIStatus(http.StatusOK, "work activity deleted"),
 	}, StatusSuccess
 }
+

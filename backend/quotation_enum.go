@@ -5,10 +5,7 @@
 
 package crm
 
-import (
-	"errors"
-	"fmt"
-)
+import "fmt"
 
 const (
 	// QuotationStatusDRAFT is a QuotationStatus of type DRAFT.
@@ -25,7 +22,7 @@ const (
 	QuotationStatusCONVERTED QuotationStatus = "CONVERTED"
 )
 
-var ErrInvalidQuotationStatus = errors.New("not a valid QuotationStatus")
+var ErrInvalidQuotationStatus = CRMError("not a valid QuotationStatus")
 
 // String implements the Stringer interface.
 func (x QuotationStatus) String() string {

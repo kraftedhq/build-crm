@@ -26,3 +26,8 @@ type WarehouseRepository interface {
 	Update(context.Context, *Warehouse) (*Warehouse, error)
 	Delete(context.Context, uuid.UUID) error
 }
+
+const (
+	ErrWarehouseNotFound = CRMError("warehouse not found")
+	ErrWarehouseExists   = CRMError("warehouse with the same name already exists")
+)

@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -22,6 +24,9 @@ func (r *materialRepo) Create(ctx context.Context, material *crm.Material) (*crm
 
 	_, err := r.inner.NewInsert().Model(material).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrMaterialExists
+		}
 		return nil, err
 	}
 
@@ -47,6 +52,9 @@ func (r *materialRepo) List(
 	}
 
 	if err := query.Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, crm.ErrMaterialNotFound
+		}
 		return nil, err
 	}
 
@@ -116,3 +124,4 @@ func (r *materialRepo) Delete(ctx context.Context, id uuid.UUID) error {
 
 	return err
 }
+

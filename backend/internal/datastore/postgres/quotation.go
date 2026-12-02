@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -23,6 +25,9 @@ func (r *quotationRepo) Create(
 
 	_, err := r.inner.NewInsert().Model(quotation).Returning("*").Exec(ctx)
 	if err != nil {
+		if crm.IsDuplicateUniqueError(err) {
+			return nil, crm.ErrQuotationExists
+		}
 		return nil, err
 	}
 
@@ -60,6 +65,9 @@ func (r *quotationRepo) List(
 	}
 
 	if err := query.Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, crm.ErrQuotationNotFound
+		}
 		return nil, err
 	}
 

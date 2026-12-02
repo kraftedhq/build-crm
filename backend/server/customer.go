@@ -26,6 +26,16 @@ type customerRequest struct {
 	Province      string             `json:"province"`
 }
 
+// @Description List customers with pagination.
+// @Tags Customers
+// @Produce json
+// @Security ApiKeyAuth
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} customerListResponse "Customers fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch customers"
+// @Router /v1/customers/ [get]
 func (h *customerHandler) listAll(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -51,6 +61,17 @@ func (h *customerHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description Create a new customer.
+// @Tags Customers
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param customer body customerRequest true "Customer details"
+// @Success 201 {object} customerResponse "Customer created"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not create customer"
+// @Router /v1/customers/ [post]
 func (h *customerHandler) create(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -91,6 +112,16 @@ func (h *customerHandler) create(
 	}, StatusSuccess
 }
 
+// @Description Fetch a customer by reference.
+// @Tags Customers
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Customer reference"
+// @Success 200 {object} customerResponse "Customer fetched"
+// @Failure 400 {object} APIStatus "Invalid customer id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Customer not found"
+// @Router /v1/customers/{reference} [get]
 func (h *customerHandler) list(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -113,6 +144,18 @@ func (h *customerHandler) list(
 	}, StatusSuccess
 }
 
+// @Description Update a customer.
+// @Tags Customers
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Customer reference"
+// @Param customer body customerRequest true "Updated customer details"
+// @Success 200 {object} customerResponse "Customer updated"
+// @Failure 400 {object} APIStatus "Invalid request body or customer id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update customer"
+// @Router /v1/customers/{reference} [patch]
 func (h *customerHandler) update(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -157,6 +200,16 @@ func (h *customerHandler) update(
 	}, StatusSuccess
 }
 
+// @Description Delete a customer.
+// @Tags Customers
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Customer reference"
+// @Success 200 {object} deletedAPIResponse "Customer deleted"
+// @Failure 400 {object} APIStatus "Invalid customer id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not delete customer"
+// @Router /v1/customers/{reference} [delete]
 func (h *customerHandler) delete(
 	ctx context.Context,
 	logger *zap.Logger,

@@ -124,16 +124,17 @@ func (l *loginRequest) Validate(provider string) error {
 	return errors.New("unsupported provider")
 }
 
-// @Description Login handles user authentication via OAuth2 providers.
-// @Tags Authenticating
+// @Description Authenticate a user with an OAuth2 provider or email and password.
+// @Tags Auth
 // @Accept json
 // @Produce json
-// @Param provider path string true "OAuth2 Provider (e.g., google)"
-// @Param loginRequest body loginRequest true "Login Request Body"
+// @Param provider path string true "Authentication provider (google or email)"
+// @Param loginRequest body loginRequest true "Login request body"
 // @Success 200 {object} fetchUserResponse "Login successful"
-// @Failure 400 {object} APIStatus "Bad request or invalid credentials"
+// @Failure 400 {object} APIStatus "Invalid provider or request body"
+// @Failure 401 {object} APIStatus "Invalid email or password"
 // @Failure 500 {object} APIStatus "Internal server error"
-// @Router /auth/login/{provider} [post]
+// @Router /v1/auth/connect/{provider} [post]
 func (a *authHandler) login(ctx context.Context, logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
@@ -276,12 +277,14 @@ func (a *authHandler) getOrCreateUser(
 }
 
 // @Description FetchCurrentUser retrieves the currently authenticated user's details.
-// @Tags Users
+// @Tags Auth
 // @Accept json
 // @Produce json
+// @Security ApiKeyAuth
 // @Success 200 {object} fetchUserResponse "Fetched current user"
+// @Failure 401 {object} APIStatus "Unauthorized"
 // @Failure 500 {object} APIStatus "Internal server error"
-// @Router /auth/me [get]
+// @Router /v1/auth/account/me [get]
 func (a *authHandler) fetchCurrentUser(
 	ctx context.Context,
 
@@ -312,6 +315,17 @@ func (a *authHandler) fetchCurrentUser(
 	}, StatusSuccess
 }
 
+// @Description EditProfile updates the current user's profile and password.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param updateUserRequest body updateUserRequest true "Updated profile details"
+// @Success 200 {object} UserResponse "User details updated successfully"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not update user details"
+// @Router /v1/auth/account/edit [patch]
 func (a authHandler) editProfile(ctx context.Context, logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
@@ -400,6 +414,16 @@ func (a *authHandler) generateUserToken(
 	return resp, StatusSuccess
 }
 
+// @Description EmailSignUp creates a user account using email and password.
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param signUpRequest body signUpRequest true "User registration details"
+// @Success 200 {object} fetchUserResponse "Account created successfully"
+// @Failure 400 {object} APIStatus "Invalid request body or weak password"
+// @Failure 409 {object} APIStatus "Account already exists"
+// @Failure 500 {object} APIStatus "Could not create account"
+// @Router /v1/auth/register [post]
 func (a *authHandler) emailSignUp(ctx context.Context, logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
@@ -529,14 +553,17 @@ func (ir *inviteUserRequest) Validate() error {
 }
 
 // @Description Invite a user by email.
-// @Tags Users
+// @Tags Auth
 // @Accept json
 // @Produce json
-// @Param inviteUserRequest body inviteUserRequest true "Invite User Request Body"
+// @Security ApiKeyAuth
+// @Param inviteUserRequest body inviteUserRequest true "Invitation details"
 // @Success 200 {object} APIStatus "Invitation sent successfully"
-// @Failure 400 {object} APIStatus "invalid request body"
-// @Failure 500 {object} APIStatus "internal server error"
-// @Router /auth/invite [post]
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 409 {object} APIStatus "User already exists"
+// @Failure 500 {object} APIStatus "Could not send invitation"
+// @Router /v1/auth/account/invite [post]
 func (a *authHandler) inviteUserByEmail(ctx context.Context, logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
@@ -651,15 +678,15 @@ func (r *requestPasswordResetRequest) Validate() error {
 	return nil
 }
 
-// @Description RequestPasswordReset sends a password reset email to the user.
+// @Description RequestPasswordReset sends a password reset email when the account exists.
 // @Tags Auth
 // @Accept json
 // @Produce json
-// @Param requestPasswordResetRequest body requestPasswordResetRequest true "Password Reset Request Body"
-// @Success 200 {object} APIStatus "Password reset email sent"
-// @Failure 400 {object} APIStatus "Bad request"
-// @Failure 500 {object} APIStatus "Internal server error"
-// @Router /auth/password/reset [post]
+// @Param requestPasswordResetRequest body requestPasswordResetRequest true "Password reset request"
+// @Success 200 {object} APIStatus "Password reset email request accepted"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 500 {object} APIStatus "Could not send reset email"
+// @Router /v1/auth/forgot-password [post]
 func (a *authHandler) requestPasswordReset(
 	ctx context.Context,
 	logger *zap.Logger,
@@ -732,11 +759,11 @@ func (a *authHandler) requestPasswordReset(
 // @Tags Auth
 // @Accept json
 // @Produce json
-// @Param resetPasswordRequest body resetPasswordRequest true "Reset Password Request Body"
+// @Param resetPasswordRequest body resetPasswordRequest true "New password and reset token"
 // @Success 200 {object} APIStatus "Password reset successfully"
-// @Failure 400 {object} APIStatus "Bad request or invalid/expired token"
-// @Failure 500 {object} APIStatus "Internal server error"
-// @Router /auth/password/confirm [post]
+// @Failure 400 {object} APIStatus "Invalid request body or reset token"
+// @Failure 500 {object} APIStatus "Could not update password"
+// @Router /v1/auth/reset-password [post]
 func (a *authHandler) resetPassword(
 	ctx context.Context,
 

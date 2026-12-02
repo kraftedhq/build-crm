@@ -8,6 +8,12 @@ import (
 	"github.com/uptrace/bun"
 )
 
+const (
+	ErrPersonnelNotFound = CRMError("personnel not found")
+	ErrPersonnelExists   = CRMError("personnel with the same email already exists")
+)
+ 
+
 // ENUM(ACTIVE, INACTIVE)
 type PersonnelStatus string
 
@@ -42,3 +48,4 @@ type PersonnelRepository interface {
 	Update(context.Context, *Personnel) (*Personnel, error)
 	Delete(context.Context, uuid.UUID) error
 }
+

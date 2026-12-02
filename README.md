@@ -26,8 +26,8 @@ Before you begin, ensure you have the following installed:
 Clone the repository:
 
 ```bash
-  git clone https://github.com/AI2B-uk/crm-template
-  cd crm-template
+  git clone https://github.com/kraftedhq/build-crm 
+  cd build-crm
 ```
 
 ## API

@@ -46,3 +46,8 @@ type SupplierRepository interface {
 	Update(context.Context, *Supplier) (*Supplier, error)
 	Delete(context.Context, uuid.UUID) error
 }
+
+const (
+	ErrSupplierNotFound = CRMError("supplier not found")
+	ErrSupplierExists   = CRMError("supplier with the same details already exists")
+)

@@ -29,7 +29,7 @@ func Execute() error {
 
 	rootCmd := &cobra.Command{
 		Use:   "crm",
-		Short: `A market place for art pieces`,
+		Short: ``,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Use == "version" || cmd.Use == "export-config" {
 				return nil

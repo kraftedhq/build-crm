@@ -28,6 +28,7 @@ func (r *quotationRepo) Create(
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrQuotationExists
 		}
+
 		return nil, err
 	}
 
@@ -68,6 +69,7 @@ func (r *quotationRepo) List(
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrQuotationNotFound
 		}
+
 		return nil, err
 	}
 

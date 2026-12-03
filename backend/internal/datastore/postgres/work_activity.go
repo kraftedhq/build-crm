@@ -28,6 +28,7 @@ func (r *workActivityRepo) Create(
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrWorkActivityExists
 		}
+
 		return nil, err
 	}
 
@@ -43,6 +44,7 @@ func (r *workActivityRepo) List(ctx context.Context, id uuid.UUID) (*crm.WorkAct
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrWorkActivityNotFound
 		}
+
 		return nil, err
 	}
 
@@ -87,6 +89,7 @@ func (r *workActivityRepo) Update(
 		if err == sql.ErrNoRows {
 			return nil, crm.ErrWorkActivityNotFound
 		}
+
 		return nil, workActivityErrInternal
 	}
 
@@ -102,6 +105,7 @@ func (r *workActivityRepo) Delete(ctx context.Context, id uuid.UUID) error {
 		if err == sql.ErrNoRows {
 			return crm.ErrWorkActivityNotFound
 		}
+
 		return workActivityErrInternal
 	}
 

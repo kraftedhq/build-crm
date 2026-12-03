@@ -60,7 +60,11 @@ func New(
 		)),
 	}
 
-	cleanup := func(ctx context.Context) {
+	cleanupOtelResources := InitOTELCapabilities(cfg, logger)
+
+	return srv, func(ctx context.Context) {
+		defer cleanupOtelResources()
+
 		logger.Info("Shutting down HTTP server gracefully...")
 
 		shutdownCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -72,8 +76,6 @@ func New(
 			logger.Info("Server stopped cleanly")
 		}
 	}
-
-	return srv, cleanup
 }
 
 func setUpRoutes(
@@ -95,6 +97,8 @@ func setUpRoutes(
 	router.Use(CSRFMiddleware([]byte(cfg.CSRFSecret), cfg))
 	router.Use(
 		middleware.AllowContentType("application/json", "multipart/form-data"))
+	router.Use(securityHeaders)
+	router.Use(xssProtection)
 	router.Use(
 		otelchi.Middleware("crm.server",
 			otelchi.WithChiRoutes(router)))

@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -20,6 +22,25 @@ type warehouseRequest struct {
 	TotalSquareMetres float64 `json:"total_square_metres"`
 }
 
+func (r *warehouseRequest) Validate() error {
+	r.Name = sanitizeText(r.Name)
+
+	r.Location = sanitizeText(r.Location)
+	if err := validateRequired("warehouse name", r.Name); err != nil {
+		return err
+	}
+
+	if err := validateRequired("warehouse location", r.Location); err != nil {
+		return err
+	}
+
+	if r.TotalSquareMetres < 0 {
+		return errors.New("total square metres cannot be negative")
+	}
+
+	return nil
+}
+
 // @Description List warehouses with pagination.
 // @Tags Warehouses
 // @Produce json
@@ -32,6 +53,7 @@ type warehouseRequest struct {
 // @Router /v1/warehouses/ [get]
 func (h *warehouseHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -68,6 +90,7 @@ func (h *warehouseHandler) listAll(
 // @Router /v1/warehouses/ [post]
 func (h *warehouseHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -76,6 +99,10 @@ func (h *warehouseHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Warehouse{
@@ -114,6 +141,7 @@ func (h *warehouseHandler) create(
 // @Router /v1/warehouses/{reference} [patch]
 func (h *warehouseHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -127,6 +155,10 @@ func (h *warehouseHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Warehouse{
@@ -164,6 +196,7 @@ func (h *warehouseHandler) update(
 // @Router /v1/warehouses/{reference} [delete]
 func (h *warehouseHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -199,6 +232,7 @@ func (h *warehouseHandler) delete(
 // @Router /v1/warehouses/{reference} [get]
 func (h *warehouseHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,

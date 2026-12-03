@@ -1,11 +1,15 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +25,7 @@ import (
 	"github.com/kraftedhq/build-crm/crm/config"
 	"github.com/kraftedhq/build-crm/crm/internal/pkg/jwttoken"
 	"github.com/kraftedhq/build-crm/crm/internal/pkg/util"
+	"github.com/microcosm-cc/bluemonday"
 	"go.uber.org/zap"
 )
 
@@ -263,4 +268,153 @@ func CSRFMiddleware(authKey []byte, cfg config.Config) func(http.Handler) http.H
 	return func(next http.Handler) http.Handler {
 		return csrfMw(next)
 	}
+}
+
+func SanitizeJSON(r io.Reader) (map[string]interface{}, error) {
+	var data map[string]interface{}
+
+	decoder := json.NewDecoder(r)
+	decoder.UseNumber() // To preserve number precision
+
+	if err := decoder.Decode(&data); err != nil {
+		return nil, err
+	}
+
+	return data, nil
+}
+
+func SanitizeString(input string) string {
+	p := bluemonday.StripTagsPolicy()
+	return p.Sanitize(input)
+}
+
+func SanitizeRequest(r *http.Request) {
+	// Sanitize URL
+	if r.URL != nil {
+		r.URL.Path = SanitizeString(r.URL.Path)
+	}
+
+	// Sanitize Headers
+	for name, values := range r.Header {
+		for i, value := range values {
+			values[i] = SanitizeString(value)
+		}
+
+		r.Header[name] = values
+	}
+
+	// Sanitize Form fields
+	if err := r.ParseForm(); err == nil {
+		for key, values := range r.Form {
+			for i, value := range values {
+				values[i] = SanitizeString(value)
+			}
+
+			r.Form[key] = values
+		}
+	}
+
+	// Sanitize Query parameters
+	if r.URL != nil {
+		query := r.URL.Query()
+		for key, values := range query {
+			for i, value := range values {
+				values[i] = SanitizeString(value)
+			}
+
+			query[key] = values
+		}
+
+		r.URL.RawQuery = query.Encode()
+	}
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func xssProtection(next http.Handler) http.Handler {
+	policy := bluemonday.StrictPolicy()
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		contentType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+
+		switch contentType {
+		case "application/json":
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, "could not read request body", http.StatusBadRequest)
+				return
+			}
+
+			var payload any
+			if err := json.Unmarshal(body, &payload); err != nil {
+				http.Error(w, "invalid JSON", http.StatusBadRequest)
+				return
+			}
+
+			sanitizeValue(payload, policy)
+
+			sanitized, err := json.Marshal(payload)
+			if err != nil {
+				http.Error(w, "could not sanitize request body", http.StatusInternalServerError)
+				return
+			}
+
+			r.Body = io.NopCloser(bytes.NewReader(sanitized))
+			r.ContentLength = int64(len(sanitized))
+		case "application/x-www-form-urlencoded":
+			if err := r.ParseForm(); err != nil {
+				http.Error(w, "invalid form", http.StatusBadRequest)
+				return
+			}
+
+			for key, values := range r.PostForm {
+				if shouldSkipXSSField(key) {
+					continue
+				}
+
+				for i := range values {
+					values[i] = policy.Sanitize(values[i])
+				}
+			}
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+func sanitizeValue(value any, policy *bluemonday.Policy) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			if shouldSkipXSSField(key) {
+				continue
+			}
+
+			if text, ok := child.(string); ok {
+				typed[key] = policy.Sanitize(text)
+			} else {
+				sanitizeValue(child, policy)
+			}
+		}
+	case []any:
+		for i, child := range typed {
+			if text, ok := child.(string); ok {
+				typed[i] = policy.Sanitize(text)
+			} else {
+				sanitizeValue(child, policy)
+			}
+		}
+	}
+}
+
+func shouldSkipXSSField(key string) bool {
+	key = strings.ToLower(key)
+
+	return key == "password" || strings.HasSuffix(key, "password") ||
+		key == "token" || strings.HasSuffix(key, "_token")
 }

@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -102,6 +104,7 @@ type quotationPartyRequest struct {
 // @Router /v1/quotations/ [get]
 func (h *quotationHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -139,6 +142,7 @@ func (h *quotationHandler) listAll(
 // @Router /v1/quotations/ [post]
 func (h *quotationHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -147,6 +151,10 @@ func (h *quotationHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Quotation{
@@ -252,6 +260,7 @@ func (h *quotationHandler) create(
 // @Router /v1/quotations/{reference} [get]
 func (h *quotationHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -286,6 +295,7 @@ func (h *quotationHandler) list(
 // @Router /v1/quotations/{reference} [patch]
 func (h *quotationHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -299,6 +309,10 @@ func (h *quotationHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Quotation{
@@ -405,6 +419,7 @@ func (h *quotationHandler) update(
 // @Router /v1/quotations/{reference} [delete]
 func (h *quotationHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -424,4 +439,121 @@ func (h *quotationHandler) delete(
 	return deletedAPIResponse{
 		APIStatus: newAPIStatus(http.StatusOK, "quotation deleted"),
 	}, StatusSuccess
+}
+
+func (r *quotationRequest) Validate() error {
+	r.CurrencyCode = sanitizeText(r.CurrencyCode)
+	r.CreatedBy = sanitizeText(r.CreatedBy)
+	r.FirstName = sanitizeText(r.FirstName)
+	r.OtherName = sanitizeText(r.OtherName)
+	r.EmailAddress = normalizeEmail(r.EmailAddress)
+	r.PhoneNumber = sanitizeText(r.PhoneNumber)
+	r.AlternativeStreetAddress = sanitizeText(r.AlternativeStreetAddress)
+	r.StreetAddress = sanitizeText(r.StreetAddress)
+	r.City = sanitizeText(r.City)
+	r.Province = sanitizeText(r.Province)
+	r.PostalCode = sanitizeText(r.PostalCode)
+	r.BuildingType = sanitizeText(r.BuildingType)
+
+	if r.Title != nil {
+		*r.Title = sanitizeText(*r.Title)
+	}
+
+	if r.Reference != nil {
+		*r.Reference = sanitizeText(*r.Reference)
+	}
+
+	if r.Notes != nil {
+		*r.Notes = sanitizeText(*r.Notes)
+	}
+
+	if r.TermsAndConditions != nil {
+		*r.TermsAndConditions = sanitizeText(*r.TermsAndConditions)
+	}
+
+	if r.DeliveryPeriod != nil {
+		*r.DeliveryPeriod = sanitizeText(*r.DeliveryPeriod)
+	}
+
+	if r.PaymentTerms != nil {
+		*r.PaymentTerms = sanitizeText(*r.PaymentTerms)
+	}
+
+	if r.ConvertedInvoiceID != nil {
+		*r.ConvertedInvoiceID = sanitizeText(*r.ConvertedInvoiceID)
+	}
+
+	if !r.Status.IsValid() {
+		return crm.ErrInvalidQuotationStatus
+	}
+
+	if err := validateRequired("currency code", r.CurrencyCode); err != nil {
+		return err
+	}
+
+	if err := validateEmail("email address", r.EmailAddress); err != nil {
+		return err
+	}
+
+	if r.ValidUntil != nil && r.IssueDate != nil && r.ValidUntil.Before(*r.IssueDate) {
+		return errors.New("valid until date cannot be before issue date")
+	}
+
+	if r.Subtotal < 0 || r.DiscountTotal < 0 || r.TaxTotal < 0 || r.GrandTotal < 0 {
+		return errors.New("quotation totals cannot be negative")
+	}
+
+	if r.CustomerDetails != nil {
+		c := r.CustomerDetails
+		c.FirstName = sanitizeText(c.FirstName)
+		c.OtherName = sanitizeText(c.OtherName)
+		c.PhoneNumber = sanitizeText(c.PhoneNumber)
+		c.StreetAddress = sanitizeText(c.StreetAddress)
+		c.PostalCode = sanitizeText(c.PostalCode)
+		c.EmailAddress = normalizeEmail(c.EmailAddress)
+		c.City = sanitizeText(c.City)
+
+		c.Province = sanitizeText(c.Province)
+		if err := validateRequired("customer first name", c.FirstName); err != nil {
+			return err
+		}
+
+		if !c.Status.IsValid() {
+			return crm.ErrInvalidCustomerStatus
+		}
+
+		if err := validateEmail("customer email address", c.EmailAddress); err != nil {
+			return err
+		}
+	}
+
+	for i := range r.Lines {
+		line := &r.Lines[i]
+		line.Description = sanitizeText(line.Description)
+		line.ItemCode = sanitizeText(line.ItemCode)
+		line.UnitOfMeasure = sanitizeText(line.UnitOfMeasure)
+
+		line.DiscountType = sanitizeText(line.DiscountType)
+		if line.Quantity <= 0 {
+			return errors.New("quotation line quantity must be greater than zero")
+		}
+
+		if line.UnitPrice < 0 || line.DiscountAmount < 0 || line.TaxAmount < 0 || line.LineSubtotal < 0 ||
+			line.LineTotal < 0 {
+			return errors.New("quotation line amounts cannot be negative")
+		}
+	}
+
+	for i := range r.Parties {
+		party := &r.Parties[i]
+		party.PartyID = sanitizeText(party.PartyID)
+		party.Role = sanitizeText(party.Role)
+		party.LegalNameSnapshot = sanitizeText(party.LegalNameSnapshot)
+		party.TaxIDSnapshot = sanitizeText(party.TaxIDSnapshot)
+		party.EmailSnapshot = sanitizeText(party.EmailSnapshot)
+		party.PhoneSnapshot = sanitizeText(party.PhoneSnapshot)
+		party.AddressSnapshot = sanitizeText(party.AddressSnapshot)
+	}
+
+	return nil
 }

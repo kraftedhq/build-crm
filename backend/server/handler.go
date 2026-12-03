@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm/config"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -21,6 +22,7 @@ const (
 // that helps to centralizes error handling, otel tracing amongst others
 type CRMHTTPHandler func(
 	context.Context,
+	trace.Span,
 	*zap.Logger,
 	http.ResponseWriter,
 	*http.Request) (render.Renderer, Status)
@@ -49,7 +51,10 @@ func WrapCRMHTTPHandler(
 			logger = logger.With(zap.String("user_id", userID))
 		}
 
-		resp, status := handler(ctx, logger, w, r)
+		ctx, span, _ := getTracer(ctx, r, spanName, cfg.Otel.IsEnabled)
+		defer span.End()
+
+		resp, status := handler(ctx, span, logger, w, r)
 		switch status {
 		case StatusFailed:
 			logger.Warn("request failed",

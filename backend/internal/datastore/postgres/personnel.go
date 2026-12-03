@@ -28,6 +28,7 @@ func (r *personnelRepo) Create(
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrPersonnelExists
 		}
+
 		return nil, err
 	}
 
@@ -60,6 +61,7 @@ func (r *personnelRepo) List(
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrPersonnelNotFound
 		}
+
 		return nil, err
 	}
 

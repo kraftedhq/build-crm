@@ -85,6 +85,13 @@ type Sentry struct {
 	TracesSampleRate float64 `yaml:"traces_sample_rate" mapstructure:"traces_sample_rate"`
 }
 
+type Otel struct {
+	Endpoint  string `yaml:"endpoint"   mapstructure:"endpoint"`
+	UseTLS    bool   `yaml:"use_tls"    mapstructure:"use_tls"`
+	Headers   string `yaml:"headers"    mapstructure:"headers"`
+	IsEnabled bool   `yaml:"is_enabled" mapstructure:"is_enabled"`
+}
+
 type Uploader struct {
 	S3 struct {
 		Region                 string `yaml:"region" mapstructure:"region"`
@@ -121,4 +128,5 @@ type Config struct {
 	Uploader   Uploader `yaml:"uploader"    mapstructure:"uploader"`
 	Sentry     Sentry   `yaml:"sentry"      mapstructure:"sentry"`
 	CSRFSecret string   `yaml:"csrf_secret" mapstructure:"csrf_secret"`
+	Otel       Otel     `yaml:"otel"        mapstructure:"otel"`
 }

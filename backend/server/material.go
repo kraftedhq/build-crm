@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -17,6 +19,19 @@ type materialRequest struct {
 	GenericRequest
 	Name     string  `json:"name"`
 	UnitCost float64 `json:"unit_cost"`
+}
+
+func (r *materialRequest) Validate() error {
+	r.Name = sanitizeText(r.Name)
+	if err := validateRequired("material name", r.Name); err != nil {
+		return err
+	}
+
+	if r.UnitCost < 0 {
+		return errors.New("unit cost cannot be negative")
+	}
+
+	return nil
 }
 
 // @Description List materials with pagination.
@@ -31,6 +46,7 @@ type materialRequest struct {
 // @Router /v1/materials/ [get]
 func (h *materialHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -65,6 +81,7 @@ func (h *materialHandler) listAll(
 // @Router /v1/materials/ [post]
 func (h *materialHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -73,6 +90,10 @@ func (h *materialHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Material{
@@ -106,6 +127,7 @@ func (h *materialHandler) create(
 // @Router /v1/materials/{reference} [get]
 func (h *materialHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -140,6 +162,7 @@ func (h *materialHandler) list(
 // @Router /v1/materials/{reference} [patch]
 func (h *materialHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -153,6 +176,10 @@ func (h *materialHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Material{
@@ -187,6 +214,7 @@ func (h *materialHandler) update(
 // @Router /v1/materials/{reference} [delete]
 func (h *materialHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,

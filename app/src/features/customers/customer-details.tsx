@@ -42,7 +42,7 @@ export function CustomerDetailsPage({ number }: { number: string }) {
           </h1>
         </div>
         <Button asChild variant="outline">
-          <Link to="/dashboard/customers/edit/$number" params={{ number }}>
+          <Link to="/dashboard/customers/edit/$id" params={{ id: number }}>
             <span>Edit customer</span>
           </Link>
         </Button>
@@ -100,6 +100,6 @@ export function CustomerDetailsPage({ number }: { number: string }) {
 }
 
 export function CustomerDetailsRoutePage() {
-  const { number } = useParams({ from: "/dashboard/customers/$number" });
-  return <CustomerDetailsPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/customers/$id" });
+  return <CustomerDetailsPage number={id} />;
 }

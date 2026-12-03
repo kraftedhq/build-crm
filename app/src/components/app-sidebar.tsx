@@ -45,6 +45,10 @@ const sidebarSections: SidebarSection[] = [
     links: [
       { to: "/dashboard", label: "Home", icon: Home01Icon, end: true },
       { to: "/dashboard/quotations", label: "Quotations", icon: CalendarDaysIcon },
+      { to: "/dashboard/requisitions", label: "Requisitions", icon: Briefcase01Icon },
+      { to: "/dashboard/purchasing", label: "Purchasing", icon: ArrowLeftRightIcon },
+      { to: "/dashboard/bidding", label: "Bidding", icon: CalendarDaysIcon },
+      { to: "/dashboard/subcontracts", label: "Subcontracts", icon: Building02Icon },
       { to: "/dashboard/customers", label: "Customers", icon: UserMultiple03Icon },
       { to: "/dashboard/suppliers", label: "Suppliers", icon: Building02Icon },
       { to: "/dashboard/material-prices", label: "Materials", icon: DashboardSquare01Icon },
@@ -78,7 +82,10 @@ const AppSidebar = () => {
       <SidebarHeader className="flex h-18 shrink-0 justify-center border-b border-gray-300 px-4">
         <a href="/dashboard" className="flex items-center gap-3" aria-label={`${configProperties.appName} home`}>
           <img src={configProperties.logo.src} alt={configProperties.logo.alt} className="size-9 shrink-0 rounded-lg" />
-          <span className="truncate font-semibold">{configProperties.appName}</span>
+          <div className="min-w-0">
+            <span className="block truncate font-semibold">{configProperties.appName}</span>
+            <span className="text-muted-foreground block text-xs">{configProperties.version}</span>
+          </div>
         </a>
       </SidebarHeader>
       <SidebarContent>

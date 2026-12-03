@@ -1,5 +1,8 @@
-import type { SubmitEvent } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,10 +12,25 @@ import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
+import { supplierSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import type { Supplier, SupplierPayload } from "@/types";
 
-const fields: Array<{ name: keyof SupplierPayload; label: string; required?: boolean; type?: string }> = [
+const fields: Array<{
+  name:
+    | "name"
+    | "contact_name"
+    | "email_address"
+    | "phone_number"
+    | "street_address"
+    | "city"
+    | "province"
+    | "postal_code"
+    | "tax_number";
+  label: string;
+  required?: boolean;
+  type?: string;
+}> = [
   { name: "name", label: "Supplier name", required: true },
   { name: "contact_name", label: "Contact name" },
   { name: "email_address", label: "Email address", type: "email" },
@@ -24,6 +42,9 @@ const fields: Array<{ name: keyof SupplierPayload; label: string; required?: boo
   { name: "tax_number", label: "Tax number" }
 ];
 
+type SupplierFormInput = z.input<typeof supplierSchema>;
+type SupplierFormValues = z.output<typeof supplierSchema>;
+
 export function SupplierForm({ number }: { number?: string }) {
   const isEditing = Boolean(number);
   const navigate = useNavigate();
@@ -34,26 +55,39 @@ export function SupplierForm({ number }: { number?: string }) {
   );
   const createSupplier = usePostRequest({ url: "suppliers", queryKey: "suppliers" });
   const updateSupplier = usePatchRequest<SupplierPayload>({ url: `suppliers/${number}`, queryKey: "suppliers" });
+  const form = useForm<SupplierFormInput, unknown, SupplierFormValues>({
+    resolver: zodResolver(supplierSchema),
+    defaultValues: {
+      name: "",
+      contact_name: "",
+      email_address: "",
+      phone_number: "",
+      street_address: "",
+      city: "",
+      province: "",
+      postal_code: "",
+      tax_number: "",
+      status: "ACTIVE",
+      notes: ""
+    }
+  });
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const value = (name: string) => String(formData.get(name) ?? "").trim();
-    const payload: SupplierPayload = {
-      name: value("name"),
-      contact_name: value("contact_name"),
-      email_address: value("email_address"),
-      phone_number: value("phone_number"),
-      street_address: value("street_address"),
-      city: value("city"),
-      province: value("province"),
-      postal_code: value("postal_code"),
-      tax_number: value("tax_number"),
-      status: value("status") || "ACTIVE",
-      notes: value("notes")
-    };
-    void saveSupplier(payload);
-  }
+  useEffect(() => {
+    if (data?.data)
+      form.reset({
+        name: data.data.name ?? "",
+        contact_name: data.data.contact_name ?? "",
+        email_address: data.data.email_address ?? "",
+        phone_number: data.data.phone_number ?? "",
+        street_address: data.data.street_address ?? "",
+        city: data.data.city ?? "",
+        province: data.data.province ?? "",
+        postal_code: data.data.postal_code ?? "",
+        tax_number: data.data.tax_number ?? "",
+        status: data.data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+        notes: data.data.notes ?? ""
+      });
+  }, [data, form]);
 
   async function saveSupplier(payload: SupplierPayload) {
     try {
@@ -70,6 +104,10 @@ export function SupplierForm({ number }: { number?: string }) {
     }
   }
 
+  async function submit(values: SupplierFormValues) {
+    await saveSupplier(values);
+  }
+
   if (isEditing && isLoading) return <p className="text-muted-foreground text-sm">Loading supplier...</p>;
   if (isEditing && (isError || !data?.data))
     return <p className="text-destructive text-sm">Could not load this supplier.</p>;
@@ -79,7 +117,7 @@ export function SupplierForm({ number }: { number?: string }) {
       title={isEditing ? "Edit supplier" : "Add supplier"}
       description="Supplier contact, address and account details"
       className="max-w-3xl space-y-5">
-      <form key={number ?? "new-supplier"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <form key={number ?? "new-supplier"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         {fields.map(({ name, label, required, type }) => (
           <div key={name} className="space-y-1.5">
             <Label htmlFor={name}>
@@ -88,31 +126,43 @@ export function SupplierForm({ number }: { number?: string }) {
             </Label>
             <Input
               id={name}
-              name={name}
               type={type ?? "text"}
-              required={required}
-              defaultValue={data?.data?.[name] ?? ""}
+              aria-invalid={Boolean(form.formState.errors[name])}
+              {...form.register(name)}
             />
+            {form.formState.errors[name] && (
+              <p role="alert" className="text-destructive text-xs">
+                {form.formState.errors[name]?.message}
+              </p>
+            )}
           </div>
         ))}
         <div className="space-y-1.5">
           <Label htmlFor="status">Status</Label>
-          <Select name="status" defaultValue={data?.data?.status ?? "ACTIVE"}>
-            <SelectTrigger id="status" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
+          <Controller
+            name="status"
+            control={form.control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVE">Active</SelectItem>
+                  <SelectItem value="INACTIVE">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="notes">Notes</Label>
-          <Textarea id="notes" name="notes" defaultValue={data?.data?.notes ?? ""} />
+          <Textarea id="notes" {...form.register("notes")} />
         </div>
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={createSupplier.isPending || updateSupplier.isPending}>
+          <Button
+            type="submit"
+            disabled={form.formState.isSubmitting || createSupplier.isPending || updateSupplier.isPending}>
             {isEditing ? "Save changes" : "Create supplier"}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/suppliers" })}>
@@ -125,6 +175,6 @@ export function SupplierForm({ number }: { number?: string }) {
 }
 
 export function SupplierEditRoute() {
-  const { number } = useParams({ from: "/dashboard/suppliers/edit/$number" });
-  return <SupplierForm number={number} />;
+  const { id } = useParams({ from: "/dashboard/suppliers/edit/$id" });
+  return <SupplierForm number={id} />;
 }

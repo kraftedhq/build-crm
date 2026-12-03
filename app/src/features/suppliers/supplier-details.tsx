@@ -18,8 +18,8 @@ const details: Array<{ label: string; key: keyof Supplier }> = [
 ];
 
 export function SupplierDetailsRoute() {
-  const { number } = useParams({ from: "/dashboard/suppliers/$number" });
-  const { data, isLoading, isError } = useGetRequest<Supplier>(`suppliers/${number}`, `supplier-${number}`, { number });
+  const { id } = useParams({ from: "/dashboard/suppliers/$id" });
+  const { data, isLoading, isError } = useGetRequest<Supplier>(`suppliers/${id}`, `supplier-${id}`, { id });
   const supplier = data?.data;
 
   if (isLoading) return <p className="text-muted-foreground text-sm">Loading supplier...</p>;
@@ -31,7 +31,7 @@ export function SupplierDetailsRoute() {
       description="Supplier details"
       action={
         <Button asChild variant="outline">
-          <Link to="/dashboard/suppliers/edit/$number" params={{ number }}>
+          <Link to="/dashboard/suppliers/edit/$id" params={{ id }}>
             Edit supplier
           </Link>
         </Button>

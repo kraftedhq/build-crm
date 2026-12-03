@@ -128,12 +128,12 @@ export function Customers() {
               cell: (customer) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${customer.name || "customer"}`}>
-                    <Link to="/dashboard/customers/$number" params={{ number: customer.number }}>
+                    <Link to="/dashboard/customers/$id" params={{ id: customer.id }}>
                       <Eye aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${customer.name || "customer"}`}>
-                    <Link to="/dashboard/customers/edit/$number" params={{ number: customer.number }}>
+                    <Link to="/dashboard/customers/edit/$id" params={{ id: customer.id }}>
                       <Pencil aria-hidden="true" />
                     </Link>
                   </Button>

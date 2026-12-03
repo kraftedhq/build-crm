@@ -246,8 +246,8 @@ function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (e
       onDragOver={(event) => event.preventDefault()}
       onDrop={onDrop}>
       <Link
-        to="/dashboard/work-activities/edit/$number"
-        params={{ number: activity.number }}
+        to="/dashboard/work-activities/edit/$id"
+        params={{ id: activity.id }}
         className="hover:text-primary block text-sm leading-snug hover:underline">
         {activity.title}
       </Link>

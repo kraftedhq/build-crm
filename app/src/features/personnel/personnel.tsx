@@ -1,7 +1,10 @@
-import type { SubmitEvent } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -11,9 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
+import { personnelSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import type { Personnel, PersonnelPayload, PersonnelStatus } from "@/types";
+import type { Personnel, PersonnelPayload } from "@/types";
 
 export function PersonnelPage() {
   const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel");
@@ -74,7 +78,7 @@ export function PersonnelPage() {
               cell: (person) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${person.name}`}>
-                    <Link to="/dashboard/personnel/edit/$number" params={{ number: person.number }}>
+                    <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
                       <Pencil aria-hidden="true" />
                     </Link>
                   </Button>
@@ -109,22 +113,38 @@ export function PersonnelFormPage({ number }: { number?: string }) {
   const createPerson = usePostRequest({ url: "personnel", queryKey: "personnel" });
   const updatePerson = usePatchRequest<PersonnelPayload>({ url: `personnel/${number}`, queryKey: "personnel" });
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const status: PersonnelStatus = formData.get("status") === "INACTIVE" ? "INACTIVE" : "ACTIVE";
-    const payload: PersonnelPayload = {
-      name: String(formData.get("name") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim(),
-      phone: String(formData.get("phone") ?? "").trim(),
-      role: String(formData.get("role") ?? "").trim(),
-      job_title: String(formData.get("job_title") ?? "").trim(),
-      department: String(formData.get("department") ?? "").trim(),
-      address: String(formData.get("address") ?? "").trim(),
-      status,
-      notes: String(formData.get("notes") ?? "").trim()
-    };
-    void savePerson(payload);
+  const form = useForm<z.input<typeof personnelSchema>, unknown, z.output<typeof personnelSchema>>({
+    resolver: zodResolver(personnelSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      role: "",
+      job_title: "",
+      department: "",
+      address: "",
+      status: "ACTIVE",
+      notes: ""
+    }
+  });
+
+  useEffect(() => {
+    if (data?.data)
+      form.reset({
+        name: data.data.name ?? "",
+        email: data.data.email ?? "",
+        phone: data.data.phone ?? "",
+        role: data.data.role ?? "",
+        job_title: data.data.job_title ?? "",
+        department: data.data.department ?? "",
+        address: data.data.address ?? "",
+        status: data.data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+        notes: data.data.notes ?? ""
+      });
+  }, [data, form]);
+
+  async function submit(payload: z.output<typeof personnelSchema>) {
+    await savePerson(payload);
   }
 
   async function savePerson(payload: PersonnelPayload) {
@@ -147,63 +167,89 @@ export function PersonnelFormPage({ number }: { number?: string }) {
   if (editing && (isError || !data?.data))
     return <p className="text-destructive text-sm">Could not load this personnel record.</p>;
 
-  const person = data?.data;
   return (
     <FeatureLayout title={editing ? "Edit personnel" : "Add personnel"} className="max-w-3xl space-y-5">
-      <form key={number ?? "new-personnel"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <form key={number ?? "new-personnel"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
             Name <span className="text-destructive">*</span>
           </Label>
-          <Input id="name" name="name" required maxLength={255} defaultValue={person?.name ?? ""} />
+          <Controller
+            name="name"
+            control={form.control}
+            render={({ field }) => <Input id="name" {...field} required maxLength={255} />}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" defaultValue={person?.email ?? ""} />
+          <Controller
+            name="email"
+            control={form.control}
+            render={({ field }) => <Input id="email" {...field} type="email" />}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">Phone</Label>
-          <Input id="phone" name="phone" defaultValue={person?.phone ?? ""} />
+          <Controller name="phone" control={form.control} render={({ field }) => <Input id="phone" {...field} />} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="job_title">Job title</Label>
-          <Input id="job_title" name="job_title" defaultValue={person?.job_title ?? ""} />
+          <Controller
+            name="job_title"
+            control={form.control}
+            render={({ field }) => <Input id="job_title" {...field} />}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="department">Department</Label>
-          <Input id="department" name="department" defaultValue={person?.department ?? ""} />
+          <Controller
+            name="department"
+            control={form.control}
+            render={({ field }) => <Input id="department" {...field} />}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="role">Role</Label>
-          <Input id="role" name="role" defaultValue={person?.role ?? ""} />
+          <Controller name="role" control={form.control} render={({ field }) => <Input id="role" {...field} />} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="status">Status</Label>
-          <Select name="status" defaultValue={person?.status ?? "ACTIVE"}>
-            <SelectTrigger id="status" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
+          <Controller
+            name="status"
+            control={form.control}
+            render={({ field }) => (
+              <Select {...field}>
+                <SelectTrigger id="status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVE">Active</SelectItem>
+                  <SelectItem value="INACTIVE">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="address">Address</Label>
-          <Input id="address" name="address" defaultValue={person?.address ?? ""} />
+          <Controller name="address" control={form.control} render={({ field }) => <Input id="address" {...field} />} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="notes">Notes</Label>
-          <textarea
-            id="notes"
+          <Controller
             name="notes"
-            className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
-            defaultValue={person?.notes ?? ""}
+            control={form.control}
+            render={({ field }) => (
+              <textarea
+                id="notes"
+                {...field}
+                className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+              />
+            )}
           />
         </div>
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={createPerson.isPending || updatePerson.isPending}>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {editing ? "Save changes" : "Create personnel"}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/personnel" })}>
@@ -216,6 +262,6 @@ export function PersonnelFormPage({ number }: { number?: string }) {
 }
 
 export function PersonnelEditPage() {
-  const { number } = useParams({ from: "/dashboard/personnel/edit/$number" });
-  return <PersonnelFormPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/personnel/edit/$id" });
+  return <PersonnelFormPage number={id} />;
 }

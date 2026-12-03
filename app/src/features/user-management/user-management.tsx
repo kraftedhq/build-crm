@@ -142,12 +142,12 @@ export function UsersPage() {
               cell: (user) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
-                    <Link to="/dashboard/settings/users/$number" params={{ number: user.number }}>
+                    <Link to="/dashboard/settings/users/$id" params={{ id: user.id }}>
                       <Eye aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${user.name}`}>
-                    <Link to="/dashboard/settings/users/edit/$number" params={{ number: user.number }}>
+                    <Link to="/dashboard/settings/users/edit/$id" params={{ id: user.id }}>
                       <Pencil aria-hidden="true" />
                     </Link>
                   </Button>
@@ -258,9 +258,9 @@ function InviteUserForm({ onInvited }: { onInvited: () => void }) {
 }
 
 export function UserDetailsPage() {
-  const { number } = useParams({ from: "/dashboard/settings/users/$number" });
-  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${number}`, `user-${number}`, {
-    number
+  const { id } = useParams({ from: "/dashboard/settings/users/$id" });
+  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${id}`, `user-${id}`, {
+    id
   });
   const user = data?.data;
 
@@ -275,7 +275,7 @@ export function UserDetailsPage() {
           <h1 className="text-xl font-semibold">{user.name}</h1>
         </div>
         <Button asChild variant="outline">
-          <Link to="/dashboard/settings/users/edit/$number" params={{ number }}>
+          <Link to="/dashboard/settings/users/edit/$id" params={{ id }}>
             Edit user
           </Link>
         </Button>
@@ -303,13 +303,13 @@ export function UserDetailsPage() {
 }
 
 export function EditUserPage() {
-  const { number } = useParams({ from: "/dashboard/settings/users/edit/$number" });
+  const { id } = useParams({ from: "/dashboard/settings/users/edit/$id" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${number}`, `user-${number}`, {
-    number
+  const { data, isLoading, isError } = useGetRequest<Omit<ManagedUser, "number">>(`users/${id}`, `user-${id}`, {
+    id
   });
-  const updateUser = usePatchRequest<UpdateManagedUserPayload>({ url: `users/${number}`, queryKey: `user-${number}` });
+  const updateUser = usePatchRequest<UpdateManagedUserPayload>({ url: `users/${id}`, queryKey: `user-${id}` });
   const user = data?.data;
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -333,7 +333,7 @@ export function EditUserPage() {
       await updateUser.mutateAsync(payload);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["users"] }),
-        queryClient.invalidateQueries({ queryKey: [`user-${number}`] })
+        queryClient.invalidateQueries({ queryKey: [`user-${id}`] })
       ]);
       notifySuccess("User updated");
       await navigate({ to: "/dashboard/settings/users" });

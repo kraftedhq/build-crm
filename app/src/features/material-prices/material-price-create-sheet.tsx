@@ -1,5 +1,8 @@
-import { type SubmitEvent, useRef, useState } from "react";
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,30 +17,26 @@ import {
   SheetTrigger
 } from "@/components/ui/sheet";
 import usePostRequest from "@/hooks/use-post-request";
+import { materialPriceSchema } from "@/lib/form-schemas";
 import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 
 export function MaterialPriceCreateSheet() {
   const [open, setOpen] = useState(false);
-  const submittedRef = useRef(false);
   const createMaterial = usePostRequest({ url: "material-prices", queryKey: "material-prices" });
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submittedRef.current) return;
-    submittedRef.current = true;
-    const formData = new FormData(event.currentTarget);
+  const form = useForm<z.input<typeof materialPriceSchema>, unknown, z.output<typeof materialPriceSchema>>({
+    resolver: zodResolver(materialPriceSchema),
+    defaultValues: { name: "", unit_cost: 0 }
+  });
 
+  async function submit(values: z.output<typeof materialPriceSchema>) {
+    if (form.formState.isSubmitting) return;
     try {
-      await createMaterial.mutateAsync({
-        name: String(formData.get("name") ?? "").trim(),
-        unit_cost: Number(formData.get("unit_cost"))
-      });
+      await createMaterial.mutateAsync(values);
       notifySuccess("Material price created");
-      event.currentTarget.reset();
-      submittedRef.current = false;
+      form.reset({ name: "", unit_cost: 0 });
       setOpen(false);
     } catch {
-      submittedRef.current = false;
       notifyError("Material price could not be created");
     }
   }
@@ -56,25 +55,32 @@ export function MaterialPriceCreateSheet() {
           <SheetDescription>Set a material name and unit cost using the configured currency.</SheetDescription>
         </SheetHeader>
 
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit(submit)}>
           <div className="flex flex-1 flex-col gap-4 p-4">
             <div className="space-y-1.5">
               <Label htmlFor="material-name">
                 Name <span className="text-destructive">*</span>
               </Label>
-              <Input id="material-name" name="name" required maxLength={100} />
+              <Input id="material-name" {...form.register("name")} required maxLength={100} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="material-unit-cost">
                 Unit cost ({getCurrencySymbol()}) <span className="text-destructive">*</span>
               </Label>
-              <Input id="material-unit-cost" name="unit_cost" type="number" min="0" required defaultValue="0" />
+              <Input
+                id="material-unit-cost"
+                {...form.register("unit_cost", { valueAsNumber: true })}
+                type="number"
+                min="0"
+                required
+                defaultValue={0}
+              />
             </div>
           </div>
 
           <SheetFooter>
-            <Button type="submit" disabled={createMaterial.isPending}>
-              {createMaterial.isPending ? "Creating..." : "Create material"}
+            <Button type="submit" disabled={form.formState.isSubmitting || createMaterial.isPending}>
+              {form.formState.isSubmitting || createMaterial.isPending ? "Creating..." : "Create material"}
             </Button>
             <SheetClose asChild>
               <Button type="button" variant="outline">

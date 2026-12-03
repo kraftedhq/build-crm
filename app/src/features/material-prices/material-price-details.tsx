@@ -47,6 +47,6 @@ export function MaterialPriceDetailsPage({ number }: { number: string }) {
 }
 
 export function MaterialPriceDetailsRoutePage() {
-  const { number } = useParams({ from: "/dashboard/material-prices/$number" });
-  return <MaterialPriceDetailsPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/material-prices/$id" });
+  return <MaterialPriceDetailsPage number={id} />;
 }

@@ -1,5 +1,8 @@
-import { type SubmitEvent, useState } from "react";
+import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +18,7 @@ import {
 } from "@/components/ui/sheet";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
+import { materialPriceSchema } from "@/lib/form-schemas";
 import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import type { MaterialPrice, MaterialPricePayload } from "@/types";
 
@@ -47,15 +51,18 @@ export function MaterialPriceEditSheet({
   });
   const material = data?.data;
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+  const form = useForm<z.input<typeof materialPriceSchema>, unknown, z.output<typeof materialPriceSchema>>({
+    resolver: zodResolver(materialPriceSchema),
+    defaultValues: { name: "", unit_cost: 0 }
+  });
 
+  useEffect(() => {
+    if (material) form.reset({ name: material.name, unit_cost: material.unit_cost });
+  }, [material, form]);
+
+  async function submit(values: z.output<typeof materialPriceSchema>) {
     try {
-      await updateMaterial.mutateAsync({
-        name: String(formData.get("name") ?? "").trim(),
-        unit_cost: Number(formData.get("unit_cost"))
-      });
+      await updateMaterial.mutateAsync(values);
       notifySuccess("Material price updated");
       setOpen(false);
     } catch {
@@ -85,19 +92,13 @@ export function MaterialPriceEditSheet({
         ) : isError || !material ? (
           <p className="text-destructive p-4 text-sm">Could not load this material price.</p>
         ) : (
-          <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+          <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit(submit)}>
             <div className="flex flex-1 flex-col gap-4 p-4">
               <div className="space-y-1.5">
                 <Label htmlFor={`material-edit-name-${number}`}>
                   Name <span className="text-destructive">*</span>
                 </Label>
-                <Input
-                  id={`material-edit-name-${number}`}
-                  name="name"
-                  required
-                  maxLength={100}
-                  defaultValue={material.name}
-                />
+                <Input id={`material-edit-name-${number}`} {...form.register("name")} required maxLength={100} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor={`material-edit-unit-cost-${number}`}>
@@ -105,12 +106,11 @@ export function MaterialPriceEditSheet({
                 </Label>
                 <Input
                   id={`material-edit-unit-cost-${number}`}
-                  name="unit_cost"
+                  {...form.register("unit_cost", { valueAsNumber: true })}
                   type="number"
                   min="0"
                   step="any"
                   required
-                  defaultValue={material.unit_cost}
                 />
               </div>
             </div>

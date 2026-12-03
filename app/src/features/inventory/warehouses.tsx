@@ -1,7 +1,10 @@
-import type { SubmitEvent } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -10,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
+import { warehouseSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type { Warehouse, WarehouseDetailsResponse, WarehousePayload } from "@/types";
@@ -67,12 +71,12 @@ export function WarehousesPage() {
               cell: (warehouse) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${warehouse.name}`}>
-                    <Link to="/dashboard/inventory/warehouses/$number" params={{ number: warehouse.number }}>
+                    <Link to="/dashboard/inventory/warehouses/$id" params={{ id: warehouse.id }}>
                       <Eye aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${warehouse.name}`}>
-                    <Link to="/dashboard/inventory/warehouses/edit/$number" params={{ number: warehouse.number }}>
+                    <Link to="/dashboard/inventory/warehouses/edit/$id" params={{ id: warehouse.id }}>
                       <Pencil aria-hidden="true" />
                     </Link>
                   </Button>
@@ -108,16 +112,23 @@ export function WarehouseFormPage({ number }: { number?: string }) {
     url: `inventory/warehouses/${number}`,
     queryKey: "warehouses"
   });
+  const form = useForm<z.input<typeof warehouseSchema>, unknown, z.output<typeof warehouseSchema>>({
+    resolver: zodResolver(warehouseSchema),
+    defaultValues: { name: "", location: "", total_square_metres: 0 }
+  });
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const payload = {
-      name: String(formData.get("name") ?? "").trim(),
-      location: String(formData.get("location") ?? "").trim(),
-      total_square_metres: Number(formData.get("total_square_metres") || 0)
-    };
-    void saveWarehouse(payload);
+  useEffect(() => {
+    const warehouse = data?.data?.warehouse;
+    if (warehouse)
+      form.reset({
+        name: warehouse.name ?? "",
+        location: warehouse.location ?? "",
+        total_square_metres: warehouse.total_square_metres ?? 0
+      });
+  }, [data, form]);
+
+  function submit(data: WarehousePayload) {
+    void saveWarehouse(data);
   }
 
   async function saveWarehouse(payload: WarehousePayload) {
@@ -140,33 +151,32 @@ export function WarehouseFormPage({ number }: { number?: string }) {
   if (editing && (isError || !data?.data?.warehouse))
     return <p className="text-destructive text-sm">Could not load this warehouse.</p>;
 
-  const warehouse = data?.data?.warehouse;
   return (
     <FeatureLayout title={editing ? "Edit warehouse" : "Add warehouse"} className="max-w-3xl space-y-5">
-      <form key={number ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <form key={number ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
             Name <span className="text-destructive">*</span>
           </Label>
-          <Input id="name" name="name" required maxLength={100} defaultValue={warehouse?.name ?? ""} />
+          <Input id="name" {...form.register("name")} required maxLength={100} disabled={form.formState.isSubmitting} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="location">Location</Label>
-          <Input id="location" name="location" defaultValue={warehouse?.location ?? ""} />
+          <Input id="location" {...form.register("location")} disabled={form.formState.isSubmitting} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="total_square_metres">Total square metres</Label>
           <Input
             id="total_square_metres"
-            name="total_square_metres"
+            {...form.register("total_square_metres", { valueAsNumber: true })}
             type="number"
             min="0"
             step="any"
-            defaultValue={warehouse?.total_square_metres ?? 0}
+            disabled={form.formState.isSubmitting}
           />
         </div>
         <div className="flex items-end gap-2 sm:col-span-2">
-          <Button type="submit" disabled={createWarehouse.isPending || updateWarehouse.isPending}>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {editing ? "Save changes" : "Create warehouse"}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/inventory/warehouses" })}>
@@ -179,16 +189,16 @@ export function WarehouseFormPage({ number }: { number?: string }) {
 }
 
 export function WarehouseEditRoutePage() {
-  const { number } = useParams({ from: "/dashboard/inventory/warehouses/edit/$number" });
-  return <WarehouseFormPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/inventory/warehouses/edit/$id" });
+  return <WarehouseFormPage number={id} />;
 }
 
 export function WarehouseDetailsPage() {
-  const { number } = useParams({ from: "/dashboard/inventory/warehouses/$number" });
+  const { id } = useParams({ from: "/dashboard/inventory/warehouses/$id" });
   const { data, isLoading, isError } = useGetRequest<WarehouseDetailsResponse>(
-    `inventory/warehouses/${number}`,
-    `warehouse-${number}`,
-    { number }
+    `inventory/warehouses/${id}`,
+    `warehouse-${id}`,
+    { id }
   );
   const warehouse = data?.data?.warehouse;
 
@@ -201,7 +211,7 @@ export function WarehouseDetailsPage() {
       description="Warehouse"
       action={
         <Button asChild variant="outline">
-          <Link to="/dashboard/inventory/warehouses/edit/$number" params={{ number }}>
+          <Link to="/dashboard/inventory/warehouses/edit/$id" params={{ id }}>
             Edit warehouse
           </Link>
         </Button>

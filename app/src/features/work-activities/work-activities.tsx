@@ -113,7 +113,7 @@ export function WorkActivitiesPage() {
                 cell: (activity) => (
                   <div className="flex justify-end gap-1">
                     <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
-                      <Link to="/dashboard/work-activities/edit/$number" params={{ number: activity.number }}>
+                      <Link to="/dashboard/work-activities/edit/$id" params={{ id: activity.id }}>
                         <Pencil aria-hidden="true" />
                       </Link>
                     </Button>
@@ -378,6 +378,6 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
 }
 
 export function WorkActivityEditPage() {
-  const { number } = useParams({ from: "/dashboard/work-activities/edit/$number" });
-  return <WorkActivityFormPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/work-activities/edit/$id" });
+  return <WorkActivityFormPage number={id} />;
 }

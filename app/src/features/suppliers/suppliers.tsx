@@ -118,12 +118,12 @@ export function Suppliers() {
               cell: (supplier) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${supplier.name}`}>
-                    <Link to="/dashboard/suppliers/$number" params={{ number: supplier.number }}>
+                    <Link to="/dashboard/suppliers/$id" params={{ id: supplier.id }}>
                       <Eye aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${supplier.name}`}>
-                    <Link to="/dashboard/suppliers/edit/$number" params={{ number: supplier.number }}>
+                    <Link to="/dashboard/suppliers/edit/$id" params={{ id: supplier.id }}>
                       <Pencil aria-hidden="true" />
                     </Link>
                   </Button>

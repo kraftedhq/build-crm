@@ -1,4 +1,5 @@
 export interface Customer {
+  id: string;
   number: string;
   generated_customer_number?: string;
   first_name: string;
@@ -46,6 +47,7 @@ export interface CustomerQuotation {
 export type SupplierStatus = "ACTIVE" | "INACTIVE";
 
 export interface Supplier {
+  id: string;
   number: string;
   name: string;
   contact_name: string;
@@ -62,9 +64,10 @@ export interface Supplier {
   updated_at?: string;
 }
 
-export type SupplierPayload = Omit<Supplier, "number" | "created_at" | "updated_at">;
+export type SupplierPayload = Omit<Supplier, "id" | "number" | "created_at" | "updated_at">;
 
 export interface MaterialPrice {
+  id: string;
   number: string;
   name: string;
   unit_cost: number;
@@ -83,6 +86,7 @@ export interface MaterialOption {
 }
 
 export interface Warehouse {
+  id: string;
   number: string;
   name: string;
   location?: string;
@@ -98,6 +102,7 @@ export interface WarehouseDetailsResponse {
 }
 
 export interface InventoryItem {
+  id: string;
   number: string;
   material_number: string;
   material_name: string;
@@ -145,6 +150,7 @@ export interface QuotationOption {
 export type QuotationStatus = "DRAFT" | "SENT" | "REVISED" | "EXPIRED" | "CANCELLED" | "CONVERTED";
 
 export interface Quotation {
+  id: string;
   number: string;
   generated_quotation_number?: string;
   quotation_number?: string;
@@ -195,6 +201,7 @@ export interface ProjectAllocationPayload {
 export type WorkActivityStage = "PLANNED" | "IN_PROGRESS" | "DONE" | "ON_HOLD";
 
 export interface WorkActivity {
+  id: string;
   number: string;
   title: string;
   stage: WorkActivityStage;
@@ -222,11 +229,12 @@ export interface WorkActivityColumn {
   activities: WorkActivity[];
 }
 
-export type WorkActivityPayload = Omit<WorkActivity, "number" | "assigned_person_name" | "in_charge_name">;
+export type WorkActivityPayload = Omit<WorkActivity, "id" | "number" | "assigned_person_name" | "in_charge_name">;
 
 export type PersonnelStatus = "ACTIVE" | "INACTIVE";
 
 export interface Personnel {
+  id: string;
   number: string;
   name: string;
   email: string;
@@ -239,12 +247,13 @@ export interface Personnel {
   notes: string;
 }
 
-export type PersonnelPayload = Omit<Personnel, "number">;
+export type PersonnelPayload = Omit<Personnel, "id" | "number">;
 
 export type ManagedUserRole = "ADMIN" | "STAFF";
 export type ManagedUserStatus = "ACTIVE" | "INACTIVE" | "DEACTIVATED";
 
 export interface ManagedUser {
+  id: string;
   number: string;
   name: string;
   first_name: string;
@@ -271,3 +280,105 @@ export interface UpdateManagedUserPayload {
   role: ManagedUserRole;
   status: ManagedUserStatus;
 }
+
+export type RequisitionStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "COMPLETED";
+
+export interface Requisition {
+  id: string;
+  tenant_id: string;
+  project_id?: string;
+  number: string;
+  title: string;
+  description: string;
+  status: RequisitionStatus;
+  requested_by: string;
+  approved_by?: string;
+  department?: string;
+  required_date?: string;
+  submitted_at?: string;
+  approved_at?: string;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type RequisitionPayload = Omit<Requisition, "id" | "created_at" | "updated_at">;
+
+export type PurchaseOrderStatus =
+  "DRAFT" | "SENT" | "ACKNOWLEDGED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED" | "CLOSED";
+
+export interface PurchaseOrder {
+  id: string;
+  tenant_id: string;
+  project_id?: string;
+  requisition_id?: string;
+  supplier_id?: string;
+  number: string;
+  status: PurchaseOrderStatus;
+  currency_code: string;
+  order_date?: string;
+  expected_date?: string;
+  subtotal: number;
+  tax_total: number;
+  grand_total: number;
+  payment_terms?: string;
+  delivery_address?: string;
+  notes?: string;
+  created_by: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type PurchaseOrderPayload = Omit<PurchaseOrder, "id" | "created_at" | "updated_at">;
+
+export type BidStatus = "DRAFT" | "OPEN" | "CLOSED" | "EVALUATION" | "AWARDED" | "CANCELLED";
+
+export interface Bid {
+  id: string;
+  tenant_id: string;
+  project_id?: string;
+  number: string;
+  title: string;
+  description: string;
+  status: BidStatus;
+  published_at?: string;
+  submission_deadline?: string;
+  opening_date?: string;
+  awarded_to?: string;
+  currency_code: string;
+  estimated_value: number;
+  documents?: string[];
+  notes?: string;
+  created_by: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type BidPayload = Omit<Bid, "id" | "created_at" | "updated_at">;
+
+export type SubcontractStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "COMPLETED" | "TERMINATED" | "CANCELLED";
+
+export interface Subcontract {
+  id: string;
+  tenant_id: string;
+  project_id?: string;
+  supplier_id?: string;
+  number: string;
+  title: string;
+  description: string;
+  status: SubcontractStatus;
+  currency_code: string;
+  contract_date?: string;
+  start_date?: string;
+  end_date?: string;
+  contract_value: number;
+  retention_percent: number;
+  payment_terms?: string;
+  scope_of_work?: string;
+  notes?: string;
+  created_by: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type SubcontractPayload = Omit<Subcontract, "id" | "created_at" | "updated_at">;

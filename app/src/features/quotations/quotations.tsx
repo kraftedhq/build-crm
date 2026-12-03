@@ -151,7 +151,7 @@ export function QuotationsPage() {
               cell: (quotation) => (
                 <div className="flex justify-end gap-1">
                   <Button asChild size="icon-sm" variant="ghost" aria-label="View quotation">
-                    <Link to="/dashboard/quotations/$number" params={{ number: quotation.number }}>
+                    <Link to="/dashboard/quotations/$id" params={{ id: quotation.id }}>
                       <Eye aria-hidden="true" />
                     </Link>
                   </Button>
@@ -281,9 +281,9 @@ export function QuotationCreatePage() {
   );
 }
 
-export function QuotationDetailsPage({ number }: { number: string }) {
-  const { data, isLoading, isError } = useGetRequest<Quotation>(`quotations/${number}`, `quotation-${number}`, {
-    number
+export function QuotationDetailsPage({ id }: { id: string }) {
+  const { data, isLoading, isError } = useGetRequest<Quotation>(`quotations/${id}`, `quotation-${id}`, {
+    id
   });
   const quotation = data?.data;
 
@@ -353,6 +353,6 @@ function FormField({
 }
 
 export function QuotationDetailsRoutePage() {
-  const { number } = useParams({ from: "/dashboard/quotations/$number" });
-  return <QuotationDetailsPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/quotations/$id" });
+  return <QuotationDetailsPage id={id} />;
 }

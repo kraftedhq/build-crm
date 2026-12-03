@@ -84,7 +84,7 @@ export function WarehouseInventoryPage() {
                 cell: (item) => (
                   <div className="flex justify-end gap-1">
                     <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.material_name} inventory`}>
-                      <Link to="/dashboard/inventory/warehouse/edit/$number" params={{ number: item.number }}>
+                      <Link to="/dashboard/inventory/warehouse/edit/$id" params={{ id: item.id }}>
                         <Pencil aria-hidden="true" />
                       </Link>
                     </Button>
@@ -264,6 +264,6 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
 }
 
 export function InventoryItemEditPage() {
-  const { number } = useParams({ from: "/dashboard/inventory/warehouse/edit/$number" });
-  return <InventoryItemFormPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/inventory/warehouse/edit/$id" });
+  return <InventoryItemFormPage number={id} />;
 }

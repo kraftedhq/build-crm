@@ -1,11 +1,15 @@
-import type { SubmitEvent } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
+import { materialPriceSchema } from "@/lib/form-schemas";
 import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import type { MaterialPrice, MaterialPricePayload } from "@/types";
 
@@ -23,19 +27,27 @@ export function MaterialPriceFormPage({ number }: { number?: string }) {
     queryKey: "material-prices"
   });
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const payload = {
-      name: String(formData.get("name") ?? "").trim(),
-      unit_cost: Number(formData.get("unit_cost"))
-    };
+  const form = useForm<z.infer<typeof materialPriceSchema>>({
+    resolver: zodResolver(materialPriceSchema),
+    defaultValues: {
+      name: data?.data?.name ?? "",
+      unit_cost: data?.data?.unit_cost ?? 0
+    }
+  });
+
+  useEffect(() => {
+    if (data?.data) {
+      form.reset(data.data);
+    }
+  }, [data, form]);
+
+  async function submit(values: z.infer<typeof materialPriceSchema>) {
     try {
       if (number) {
-        await updateMaterial.mutateAsync(payload);
+        await updateMaterial.mutateAsync(values);
         notifySuccess("Material price updated");
       } else {
-        await createMaterial.mutateAsync(payload);
+        await createMaterial.mutateAsync(values);
         notifySuccess("Material price created");
       }
       await navigate({ to: "/dashboard/material-prices" });
@@ -56,19 +68,25 @@ export function MaterialPriceFormPage({ number }: { number?: string }) {
           Set a material name and unit cost using the configured currency.
         </p>
       </header>
-      <form key={number ?? "new-material"} className="space-y-6" onSubmit={submit}>
+      <form key={number ?? "new-material"} className="space-y-6" onSubmit={form.handleSubmit(submit)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="name">
               Name <span className="text-destructive">*</span>
             </Label>
-            <Input id="name" name="name" required maxLength={100} defaultValue={data?.data?.name ?? ""} />
+            <Input
+              id="name"
+              {...form.register("name")}
+              required
+              maxLength={100}
+              defaultValue={data?.data?.name ?? ""}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="unit_cost">Unit cost ({getCurrencySymbol()})</Label>
             <Input
               id="unit_cost"
-              name="unit_cost"
+              {...form.register("unit_cost", { valueAsNumber: true })}
               type="number"
               min="0"
               step="any"
@@ -91,6 +109,6 @@ export function MaterialPriceFormPage({ number }: { number?: string }) {
 }
 
 export function MaterialPriceEditPage() {
-  const { number } = useParams({ from: "/dashboard/material-prices/edit/$number" });
-  return <MaterialPriceFormPage number={number} />;
+  const { id } = useParams({ from: "/dashboard/material-prices/edit/$id" });
+  return <MaterialPriceFormPage number={id} />;
 }

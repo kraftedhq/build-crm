@@ -1,0 +1,81 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import useGetRequest from "@/hooks/use-get-request";
+import { notifyError, notifySuccess } from "@/lib/utils";
+import { deleteApi } from "@/services/api-service";
+import type { PurchaseOrder } from "@/types";
+
+export function PurchasingPage() {
+  const { data, isLoading, isError } = useGetRequest<PurchaseOrder[]>("purchasing", "purchase_orders");
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteApi(`purchasing/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["purchase_orders"] })
+  });
+  const orders = data?.data ?? [];
+
+  async function removeOrder(item: PurchaseOrder) {
+    if (!window.confirm(`Delete purchase order "${item.number}"?`)) return;
+    try {
+      await remove.mutateAsync(item.id);
+      notifySuccess("Purchase order deleted");
+    } catch {
+      notifyError("Purchase order could not be deleted");
+    }
+  }
+
+  return (
+    <FeatureLayout
+      title="Purchasing"
+      description="Purchase orders and supplier commitments"
+      action={
+        <Button asChild>
+          <Link to="/dashboard/purchasing/create">
+            <Plus aria-hidden="true" />
+            Create purchase order
+          </Link>
+        </Button>
+      }>
+      <DataTable
+        data={orders}
+        isLoading={isLoading}
+        isError={isError}
+        loadingMessage="Loading purchase orders..."
+        errorMessage="Could not load purchase orders."
+        emptyMessage="No purchase orders found."
+        columns={[
+          { header: "Number", accessor: "number", cell: (item) => item.number || "—" },
+          { header: "Supplier", accessor: "supplier_id", cell: (item) => item.supplier_id || "—" },
+          { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
+          { header: "Total", accessor: "grand_total", cell: (item) => item.grand_total?.toString() ?? "0" },
+          { header: "Created", accessor: "created_at", cell: (item) => item.created_at?.slice(0, 10) || "—" },
+          {
+            header: <span className="block text-right">Actions</span>,
+            className: "text-right",
+            cell: (item) => (
+              <div className="flex justify-end gap-1">
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.number}`}>
+                  <Link to="/dashboard/purchasing/$id" params={{ id: item.id }}>
+                    <Pencil aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Delete ${item.number}`}
+                  disabled={remove.isPending}
+                  onClick={() => void removeOrder(item)}>
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              </div>
+            )
+          }
+        ]}
+      />
+    </FeatureLayout>
+  );
+}

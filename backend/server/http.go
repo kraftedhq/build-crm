@@ -173,6 +173,18 @@ func setUpRoutes(
 	warehouse := &warehouseHandler{
 		repo: resources.Warehouse,
 	}
+	requisition := &requisitionHandler{
+		repo: resources.Requisition,
+	}
+	purchaseOrder := &purchaseOrderHandler{
+		repo: resources.PurchaseOrder,
+	}
+	bid := &bidHandler{
+		repo: resources.Bid,
+	}
+	subcontract := &subcontractHandler{
+		repo: resources.Subcontract,
+	}
 
 	router.Route("/v1", func(r chi.Router) {
 		r.Get("/csrf-token", func(w http.ResponseWriter, r *http.Request) {
@@ -357,6 +369,46 @@ func setUpRoutes(
 					r.Get("/", WrapCRMHTTPHandler(logger, warehouse.list, cfg, "Warehouse.list"))
 					r.Patch("/", WrapCRMHTTPHandler(logger, warehouse.update, cfg, "Warehouse.update"))
 					r.Delete("/", WrapCRMHTTPHandler(logger, warehouse.delete, cfg, "Warehouse.delete"))
+				})
+			})
+
+			r.Route("/requisitions", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, requisition.listAll, cfg, "Requisition.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, requisition.create, cfg, "Requisition.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, requisition.list, cfg, "Requisition.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, requisition.update, cfg, "Requisition.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, requisition.delete, cfg, "Requisition.delete"))
+				})
+			})
+
+			r.Route("/purchasing", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, purchaseOrder.listAll, cfg, "PurchaseOrder.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, purchaseOrder.create, cfg, "PurchaseOrder.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, purchaseOrder.list, cfg, "PurchaseOrder.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, purchaseOrder.update, cfg, "PurchaseOrder.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, purchaseOrder.delete, cfg, "PurchaseOrder.delete"))
+				})
+			})
+
+			r.Route("/bidding", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, bid.listAll, cfg, "Bid.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, bid.create, cfg, "Bid.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, bid.list, cfg, "Bid.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, bid.update, cfg, "Bid.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, bid.delete, cfg, "Bid.delete"))
+				})
+			})
+
+			r.Route("/subcontracts", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, subcontract.listAll, cfg, "Subcontract.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, subcontract.create, cfg, "Subcontract.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, subcontract.list, cfg, "Subcontract.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, subcontract.update, cfg, "Subcontract.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, subcontract.delete, cfg, "Subcontract.delete"))
 				})
 			})
 

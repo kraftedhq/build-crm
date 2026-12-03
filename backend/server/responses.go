@@ -150,3 +150,48 @@ type warehouseListResponse struct {
 	Meta       meta             `json:"meta"`
 	APIStatus
 }
+
+// Procurement module responses.
+type requisitionResponse struct {
+	Requisition *crm.Requisition `json:"requisition"`
+	APIStatus
+}
+
+type requisitionListResponse struct {
+	Requisitions []*crm.Requisition `json:"requisitions"`
+	Meta         meta               `json:"meta"`
+	APIStatus
+}
+
+type purchaseOrderResponse struct {
+	PurchaseOrder *crm.PurchaseOrder `json:"purchase_order"`
+	APIStatus
+}
+
+type purchaseOrderListResponse struct {
+	PurchaseOrders []*crm.PurchaseOrder `json:"purchase_orders"`
+	Meta           meta                 `json:"meta"`
+	APIStatus
+}
+
+type bidResponse struct {
+	Bid *crm.Bid `json:"bid"`
+	APIStatus
+}
+
+type bidListResponse struct {
+	Bids []*crm.Bid `json:"bids"`
+	Meta meta       `json:"meta"`
+	APIStatus
+}
+
+type subcontractResponse struct {
+	Subcontract *crm.Subcontract `json:"subcontract"`
+	APIStatus
+}
+
+type subcontractListResponse struct {
+	Subcontracts []*crm.Subcontract `json:"subcontracts"`
+	Meta         meta               `json:"meta"`
+	APIStatus
+}

@@ -5,7 +5,10 @@
 
 package crm
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 const (
 	// CustomerStatusACTIVE is a CustomerStatus of type ACTIVE.
@@ -14,7 +17,7 @@ const (
 	CustomerStatusINACTIVE CustomerStatus = "INACTIVE"
 )
 
-var ErrInvalidCustomerStatus = CRMError("not a valid CustomerStatus")
+var ErrInvalidCustomerStatus = errors.New("not a valid CustomerStatus")
 
 // String implements the Stringer interface.
 func (x CustomerStatus) String() string {

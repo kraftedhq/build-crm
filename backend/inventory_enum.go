@@ -5,14 +5,17 @@
 
 package crm
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 const (
 	// MaterialAllocationStatusALLOCATED is a MaterialAllocationStatus of type ALLOCATED.
 	MaterialAllocationStatusALLOCATED MaterialAllocationStatus = "ALLOCATED"
 )
 
-var ErrInvalidMaterialAllocationStatus = CRMError("not a valid MaterialAllocationStatus")
+var ErrInvalidMaterialAllocationStatus = errors.New("not a valid MaterialAllocationStatus")
 
 // String implements the Stringer interface.
 func (x MaterialAllocationStatus) String() string {

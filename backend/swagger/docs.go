@@ -19,8 +19,69 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/auth/invite": {
+        "/v1/auth/account/edit": {
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "EditProfile updates the current user's profile and password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "parameters": [
+                    {
+                        "description": "Updated profile details",
+                        "name": "updateUserRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.updateUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User details updated successfully",
+                        "schema": {
+                            "$ref": "#/definitions/server.UserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update user details",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/auth/account/invite": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Invite a user by email.",
                 "consumes": [
                     "application/json"
@@ -29,11 +90,11 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "Auth"
                 ],
                 "parameters": [
                     {
-                        "description": "Invite User Request Body",
+                        "description": "Invitation details",
                         "name": "inviteUserRequest",
                         "in": "body",
                         "required": true,
@@ -50,13 +111,25 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "invalid request body",
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "409": {
+                        "description": "User already exists",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
                     },
                     "500": {
-                        "description": "internal server error",
+                        "description": "Could not send invitation",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -64,9 +137,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/login/{provider}": {
-            "post": {
-                "description": "Login handles user authentication via OAuth2 providers.",
+        "/v1/auth/account/me": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "FetchCurrentUser retrieves the currently authenticated user's details.",
                 "consumes": [
                     "application/json"
                 ],
@@ -74,18 +152,52 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Authenticating"
+                    "Auth"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Fetched current user",
+                        "schema": {
+                            "$ref": "#/definitions/server.fetchUserResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/auth/connect/{provider}": {
+            "post": {
+                "description": "Authenticate a user with an OAuth2 provider or email and password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
                 ],
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "OAuth2 Provider (e.g., google)",
+                        "description": "Authentication provider (google or email)",
                         "name": "provider",
                         "in": "path",
                         "required": true
                     },
                     {
-                        "description": "Login Request Body",
+                        "description": "Login request body",
                         "name": "loginRequest",
                         "in": "body",
                         "required": true,
@@ -102,7 +214,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad request or invalid credentials",
+                        "description": "Invalid provider or request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid email or password",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -116,9 +234,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/me": {
-            "get": {
-                "description": "FetchCurrentUser retrieves the currently authenticated user's details.",
+        "/v1/auth/forgot-password": {
+            "post": {
+                "description": "RequestPasswordReset sends a password reset email when the account exists.",
                 "consumes": [
                     "application/json"
                 ],
@@ -126,17 +244,34 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "Auth"
+                ],
+                "parameters": [
+                    {
+                        "description": "Password reset request",
+                        "name": "requestPasswordResetRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.requestPasswordResetRequest"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Fetched current user",
+                        "description": "Password reset email request accepted",
                         "schema": {
-                            "$ref": "#/definitions/server.fetchUserResponse"
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Could not send reset email",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -144,7 +279,58 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/password/confirm": {
+        "/v1/auth/register": {
+            "post": {
+                "description": "EmailSignUp creates a user account using email and password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "parameters": [
+                    {
+                        "description": "User registration details",
+                        "name": "signUpRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.signUpRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Account created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/server.fetchUserResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or weak password",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "409": {
+                        "description": "Account already exists",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create account",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/auth/reset-password": {
             "post": {
                 "description": "ResetPassword applies a new password using a valid reset token.",
                 "consumes": [
@@ -158,7 +344,7 @@ const docTemplate = `{
                 ],
                 "parameters": [
                     {
-                        "description": "Reset Password Request Body",
+                        "description": "New password and reset token",
                         "name": "resetPasswordRequest",
                         "in": "body",
                         "required": true,
@@ -175,13 +361,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad request or invalid/expired token",
+                        "description": "Invalid request body or reset token",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Could not update password",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -189,9 +375,62 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/password/reset": {
+        "/v1/customers/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List customers with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customers fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.customerListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch customers",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
             "post": {
-                "description": "RequestPasswordReset sends a password reset email to the user.",
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a new customer.",
                 "consumes": [
                     "application/json"
                 ],
@@ -199,34 +438,1706 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Auth"
+                    "Customers"
                 ],
                 "parameters": [
                     {
-                        "description": "Password Reset Request Body",
-                        "name": "requestPasswordResetRequest",
+                        "description": "Customer details",
+                        "name": "customer",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/server.requestPasswordResetRequest"
+                            "$ref": "#/definitions/server.customerRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "Password reset email sent",
+                    "201": {
+                        "description": "Customer created",
+                        "schema": {
+                            "$ref": "#/definitions/server.customerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
                     },
-                    "400": {
-                        "description": "Bad request",
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Could not create customer",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/customers/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a customer by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Customer reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customer fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.customerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid customer id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Customer not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a customer.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Customer reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customer deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid customer id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete customer",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a customer.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Customer reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated customer details",
+                        "name": "customer",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.customerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customer updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.customerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or customer id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update customer",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/materials/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List materials with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Materials fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch materials",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a material.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "description": "Material details",
+                        "name": "material",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.materialRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Material created",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create material",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/materials/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a material by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Material reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid material id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Material not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a material.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Material reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid material id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete material",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a material.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Material reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated material details",
+                        "name": "material",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.materialRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or material id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update material",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/personnel/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List personnel with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personnel fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch personnel",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a personnel record.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel"
+                ],
+                "parameters": [
+                    {
+                        "description": "Personnel details",
+                        "name": "personnel",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Personnel created",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create personnel",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/personnel/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a personnel record by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Personnel reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personnel fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid personnel id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Personnel not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a personnel record.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Personnel reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personnel deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid personnel id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete personnel",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a personnel record.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Personnel reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated personnel details",
+                        "name": "personnel",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personnel updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or personnel id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update personnel",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/quotations/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List quotations with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tenant reference",
+                        "name": "tenant_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Quotations fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch quotations",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a quotation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "description": "Quotation details",
+                        "name": "quotation",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Quotation created",
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create quotation",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/quotations/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a quotation by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Quotation reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Quotation fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid quotation id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Quotation not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a quotation.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Quotation reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Quotation deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid quotation id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete quotation",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a quotation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Quotation reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated quotation details",
+                        "name": "quotation",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Quotation updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or quotation id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update quotation",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/requisitions/": {
+            "post": {
+                "responses": {}
+            }
+        },
+        "/v1/suppliers/": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a supplier.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Suppliers"
+                ],
+                "parameters": [
+                    {
+                        "description": "Supplier details",
+                        "name": "supplier",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.supplierRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Supplier created",
+                        "schema": {
+                            "$ref": "#/definitions/server.supplierResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create supplier",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/suppliers/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a supplier by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Suppliers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Supplier reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supplier fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.supplierResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid supplier id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Supplier not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a supplier.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Suppliers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Supplier reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supplier deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid supplier id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete supplier",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a supplier.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Suppliers"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Supplier reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated supplier details",
+                        "name": "supplier",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.supplierRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Supplier updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.supplierResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or supplier id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update supplier",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/warehouses/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List warehouses with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Warehouses"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Warehouses fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch warehouses",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a warehouse.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Warehouses"
+                ],
+                "parameters": [
+                    {
+                        "description": "Warehouse details",
+                        "name": "warehouse",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Warehouse created",
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create warehouse",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/warehouses/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a warehouse by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Warehouses"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Warehouse reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Warehouse fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid warehouse id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Warehouse not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a warehouse.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Warehouses"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Warehouse reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Warehouse deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid warehouse id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete warehouse",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a warehouse.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Warehouses"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Warehouse reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated warehouse details",
+                        "name": "warehouse",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Warehouse updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.warehouseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or warehouse id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update warehouse",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/work-activities/": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a work activity.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "description": "Work activity details",
+                        "name": "workActivity",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Work activity created",
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create work activity",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/work-activities/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a work activity by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Work activity reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid work activity id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Work activity not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a work activity.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Work activity reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid work activity id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete work activity",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a work activity.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Work activity reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated work activity details",
+                        "name": "workActivity",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or work activity id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update work activity",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -236,6 +2147,467 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "crm.Customer": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.CustomerStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.CustomerStatus": {
+            "type": "string",
+            "enum": [
+                "ACTIVE",
+                "INACTIVE"
+            ],
+            "x-enum-varnames": [
+                "CustomerStatusACTIVE",
+                "CustomerStatusINACTIVE"
+            ]
+        },
+        "crm.Material": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "unit_cost": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.Personnel": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "department": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "job_title": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.PersonnelStatus"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.PersonnelStatus": {
+            "type": "string",
+            "enum": [
+                "ACTIVE",
+                "INACTIVE"
+            ],
+            "x-enum-varnames": [
+                "PersonnelStatusACTIVE",
+                "PersonnelStatusINACTIVE"
+            ]
+        },
+        "crm.Quotation": {
+            "type": "object",
+            "required": [
+                "building_type"
+            ],
+            "properties": {
+                "alternative_street_address": {
+                    "type": "string"
+                },
+                "building_type": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                },
+                "converted_at": {
+                    "type": "string"
+                },
+                "converted_invoice_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "currency_code": {
+                    "type": "string"
+                },
+                "customer_details": {
+                    "$ref": "#/definitions/crm.Customer"
+                },
+                "customer_id": {
+                    "type": "string"
+                },
+                "delivery_period": {
+                    "type": "string"
+                },
+                "discount_total": {
+                    "type": "number"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "grand_total": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "issue_date": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.QuotationLine"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "parties": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.QuotationParty"
+                    }
+                },
+                "payment_terms": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "reference": {
+                    "type": "string"
+                },
+                "sent_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.QuotationStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "subtotal": {
+                    "type": "number"
+                },
+                "tax_total": {
+                    "type": "number"
+                },
+                "tenant_id": {
+                    "type": "string"
+                },
+                "terms_and_conditions": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "valid_until": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.QuotationLine": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "discount_amount": {
+                    "type": "number"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "discount_value": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "item_code": {
+                    "type": "string"
+                },
+                "line_number": {
+                    "type": "integer"
+                },
+                "line_subtotal": {
+                    "type": "number"
+                },
+                "line_total": {
+                    "type": "number"
+                },
+                "product_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "quotation_id": {
+                    "type": "string"
+                },
+                "tax_amount": {
+                    "type": "number"
+                },
+                "tax_rate": {
+                    "type": "number"
+                },
+                "unit_of_measure": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.QuotationParty": {
+            "type": "object",
+            "properties": {
+                "address_snapshot": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email_snapshot": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "legal_name_snapshot": {
+                    "type": "string"
+                },
+                "party_id": {
+                    "type": "string"
+                },
+                "phone_snapshot": {
+                    "type": "string"
+                },
+                "quotation_id": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "tax_id_snapshot": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.QuotationStatus": {
+            "type": "string",
+            "enum": [
+                "DRAFT",
+                "SENT",
+                "REVISED",
+                "EXPIRED",
+                "CANCELLED",
+                "CONVERTED"
+            ],
+            "x-enum-varnames": [
+                "QuotationStatusDRAFT",
+                "QuotationStatusSENT",
+                "QuotationStatusREVISED",
+                "QuotationStatusEXPIRED",
+                "QuotationStatusCANCELLED",
+                "QuotationStatusCONVERTED"
+            ]
+        },
+        "crm.Supplier": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "contact_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.SupplierStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "tax_number": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.SupplierStatus": {
+            "type": "string",
+            "enum": [
+                "ACTIVE",
+                "INACTIVE"
+            ],
+            "x-enum-varnames": [
+                "SupplierStatusACTIVE",
+                "SupplierStatusINACTIVE"
+            ]
+        },
+        "crm.User": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "email_verified_at": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metadata": {
+                    "$ref": "#/definitions/crm.UserMetadata"
+                },
+                "phone_number": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.UserRole"
+                    }
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.UserStatus"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "crm.UserMetadata": {
             "type": "object",
             "properties": {
@@ -243,6 +2615,130 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "crm.UserRole": {
+            "type": "object",
+            "properties": {
+                "assigned_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "role_name": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.UserStatus": {
+            "type": "string",
+            "enum": [
+                "active",
+                "inactive",
+                "pending"
+            ],
+            "x-enum-varnames": [
+                "UserStatusActive",
+                "UserStatusInactive",
+                "UserStatusPending"
+            ]
+        },
+        "crm.Warehouse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "total_square_metres": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.WorkActivity": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "assigned_person": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "customer_id": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "estimate": {
+                    "type": "number"
+                },
+                "estimated_completion_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "in_charge": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "people_involved": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "$ref": "#/definitions/crm.WorkActivityStage"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tools_needed": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "crm.WorkActivityStage": {
+            "type": "string",
+            "enum": [
+                "PLANNED",
+                "IN_PROGRESS",
+                "DONE",
+                "ON_HOLD"
+            ],
+            "x-enum-varnames": [
+                "WorkActivityStagePLANNED",
+                "WorkActivityStageINPROGRESS",
+                "WorkActivityStageDONE",
+                "WorkActivityStageONHOLD"
+            ]
         },
         "server.APIStatus": {
             "type": "object",
@@ -283,6 +2779,97 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.UserResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/crm.User"
+                }
+            }
+        },
+        "server.customerListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "customers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Customer"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                }
+            }
+        },
+        "server.customerRequest": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.CustomerStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.customerResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "customer": {
+                    "$ref": "#/definitions/crm.Customer"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.deletedAPIResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
                     "type": "string"
                 }
             }
@@ -332,6 +2919,396 @@ const docTemplate = `{
                 }
             }
         },
+        "server.materialListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "materials": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Material"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                }
+            }
+        },
+        "server.materialRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "unit_cost": {
+                    "type": "number"
+                }
+            }
+        },
+        "server.materialResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "material": {
+                    "$ref": "#/definitions/crm.Material"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.meta": {
+            "type": "object",
+            "required": [
+                "paging"
+            ],
+            "properties": {
+                "paging": {
+                    "$ref": "#/definitions/server.pagingInfo"
+                }
+            }
+        },
+        "server.pagingInfo": {
+            "type": "object",
+            "required": [
+                "page",
+                "per_page",
+                "total"
+            ],
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.personnelListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                },
+                "personnel": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Personnel"
+                    }
+                }
+            }
+        },
+        "server.personnelRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "department": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "job_title": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.PersonnelStatus"
+                }
+            }
+        },
+        "server.personnelResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "personnel": {
+                    "$ref": "#/definitions/crm.Personnel"
+                }
+            }
+        },
+        "server.quotationCustomerRequest": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.CustomerStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.quotationLineRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "discount_amount": {
+                    "type": "number"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "discount_value": {
+                    "type": "number"
+                },
+                "item_code": {
+                    "type": "string"
+                },
+                "line_number": {
+                    "type": "integer"
+                },
+                "line_subtotal": {
+                    "type": "number"
+                },
+                "line_total": {
+                    "type": "number"
+                },
+                "product_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "tax_amount": {
+                    "type": "number"
+                },
+                "tax_rate": {
+                    "type": "number"
+                },
+                "unit_of_measure": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "number"
+                }
+            }
+        },
+        "server.quotationListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                },
+                "quotations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Quotation"
+                    }
+                }
+            }
+        },
+        "server.quotationPartyRequest": {
+            "type": "object",
+            "properties": {
+                "address_snapshot": {
+                    "type": "string"
+                },
+                "email_snapshot": {
+                    "type": "string"
+                },
+                "legal_name_snapshot": {
+                    "type": "string"
+                },
+                "party_id": {
+                    "type": "string"
+                },
+                "phone_snapshot": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "tax_id_snapshot": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.quotationRequest": {
+            "type": "object",
+            "properties": {
+                "alternative_street_address": {
+                    "type": "string"
+                },
+                "building_type": {
+                    "type": "string"
+                },
+                "city": {
+                    "type": "string"
+                },
+                "converted_at": {
+                    "type": "string"
+                },
+                "converted_invoice_id": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "currency_code": {
+                    "type": "string"
+                },
+                "customer_details": {
+                    "$ref": "#/definitions/server.quotationCustomerRequest"
+                },
+                "customer_id": {
+                    "type": "string"
+                },
+                "delivery_period": {
+                    "type": "string"
+                },
+                "discount_total": {
+                    "type": "number"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "grand_total": {
+                    "type": "number"
+                },
+                "issue_date": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.quotationLineRequest"
+                    }
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "parties": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.quotationPartyRequest"
+                    }
+                },
+                "payment_terms": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "reference": {
+                    "type": "string"
+                },
+                "sent_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.QuotationStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "subtotal": {
+                    "type": "number"
+                },
+                "tax_total": {
+                    "type": "number"
+                },
+                "tenant_id": {
+                    "type": "string"
+                },
+                "terms_and_conditions": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "valid_until": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.quotationResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "quotation": {
+                    "$ref": "#/definitions/crm.Quotation"
+                }
+            }
+        },
         "server.requestPasswordResetRequest": {
             "type": "object",
             "properties": {
@@ -351,6 +3328,201 @@ const docTemplate = `{
                 },
                 "token": {
                     "type": "string"
+                }
+            }
+        },
+        "server.signUpRequest": {
+            "type": "object",
+            "properties": {
+                "confirm_password": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.supplierRequest": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "contact_name": {
+                    "type": "string"
+                },
+                "email_address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "postal_code": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.SupplierStatus"
+                },
+                "street_address": {
+                    "type": "string"
+                },
+                "tax_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.supplierResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "supplier": {
+                    "$ref": "#/definitions/crm.Supplier"
+                }
+            }
+        },
+        "server.updateUserRequest": {
+            "type": "object",
+            "properties": {
+                "full_name": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.warehouseListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                },
+                "warehouses": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Warehouse"
+                    }
+                }
+            }
+        },
+        "server.warehouseRequest": {
+            "type": "object",
+            "properties": {
+                "location": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "total_square_metres": {
+                    "type": "number"
+                }
+            }
+        },
+        "server.warehouseResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "warehouse": {
+                    "$ref": "#/definitions/crm.Warehouse"
+                }
+            }
+        },
+        "server.workActivityRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "assigned_person": {
+                    "type": "string"
+                },
+                "customer_id": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "estimate": {
+                    "type": "number"
+                },
+                "estimated_completion_date": {
+                    "type": "string"
+                },
+                "in_charge": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "people_involved": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "$ref": "#/definitions/crm.WorkActivityStage"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tools_needed": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.workActivityResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "work_activity": {
+                    "$ref": "#/definitions/crm.WorkActivity"
                 }
             }
         }

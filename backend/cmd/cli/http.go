@@ -113,6 +113,10 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				InventoryItem:      postgres.NewInventoryItemRepository(db),
 				StockMovement:      postgres.NewStockMovementRepository(db),
 				MaterialAllocation: postgres.NewMaterialAllocationRepository(db),
+				Requisition:        postgres.NewRequisitionRepository(db),
+				PurchaseOrder:      postgres.NewPurchaseOrderRepository(db),
+				Bid:                postgres.NewBidRepository(db),
+				Subcontract:        postgres.NewSubcontractRepository(db),
 			}
 			tokenManager := jwttoken.New(cfg)
 			googleAuth := googleauth.NewGoogle(cfg)

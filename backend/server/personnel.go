@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -27,6 +28,27 @@ type personnelRequest struct {
 	Notes      string              `json:"notes"`
 }
 
+func (r *personnelRequest) Validate() error {
+	r.Name = sanitizeText(r.Name)
+	r.Email = normalizeEmail(r.Email)
+	r.Phone = sanitizeText(r.Phone)
+	r.Role = sanitizeText(r.Role)
+	r.JobTitle = sanitizeText(r.JobTitle)
+	r.Department = sanitizeText(r.Department)
+	r.Address = sanitizeText(r.Address)
+	r.Notes = sanitizeText(r.Notes)
+
+	if err := validateRequired("personnel name", r.Name); err != nil {
+		return err
+	}
+
+	if !r.Status.IsValid() {
+		return crm.ErrInvalidPersonnelStatus
+	}
+
+	return validateEmail("email", r.Email)
+}
+
 // @Description List personnel with pagination.
 // @Tags Personnel
 // @Produce json
@@ -39,6 +61,7 @@ type personnelRequest struct {
 // @Router /v1/personnel/ [get]
 func (h *personnelHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -73,6 +96,7 @@ func (h *personnelHandler) listAll(
 // @Router /v1/personnel/ [post]
 func (h *personnelHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -81,6 +105,10 @@ func (h *personnelHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Personnel{
@@ -100,6 +128,7 @@ func (h *personnelHandler) create(
 		if errors.Is(err, crm.ErrPersonnelExists) {
 			return newAPIStatus(http.StatusConflict, err.Error()), StatusFailed
 		}
+
 		return newAPIStatus(
 			http.StatusInternalServerError,
 			"could not create personnel",
@@ -124,6 +153,7 @@ func (h *personnelHandler) create(
 // @Router /v1/personnel/{reference} [get]
 func (h *personnelHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -138,6 +168,7 @@ func (h *personnelHandler) list(
 		if errors.Is(err, crm.ErrPersonnelNotFound) {
 			return newAPIStatus(http.StatusNotFound, err.Error()), StatusFailed
 		}
+
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch personnel"), StatusFailed
 	}
 
@@ -161,6 +192,7 @@ func (h *personnelHandler) list(
 // @Router /v1/personnel/{reference} [patch]
 func (h *personnelHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -174,6 +206,10 @@ func (h *personnelHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Personnel{
@@ -215,6 +251,7 @@ func (h *personnelHandler) update(
 // @Router /v1/personnel/{reference} [delete]
 func (h *personnelHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,

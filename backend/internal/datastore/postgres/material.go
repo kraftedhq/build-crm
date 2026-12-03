@@ -27,6 +27,7 @@ func (r *materialRepo) Create(ctx context.Context, material *crm.Material) (*crm
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrMaterialExists
 		}
+
 		return nil, err
 	}
 
@@ -55,6 +56,7 @@ func (r *materialRepo) List(
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrMaterialNotFound
 		}
+
 		return nil, err
 	}
 
@@ -124,4 +126,3 @@ func (r *materialRepo) Delete(ctx context.Context, id uuid.UUID) error {
 
 	return err
 }
-

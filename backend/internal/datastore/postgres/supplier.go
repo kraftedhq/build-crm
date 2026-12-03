@@ -24,6 +24,7 @@ func (r *supplierRepo) Create(ctx context.Context, supplier *crm.Supplier) (*crm
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrSupplierExists
 		}
+
 		return nil, err
 	}
 
@@ -64,6 +65,7 @@ func (r *supplierRepo) List(
 		if err == sql.ErrNoRows {
 			return nil, crm.ErrSupplierNotFound
 		}
+
 		return nil, err
 	}
 
@@ -154,5 +156,3 @@ const (
 	ErrInvalidArgument  = crm.CRMError("invalid argument")
 	supplierErrInternal = crm.CRMError("internal error")
 )
-
- 

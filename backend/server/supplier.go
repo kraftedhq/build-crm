@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -28,8 +29,32 @@ type supplierRequest struct {
 	Notes         string             `json:"notes"`
 }
 
+func (r *supplierRequest) Validate() error {
+	r.Name = sanitizeText(r.Name)
+	r.ContactName = sanitizeText(r.ContactName)
+	r.EmailAddress = normalizeEmail(r.EmailAddress)
+	r.PhoneNumber = sanitizeText(r.PhoneNumber)
+	r.StreetAddress = sanitizeText(r.StreetAddress)
+	r.City = sanitizeText(r.City)
+	r.Province = sanitizeText(r.Province)
+	r.PostalCode = sanitizeText(r.PostalCode)
+	r.TaxNumber = sanitizeText(r.TaxNumber)
+	r.Notes = sanitizeText(r.Notes)
+
+	if err := validateRequired("supplier name", r.Name); err != nil {
+		return err
+	}
+
+	if !r.Status.IsValid() {
+		return crm.ErrInvalidSupplierStatus
+	}
+
+	return validateEmail("email address", r.EmailAddress)
+}
+
 func (h *supplierHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -66,6 +91,7 @@ func (h *supplierHandler) listAll(
 // @Router /v1/suppliers/ [post]
 func (h *supplierHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -74,6 +100,10 @@ func (h *supplierHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Supplier{
@@ -118,6 +148,7 @@ func (h *supplierHandler) create(
 // @Router /v1/suppliers/{reference} [get]
 func (h *supplierHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -152,6 +183,7 @@ func (h *supplierHandler) list(
 // @Router /v1/suppliers/{reference} [patch]
 func (h *supplierHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -165,6 +197,10 @@ func (h *supplierHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Supplier{
@@ -210,6 +246,7 @@ func (h *supplierHandler) update(
 // @Router /v1/suppliers/{reference} [delete]
 func (h *supplierHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -232,4 +269,3 @@ func (h *supplierHandler) delete(
 		APIStatus: newAPIStatus(http.StatusOK, "supplier deleted"),
 	}, StatusSuccess
 }
-

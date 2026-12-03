@@ -4,16 +4,19 @@ NAME ?=
 VERSION ?=
 GOLANGCI_LINT ?= golangci-lint
 
-.PHONY: tidy lint lint-fix generate generate-all generate-mocks migrate-create env migrate-down-one migrate-down migrate migrate-force run-http test config-generate test-all seed
+.PHONY: tidy lint lint-fix format generate generate-all generate-mocks migrate-create env migrate-down-one migrate-down migrate migrate-force run-http test config-generate test-all seed
 
 help:
 	@printf 'Available targets:\n'
-	@printf '  tidy, lint, lint-fix, generate-all, generate-mocks, migrate-create NAME=<name>, env\n'
+	@printf '  tidy, format, lint, lint-fix, generate-all, generate-mocks, migrate-create NAME=<name>, env\n'
 	@printf '  migrate-down-one, migrate, migrate-force VERSION=<n>, run-http\n'
 
 tidy:
 	go mod tidy
 
+format:
+	go fmt ./...
+	
 lint:
 	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || (echo 'golangci-lint is not installed. Install it from https://golangci-lint.run/docs/welcome/install/' >&2; exit 1)
 	$(GOLANGCI_LINT) run ./...
@@ -52,4 +55,4 @@ config-generate:
 	go run cmd/main.go export-config
 
 test-all:
-	go test -v -tags integration ./..
+	go test -v -tags integration ./...

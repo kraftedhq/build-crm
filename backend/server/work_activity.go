@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -33,8 +35,54 @@ type workActivityRequest struct {
 	EstimatedCompletion time.Time             `json:"estimated_completion_date"`
 }
 
+func (r *workActivityRequest) Validate() error {
+	r.Title = sanitizeText(r.Title)
+	r.Address = sanitizeText(r.Address)
+	r.Description = sanitizeText(r.Description)
+	r.AssignedPerson = sanitizeText(r.AssignedPerson)
+	r.Notes = sanitizeText(r.Notes)
+	r.PeopleInvolved = sanitizeText(r.PeopleInvolved)
+	r.ToolsNeeded = sanitizeText(r.ToolsNeeded)
+	r.InCharge = sanitizeText(r.InCharge)
+
+	if err := validateRequired("work activity title", r.Title); err != nil {
+		return err
+	}
+
+	if !r.Stage.IsValid() {
+		return crm.ErrInvalidWorkActivityStage
+	}
+
+	if r.Position < 0 {
+		return errors.New("position cannot be negative")
+	}
+
+	if r.CustomerID == uuid.Nil {
+		return errors.New("customer id is required")
+	}
+
+	if r.Estimate < 0 {
+		return errors.New("estimate cannot be negative")
+	}
+
+	if r.StartDate.IsZero() {
+		return errors.New("start date is required")
+	}
+
+	if r.EstimatedCompletion.IsZero() {
+		return errors.New("estimated completion date is required")
+	}
+
+	if r.EstimatedCompletion.Before(r.StartDate) {
+		return errors.New("estimated completion date cannot be before start date")
+	}
+
+	return nil
+}
+
 func (h *workActivityHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -69,6 +117,7 @@ func (h *workActivityHandler) listAll(
 // @Router /v1/work-activities/ [post]
 func (h *workActivityHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -77,6 +126,10 @@ func (h *workActivityHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.WorkActivity{
@@ -122,6 +175,7 @@ func (h *workActivityHandler) create(
 // @Router /v1/work-activities/{reference} [get]
 func (h *workActivityHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -156,6 +210,7 @@ func (h *workActivityHandler) list(
 // @Router /v1/work-activities/{reference} [patch]
 func (h *workActivityHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -169,6 +224,10 @@ func (h *workActivityHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.WorkActivity{
@@ -215,6 +274,7 @@ func (h *workActivityHandler) update(
 // @Router /v1/work-activities/{reference} [delete]
 func (h *workActivityHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -235,4 +295,3 @@ func (h *workActivityHandler) delete(
 		APIStatus: newAPIStatus(http.StatusOK, "work activity deleted"),
 	}, StatusSuccess
 }
-

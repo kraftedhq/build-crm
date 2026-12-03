@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +27,27 @@ type customerRequest struct {
 	Province      string             `json:"province"`
 }
 
+func (r *customerRequest) Validate() error {
+	r.FirstName = sanitizeText(r.FirstName)
+	r.OtherName = sanitizeText(r.OtherName)
+	r.PhoneNumber = sanitizeText(r.PhoneNumber)
+	r.StreetAddress = sanitizeText(r.StreetAddress)
+	r.PostalCode = sanitizeText(r.PostalCode)
+	r.EmailAddress = normalizeEmail(r.EmailAddress)
+	r.City = sanitizeText(r.City)
+	r.Province = sanitizeText(r.Province)
+
+	if err := validateRequired("first name", r.FirstName); err != nil {
+		return err
+	}
+
+	if !r.Status.IsValid() {
+		return crm.ErrInvalidCustomerStatus
+	}
+
+	return validateEmail("email address", r.EmailAddress)
+}
+
 // @Description List customers with pagination.
 // @Tags Customers
 // @Produce json
@@ -38,6 +60,7 @@ type customerRequest struct {
 // @Router /v1/customers/ [get]
 func (h *customerHandler) listAll(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -74,6 +97,7 @@ func (h *customerHandler) listAll(
 // @Router /v1/customers/ [post]
 func (h *customerHandler) create(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -82,6 +106,10 @@ func (h *customerHandler) create(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Customer{
@@ -124,6 +152,7 @@ func (h *customerHandler) create(
 // @Router /v1/customers/{reference} [get]
 func (h *customerHandler) list(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -158,6 +187,7 @@ func (h *customerHandler) list(
 // @Router /v1/customers/{reference} [patch]
 func (h *customerHandler) update(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -171,6 +201,10 @@ func (h *customerHandler) update(
 	if err := render.Bind(r, req); err != nil {
 		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Customer{
@@ -212,6 +246,7 @@ func (h *customerHandler) update(
 // @Router /v1/customers/{reference} [delete]
 func (h *customerHandler) delete(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,

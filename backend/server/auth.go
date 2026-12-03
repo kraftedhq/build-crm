@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/badoux/checkmail"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/kraftedhq/build-crm/crm"
@@ -16,6 +15,7 @@ import (
 	queue "github.com/kraftedhq/build-crm/crm/internal/pkg/queues"
 	"github.com/kraftedhq/build-crm/crm/internal/pkg/util"
 	"github.com/theopenlane/utils/passwd"
+	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
 
@@ -50,6 +50,7 @@ type updateUserRequest struct {
 }
 
 func (sr *signUpRequest) Validate() error {
+	sr.Email = crm.Email(normalizeEmail(sr.Email.String()))
 	if util.IsStringEmpty(sr.FullName) {
 		return errors.New("name is required")
 	}
@@ -62,7 +63,7 @@ func (sr *signUpRequest) Validate() error {
 		return errors.New("email is required")
 	}
 
-	if err := checkmail.ValidateFormat(sr.Email.String()); err != nil {
+	if err := validateEmail("email", sr.Email.String()); err != nil {
 		return errors.New("invalid email format")
 	}
 
@@ -98,6 +99,7 @@ type loginRequest struct {
 
 func (l *loginRequest) Validate(provider string) error {
 	if provider == "email" {
+		l.Email = normalizeEmail(l.Email)
 		if l.Email == "" {
 			return errors.New("email is required")
 		}
@@ -106,7 +108,7 @@ func (l *loginRequest) Validate(provider string) error {
 			return errors.New("password is required")
 		}
 
-		if err := checkmail.ValidateFormat(l.Email); err != nil {
+		if err := validateEmail("email", l.Email); err != nil {
 			return errors.New("invalid email format")
 		}
 
@@ -135,7 +137,9 @@ func (l *loginRequest) Validate(provider string) error {
 // @Failure 401 {object} APIStatus "Invalid email or password"
 // @Failure 500 {object} APIStatus "Internal server error"
 // @Router /v1/auth/connect/{provider} [post]
-func (a *authHandler) login(ctx context.Context, logger *zap.Logger,
+func (a *authHandler) login(ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
 	provider := chi.URLParam(r, "provider")
@@ -287,7 +291,7 @@ func (a *authHandler) getOrCreateUser(
 // @Router /v1/auth/account/me [get]
 func (a *authHandler) fetchCurrentUser(
 	ctx context.Context,
-
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -326,7 +330,9 @@ func (a *authHandler) fetchCurrentUser(
 // @Failure 401 {object} APIStatus "Unauthorized"
 // @Failure 500 {object} APIStatus "Could not update user details"
 // @Router /v1/auth/account/edit [patch]
-func (a authHandler) editProfile(ctx context.Context, logger *zap.Logger,
+func (a authHandler) editProfile(ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
 	logger.Debug("updating the user profile")
@@ -424,7 +430,9 @@ func (a *authHandler) generateUserToken(
 // @Failure 409 {object} APIStatus "Account already exists"
 // @Failure 500 {object} APIStatus "Could not create account"
 // @Router /v1/auth/register [post]
-func (a *authHandler) emailSignUp(ctx context.Context, logger *zap.Logger,
+func (a *authHandler) emailSignUp(ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
 	logger.Debug("creating user ( email + password )")
@@ -533,11 +541,12 @@ type inviteUserRequest struct {
 }
 
 func (ir *inviteUserRequest) Validate() error {
+	ir.Email = crm.Email(normalizeEmail(ir.Email.String()))
 	if util.IsStringEmpty(ir.Email.String()) {
 		return errors.New("email is required")
 	}
 
-	if err := checkmail.ValidateFormat(ir.Email.String()); err != nil {
+	if err := validateEmail("email", ir.Email.String()); err != nil {
 		return errors.New("invalid email format")
 	}
 
@@ -564,7 +573,9 @@ func (ir *inviteUserRequest) Validate() error {
 // @Failure 409 {object} APIStatus "User already exists"
 // @Failure 500 {object} APIStatus "Could not send invitation"
 // @Router /v1/auth/account/invite [post]
-func (a *authHandler) inviteUserByEmail(ctx context.Context, logger *zap.Logger,
+func (a *authHandler) inviteUserByEmail(ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
 	w http.ResponseWriter, r *http.Request,
 ) (render.Renderer, Status) {
 	logger.Debug("inviting user by email")
@@ -667,11 +678,12 @@ type requestPasswordResetRequest struct {
 }
 
 func (r *requestPasswordResetRequest) Validate() error {
+	r.Email = normalizeEmail(r.Email)
 	if util.IsStringEmpty(r.Email) {
 		return errors.New("email is required")
 	}
 
-	if err := checkmail.ValidateFormat(r.Email); err != nil {
+	if err := validateEmail("email", r.Email); err != nil {
 		return errors.New("invalid email format")
 	}
 
@@ -689,6 +701,7 @@ func (r *requestPasswordResetRequest) Validate() error {
 // @Router /v1/auth/forgot-password [post]
 func (a *authHandler) requestPasswordReset(
 	ctx context.Context,
+	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
@@ -766,6 +779,7 @@ func (a *authHandler) requestPasswordReset(
 // @Router /v1/auth/reset-password [post]
 func (a *authHandler) resetPassword(
 	ctx context.Context,
+	span trace.Span,
 
 	logger *zap.Logger,
 	w http.ResponseWriter,

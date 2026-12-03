@@ -30,7 +30,7 @@ type UserRole struct {
 
 type Email string
 
-func (e Email) String() string { return strings.ToLower(string(e)) }
+func (e Email) String() string { return strings.ToLower(strings.TrimSpace(string(e))) }
 
 func (e Email) Value() (driver.Value, error) { return driver.Value(e.String()), nil }
 

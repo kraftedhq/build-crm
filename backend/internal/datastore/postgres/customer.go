@@ -27,6 +27,7 @@ func (r *customerRepo) Create(ctx context.Context, customer *crm.Customer) (*crm
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrCustomerExists
 		}
+
 		return nil, err
 	}
 

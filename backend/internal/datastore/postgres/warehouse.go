@@ -30,6 +30,7 @@ func (r *warehouseRepo) Create(
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrWarehouseExists
 		}
+
 		return nil, err
 	}
 
@@ -45,6 +46,7 @@ func (r *warehouseRepo) List(ctx context.Context, id uuid.UUID) (*crm.Warehouse,
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrWarehouseNotFound
 		}
+
 		return nil, err
 	}
 

@@ -455,6 +455,7 @@ func zapRequestLogger(logger *zap.Logger, colorizeStatus bool) func(http.Handler
 
 func colorHTTPStatus(status int) string {
 	color := "90"
+
 	switch {
 	case status >= http.StatusInternalServerError:
 		color = "31"

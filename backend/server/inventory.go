@@ -22,7 +22,7 @@ type inventoryHandler struct {
 
 type inventoryItemData struct {
 	ID              uuid.UUID `json:"id"`
-	MaterialID  string    `json:"material_id"`
+	MaterialNumber  string    `json:"material_number"`
 	MaterialName    string    `json:"material_name"`
 	WarehouseNumber string    `json:"warehouse_number"`
 	WarehouseName   string    `json:"warehouse_name"`
@@ -50,15 +50,15 @@ type inventoryMovementData struct {
 }
 
 type inventoryAllocationData struct {
-	ID              uuid.UUID `json:"id"`
-	ProjectID   string    `json:"project_id"`
-	MaterialID  string    `json:"material_id"`
-	MaterialName    string    `json:"material_name"`
-	WarehouseID string    `json:"warehouse_id"`
-	WarehouseName   string    `json:"warehouse_name"`
-	Quantity        float64   `json:"quantity"`
-	Status          string    `json:"status"`
-	AllocationDate  time.Time `json:"allocation_date"`
+	ID             uuid.UUID `json:"id"`
+	ProjectID      string    `json:"project_id"`
+	MaterialID     string    `json:"material_id"`
+	MaterialName   string    `json:"material_name"`
+	WarehouseID    string    `json:"warehouse_id"`
+	WarehouseName  string    `json:"warehouse_name"`
+	Quantity       float64   `json:"quantity"`
+	Status         string    `json:"status"`
+	AllocationDate time.Time `json:"allocation_date"`
 }
 
 // @Description List inventory items with material and warehouse names.
@@ -92,7 +92,7 @@ func (h *inventoryHandler) listItems(
 	for _, item := range items {
 		data = append(data, inventoryItemData{
 			ID:              item.ID,
- 			MaterialID:  item.MaterialID.String(),
+			MaterialNumber:  item.MaterialID.String(),
 			MaterialName:    lookupName(materialNames, item.MaterialID),
 			WarehouseNumber: item.WarehouseID.String(),
 			WarehouseName:   lookupName(warehouseNames, item.WarehouseID),
@@ -134,7 +134,7 @@ func (h *inventoryHandler) listWarehouses(
 	for _, warehouse := range warehouses {
 		data = append(data, inventoryWarehouseData{
 			ID:                warehouse.ID,
-						Name:              warehouse.Name,
+			Name:              warehouse.Name,
 			Location:          warehouse.Location,
 			TotalSquareMetres: warehouse.TotalSquareMetres,
 		})
@@ -225,15 +225,15 @@ func (h *inventoryHandler) listAllocations(
 	data := make([]inventoryAllocationData, 0, len(allocations))
 	for _, allocation := range allocations {
 		data = append(data, inventoryAllocationData{
-			ID:              allocation.ID,
-			ProjectID:       allocation.ProjectID.String(),
-			MaterialID:      allocation.MaterialID.String(),
-			MaterialName:    lookupName(materialNames, allocation.MaterialID),
-			WarehouseID:     allocation.WarehouseID.String(),
-			WarehouseName:   lookupName(warehouseNames, allocation.WarehouseID),
-			Quantity:        allocation.Quantity,
-			Status:          string(allocation.Status),
-			AllocationDate:  allocation.AllocationDate,
+			ID:             allocation.ID,
+			ProjectID:      allocation.ProjectID.String(),
+			MaterialID:     allocation.MaterialID.String(),
+			MaterialName:   lookupName(materialNames, allocation.MaterialID),
+			WarehouseID:    allocation.WarehouseID.String(),
+			WarehouseName:  lookupName(warehouseNames, allocation.WarehouseID),
+			Quantity:       allocation.Quantity,
+			Status:         string(allocation.Status),
+			AllocationDate: allocation.AllocationDate,
 		})
 	}
 
@@ -272,5 +272,6 @@ func lookupName(names map[uuid.UUID]string, id uuid.UUID) string {
 	if name, ok := names[id]; ok {
 		return name
 	}
+
 	return id.String()
 }

@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import type { Supplier } from "@/types";
 const PAGE_SIZE = 20;
 
 export function Suppliers() {
+  const confirmDialog = useConfirmDialog();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -38,9 +40,16 @@ export function Suppliers() {
   }
 
   async function removeSupplier(supplier: Supplier) {
-    if (!window.confirm(`Delete supplier "${supplier.name}"? This action cannot be undone.`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete supplier",
+        description: `Delete supplier "${supplier.name}"? This action cannot be undone.`
+      }))
+    )
+      return;
+
     try {
-      await deleteSupplier.mutateAsync(supplier.number);
+      await deleteSupplier.mutateAsync(supplier.id);
       notifySuccess("Supplier deleted");
     } catch {
       notifyError("Supplier could not be deleted");

@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -19,20 +20,27 @@ import type { InventoryItem, InventoryPayload, MaterialOption, Warehouse } from 
 const PAGE_SIZE = 20;
 
 export function WarehouseInventoryPage() {
+  const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useGetRequest<InventoryItem[]>("inventory", "inventory");
   const queryClient = useQueryClient();
   const deleteItem = useMutation({
-    mutationFn: (number: string) => deleteApi(`inventory/${number}`),
+    mutationFn: (id: string) => deleteApi(`inventory/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inventory"] })
   });
   const items = data?.data ?? [];
   const visibleItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   async function removeItem(item: InventoryItem) {
-    if (!window.confirm(`Delete the ${item.material_name} inventory record?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete inventory record",
+        description: `Delete the ${item.material_name} inventory record?`
+      }))
+    )
+      return;
     try {
-      await deleteItem.mutateAsync(item.number);
+      await deleteItem.mutateAsync(item.id);
       notifySuccess("Inventory item deleted");
     } catch {
       notifyError("Inventory item could not be deleted");
@@ -116,29 +124,29 @@ export function WarehouseInventoryPage() {
   );
 }
 
-export function InventoryItemFormPage({ number }: { number?: string }) {
-  const editing = Boolean(number);
+export function InventoryItemFormPage({ id }: { id?: string }) {
+  const editing = Boolean(id);
   const navigate = useNavigate();
   const {
     data: itemData,
     isLoading: itemLoading,
     isError: itemError
-  } = useGetRequest<InventoryItem>(number ? `inventory/${number}` : "", `inventory-item-${number}`, {
-    number,
+  } = useGetRequest<InventoryItem>(id ? `inventory/${id}` : "", `inventory-item-${id}`, {
+    id,
     enabled: editing
   });
   const {
     data: materialData,
     isLoading: materialsLoading,
     isError: materialsError
-  } = useGetRequest<MaterialOption[]>("material-prices?page=1&per_page=100", "inventory-material-options");
+  } = useGetRequest<MaterialOption[]>("material-prices", "inventory-material-options");
   const {
     data: warehouseData,
     isLoading: warehousesLoading,
     isError: warehousesError
   } = useGetRequest<Warehouse[]>("inventory/warehouses", "warehouses");
   const createItem = usePostRequest({ url: "inventory/items", queryKey: "inventory" });
-  const updateItem = usePatchRequest<InventoryPayload>({ url: `inventory/${number}`, queryKey: "inventory" });
+  const updateItem = usePatchRequest<InventoryPayload>({ url: `inventory/${id}`, queryKey: "inventory" });
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -154,7 +162,7 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
 
   async function saveItem(payload: InventoryPayload) {
     try {
-      if (number) {
+      if (id) {
         await updateItem.mutateAsync(payload);
         notifySuccess("Inventory item updated");
       } else {
@@ -187,7 +195,7 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
       {(materialsError || warehousesError) && (
         <p className="text-destructive text-sm">Materials or warehouses could not be loaded.</p>
       )}
-      <form key={number ?? "new-inventory-item"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <form key={id ?? "new-inventory-item"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
           <Label htmlFor="material_number">
             Material <span className="text-destructive">*</span>
@@ -198,7 +206,7 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
             </SelectTrigger>
             <SelectContent>
               {(materialData?.data ?? []).map((material) => (
-                <SelectItem key={material.number} value={material.number}>
+                <SelectItem key={material.id} value={material.id}>
                   {material.name}
                 </SelectItem>
               ))}
@@ -215,7 +223,7 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
             </SelectTrigger>
             <SelectContent>
               {(warehouseData?.data ?? []).map((warehouse) => (
-                <SelectItem key={warehouse.number} value={warehouse.number}>
+                <SelectItem key={warehouse.id} value={warehouse.id}>
                   {warehouse.name}
                 </SelectItem>
               ))}
@@ -265,5 +273,5 @@ export function InventoryItemFormPage({ number }: { number?: string }) {
 
 export function InventoryItemEditPage() {
   const { id } = useParams({ from: "/dashboard/inventory/warehouse/edit/$id" });
-  return <InventoryItemFormPage number={id} />;
+  return <InventoryItemFormPage id={id} />;
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PersonnelFormPage } from "@/features/personnel/personnel";
+import { AddPersonnelForm } from "@/features/personnel/add-personnel-form";
 
 export const Route = createFileRoute("/dashboard/personnel/create-new")({
-  component: () => <PersonnelFormPage />
+  component: () => <AddPersonnelForm />
 });

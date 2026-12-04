@@ -49,9 +49,11 @@ func (r *updateManagedUserRequest) Validate() error {
 	if r.FirstName == "" {
 		return errors.New("first name is required")
 	}
+
 	if r.Role != "ADMIN" && r.Role != "STAFF" {
 		return errors.New("invalid user role")
 	}
+
 	if !r.Status.IsValid() {
 		return crm.ErrInvalidUserStatus
 	}
@@ -121,6 +123,7 @@ func (h *userManagementHandler) get(
 	if errors.Is(err, crm.ErrUserNotFound) {
 		return newAPIStatus(http.StatusNotFound, "user not found"), StatusFailed
 	}
+
 	if err != nil {
 		logger.Error("could not fetch user", zap.Error(err))
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch user"), StatusFailed
@@ -162,6 +165,7 @@ func (h *userManagementHandler) update(
 	if err := render.Bind(r, request); err != nil {
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
+
 	if err := request.Validate(); err != nil {
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
@@ -170,14 +174,17 @@ func (h *userManagementHandler) update(
 	if errors.Is(err, crm.ErrUserNotFound) {
 		return newAPIStatus(http.StatusNotFound, "user not found"), StatusFailed
 	}
+
 	if err != nil {
 		logger.Error("could not find user to update", zap.Error(err))
 		return newAPIStatus(http.StatusInternalServerError, "could not update user"), StatusFailed
 	}
+
 	metadata := existing.Metadata
 	if metadata == nil {
 		metadata = &crm.UserMetadata{}
 	}
+
 	metadata.UserRole = request.Role
 
 	updated, err := h.repo.Update(ctx, &crm.User{
@@ -218,6 +225,7 @@ func requireAdminUser(next http.Handler) http.Handler {
 
 func toManagedUserData(user *crm.User) managedUserData {
 	nameParts := strings.Fields(user.FullName)
+
 	firstName, otherName := "", ""
 	if len(nameParts) > 0 {
 		firstName = nameParts[0]

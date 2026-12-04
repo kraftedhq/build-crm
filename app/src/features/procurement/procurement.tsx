@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,7 @@ export const subcontractsConfig: ProcurementConfig = {
 type Row = Record<string, unknown> & { id: string; number?: string; title?: string; status?: string };
 
 export function ProcurementList({ config }: { config: ProcurementConfig }) {
+  const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("ALL");
   const queryClient = useQueryClient();
@@ -146,7 +148,14 @@ export function ProcurementList({ config }: { config: ProcurementConfig }) {
   });
 
   async function removeRow(row: Row) {
-    if (!window.confirm(`Delete ${config.singular} "${String(row.number ?? row.title ?? row.id)}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: `Delete ${config.singular}`,
+        description: `Delete ${config.singular} "${String(row.number ?? row.title ?? row.id)}"?`
+      }))
+    )
+      return;
+
     try {
       await remove.mutateAsync(row);
       notifySuccess(`${config.singular} deleted`);

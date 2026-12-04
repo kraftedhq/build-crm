@@ -418,7 +418,10 @@ func setUpRoutes(
 				r.Get("/", WrapCRMHTTPHandler(logger, inventory.listItems, cfg, "Inventory.list"))
 				r.Get("/warehouses", WrapCRMHTTPHandler(logger, inventory.listWarehouses, cfg, "Inventory.warehouses"))
 				r.Get("/movements", WrapCRMHTTPHandler(logger, inventory.listMovements, cfg, "Inventory.movements"))
-				r.Get("/allocations", WrapCRMHTTPHandler(logger, inventory.listAllocations, cfg, "Inventory.allocations"))
+				r.Get(
+					"/allocations",
+					WrapCRMHTTPHandler(logger, inventory.listAllocations, cfg, "Inventory.allocations"),
+				)
 			})
 
 			r.Route("/requisitions", func(r chi.Router) {

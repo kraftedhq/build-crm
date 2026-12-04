@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -19,18 +20,21 @@ import { deleteApi } from "@/services/api-service";
 import type { Warehouse, WarehouseDetailsResponse, WarehousePayload } from "@/types";
 
 export function WarehousesPage() {
+  const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<Warehouse[]>("inventory/warehouses", "warehouses");
   const queryClient = useQueryClient();
   const deleteWarehouse = useMutation({
-    mutationFn: (number: string) => deleteApi(`inventory/warehouses/${number}`),
+    mutationFn: (id: string) => deleteApi(`inventory/warehouses/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["warehouses"] })
   });
   const warehouses = data?.data ?? [];
 
   async function removeWarehouse(warehouse: Warehouse) {
-    if (!window.confirm(`Delete warehouse "${warehouse.name}"?`)) return;
+    if (!(await confirmDialog({ title: "Delete warehouse", description: `Delete warehouse "${warehouse.name}"?` })))
+      return;
+
     try {
-      await deleteWarehouse.mutateAsync(warehouse.number);
+      await deleteWarehouse.mutateAsync(warehouse.id);
       notifySuccess("Warehouse deleted");
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Warehouse could not be deleted");
@@ -98,18 +102,18 @@ export function WarehousesPage() {
   );
 }
 
-export function WarehouseFormPage({ number }: { number?: string }) {
-  const editing = Boolean(number);
+export function WarehouseFormPage({ id }: { id?: string }) {
+  const editing = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useGetRequest<WarehouseDetailsResponse>(
-    number ? `inventory/warehouses/${number}` : "",
-    `warehouse-${number}`,
-    { number, enabled: editing }
+    id ? `inventory/warehouses/${id}` : "",
+    `warehouse-${id}`,
+    { id, enabled: editing }
   );
   const createWarehouse = usePostRequest({ url: "inventory/warehouses", queryKey: "warehouses" });
   const updateWarehouse = usePatchRequest<WarehousePayload>({
-    url: `inventory/warehouses/${number}`,
+    url: `inventory/warehouses/${id}`,
     queryKey: "warehouses"
   });
   const form = useForm<z.input<typeof warehouseSchema>, unknown, z.output<typeof warehouseSchema>>({
@@ -133,9 +137,9 @@ export function WarehouseFormPage({ number }: { number?: string }) {
 
   async function saveWarehouse(payload: WarehousePayload) {
     try {
-      if (number) {
+      if (id) {
         await updateWarehouse.mutateAsync(payload);
-        await queryClient.invalidateQueries({ queryKey: [`warehouse-${number}`] });
+        await queryClient.invalidateQueries({ queryKey: [`warehouse-${id}`] });
         notifySuccess("Warehouse updated");
       } else {
         await createWarehouse.mutateAsync(payload);
@@ -153,7 +157,7 @@ export function WarehouseFormPage({ number }: { number?: string }) {
 
   return (
     <FeatureLayout title={editing ? "Edit warehouse" : "Add warehouse"} className="max-w-3xl space-y-5">
-      <form key={number ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
+      <form key={id ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
             Name <span className="text-destructive">*</span>
@@ -190,7 +194,7 @@ export function WarehouseFormPage({ number }: { number?: string }) {
 
 export function WarehouseEditRoutePage() {
   const { id } = useParams({ from: "/dashboard/inventory/warehouses/edit/$id" });
-  return <WarehouseFormPage number={id} />;
+  return <WarehouseFormPage id={id} />;
 }
 
 export function WarehouseDetailsPage() {

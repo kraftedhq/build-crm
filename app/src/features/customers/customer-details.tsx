@@ -34,9 +34,7 @@ export function CustomerDetailsPage({ number }: { number: string }) {
     <section className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-muted-foreground text-sm">
-            Customer {customer.generated_customer_number || customer.number}
-          </p>
+          <p className="text-muted-foreground text-sm">Customer {customer.generated_customer_number || customer.id}</p>
           <h1 className="text-xl font-semibold">
             {customer.name || `${customer.first_name} ${customer.other_name}`.trim()}
           </h1>

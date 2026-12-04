@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -17,9 +18,16 @@ export function SubcontractsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["subcontracts"] })
   });
   const subcontracts = data?.data ?? [];
+  const confirmDialog = useConfirmDialog();
 
   async function removeSubcontract(item: Subcontract) {
-    if (!window.confirm(`Delete subcontract "${item.number || item.title}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete subcontract",
+        description: `Delete subcontract "${item.id || item.title}"?`
+      }))
+    )
+      return;
     try {
       await remove.mutateAsync(item.id);
       notifySuccess("Subcontract deleted");
@@ -48,7 +56,7 @@ export function SubcontractsPage() {
         errorMessage="Could not load subcontracts."
         emptyMessage="No subcontracts found."
         columns={[
-          { header: "Number", accessor: "number", cell: (item) => item.number || "—" },
+          { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
           { header: "Supplier", accessor: "supplier_id", cell: (item) => item.supplier_id || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
@@ -58,7 +66,7 @@ export function SubcontractsPage() {
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.number}`}>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
                   <Link to="/dashboard/subcontracts/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
@@ -66,7 +74,7 @@ export function SubcontractsPage() {
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Delete ${item.number}`}
+                  aria-label={`Delete ${item.id}`}
                   disabled={remove.isPending}
                   onClick={() => void removeSubcontract(item)}>
                   <Trash2 aria-hidden="true" />

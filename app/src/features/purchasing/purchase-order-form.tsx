@@ -33,7 +33,7 @@ export function PurchaseOrderFormPage({ id }: { id?: string }) {
       project_id: value("project_id") || undefined,
       requisition_id: value("requisition_id") || undefined,
       supplier_id: value("supplier_id") || undefined,
-      number: value("number"),
+      id: value("id"),
       status: value("status") as PurchaseOrderPayload["status"],
       currency_code: value("currency_code") || "USD",
       order_date: value("order_date") || undefined,
@@ -69,7 +69,7 @@ export function PurchaseOrderFormPage({ id }: { id?: string }) {
       <form key={id ?? "new-purchase-order"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
           <Label htmlFor="number">Purchase order number *</Label>
-          <Input id="number" name="number" required defaultValue={item?.number ?? ""} />
+          <Input id="number" name="number" required defaultValue={item?.id ?? ""} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="tenant_id">Tenant ID *</Label>

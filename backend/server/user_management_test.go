@@ -32,18 +32,23 @@ func TestUserManagementUpdate(t *testing.T) {
 			if user.Email != existing.Email {
 				t.Errorf("expected email %q, got %q", existing.Email, user.Email)
 			}
+
 			if user.FullName != "Grace Hopper" {
 				t.Errorf("expected updated name, got %q", user.FullName)
 			}
+
 			if user.PhoneNumber[0] != "+1 555 0100" {
 				t.Errorf("expected updated phone, got %v", user.PhoneNumber)
 			}
+
 			if user.Metadata.UserRole != "ADMIN" {
 				t.Errorf("expected ADMIN role, got %q", user.Metadata.UserRole)
 			}
+
 			if user.Status != crm.UserStatusPending {
 				t.Errorf("expected pending status, got %q", user.Status)
 			}
+
 			return user, nil
 		},
 	)
@@ -53,7 +58,9 @@ func TestUserManagementUpdate(t *testing.T) {
 	request := httptest.NewRequest(
 		"PATCH",
 		"/v1/users/"+userID.String(),
-		strings.NewReader(`{"first_name":"Grace","other_name":"Hopper","phone":"+1 555 0100","role":"ADMIN","status":"PENDING"}`),
+		strings.NewReader(
+			`{"first_name":"Grace","other_name":"Hopper","phone":"+1 555 0100","role":"ADMIN","status":"PENDING"}`,
+		),
 	)
 	request.Header.Set("Content-Type", "application/json")
 	request = request.WithContext(context.WithValue(request.Context(), chi.RouteCtxKey, routeContext))
@@ -64,10 +71,12 @@ func TestUserManagementUpdate(t *testing.T) {
 	if status != StatusSuccess {
 		t.Fatalf("expected successful status, got %v", status)
 	}
+
 	result, ok := response.(userManagementResponse)
 	if !ok {
 		t.Fatalf("expected userManagementResponse, got %T", response)
 	}
+
 	if result.Data.Name != "Grace Hopper" || result.Data.Email != "ada@example.com" {
 		t.Fatalf("unexpected updated user response: %#v", result.Data)
 	}

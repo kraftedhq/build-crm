@@ -24,7 +24,7 @@ export function WorkActivitiesBoard() {
   const columns = data?.data ?? [];
   const { data: personnelData, isLoading: personnelLoading } = useGetRequest<Personnel[]>("personnel", "personnel");
   const activePersonnel = (personnelData?.data ?? []).filter((person) => person.status === "ACTIVE");
-  const selectedAssignee = activePersonnel.find((person) => person.number === assignedPerson) ?? activePersonnel[0];
+  const selectedAssignee = activePersonnel.find((person) => person.id === assignedPerson) ?? activePersonnel[0];
   const refreshBoard = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["work-activities-board"] }),
@@ -32,8 +32,8 @@ export function WorkActivitiesBoard() {
     ]);
   };
   const moveActivity = useMutation({
-    mutationFn: (payload: { number: string; stage: string; position: number }) =>
-      patchApi(`work-activities/board/${payload.number}/move`, { stage: payload.stage, position: payload.position }),
+    mutationFn: (payload: { id: string; stage: string; position: number }) =>
+      patchApi(`work-activities/board/${payload.id}/move`, { stage: payload.stage, position: payload.position }),
     onSuccess: refreshBoard,
     onError: () => notifyError("Activity could not be moved")
   });
@@ -67,7 +67,7 @@ export function WorkActivitiesBoard() {
   });
 
   function addActivity(stage: string, value = title) {
-    const assignee = assignedPerson || activePersonnel[0]?.number;
+    const assignee = assignedPerson || activePersonnel[0]?.id;
     const activityTitle = value.trim();
     if (createActivity.isPending || !stage || !assignee || !activityTitle) return;
     createActivity.mutate({ title: activityTitle, assigned_person: assignee, stage });
@@ -81,16 +81,16 @@ export function WorkActivitiesBoard() {
   function dropActivity(event: React.DragEvent, targetColumn: WorkActivityColumn, before?: WorkActivity) {
     event.preventDefault();
     event.stopPropagation();
-    const number = event.dataTransfer.getData("text/plain");
-    if (!number || number === before?.number) return;
+    const id = event.dataTransfer.getData("text/plain");
+    if (!id || id === before?.id) return;
 
-    const sourceColumn = columns.find((column) => column.activities.some((activity) => activity.number === number));
+    const sourceColumn = columns.find((column) => column.activities.some((activity) => activity.id === id));
     if (!sourceColumn) return;
-    const targetActivities = targetColumn.activities.filter((activity) => activity.number !== number);
+    const targetActivities = targetColumn.activities.filter((activity) => activity.id !== id);
     const position = before
-      ? targetActivities.findIndex((activity) => activity.number === before.number)
+      ? targetActivities.findIndex((activity) => activity.id === before.id)
       : targetActivities.length;
-    void moveActivity.mutate({ number, stage: targetColumn.stage, position: Math.max(position, 0) });
+    void moveActivity.mutate({ id, stage: targetColumn.stage, position: Math.max(position, 0) });
   }
 
   function dropColumn(event: React.DragEvent, targetColumn: WorkActivityColumn) {
@@ -99,14 +99,14 @@ export function WorkActivitiesBoard() {
       dropActivity(event, targetColumn);
       return;
     }
-    const number = event.dataTransfer.getData(columnDragType);
+    const id = event.dataTransfer.getData(columnDragType);
     const reordered = [...columns];
-    const from = reordered.findIndex((column) => column.number === number);
-    const to = reordered.findIndex((column) => column.number === targetColumn.number);
+    const from = reordered.findIndex((column) => column.id === id);
+    const to = reordered.findIndex((column) => column.id === targetColumn.id);
     if (from < 0 || to < 0 || from === to) return;
     const [column] = reordered.splice(from, 1);
     reordered.splice(to, 0, column);
-    void reorderColumns.mutate(reordered.map((item) => item.number));
+    void reorderColumns.mutate(reordered.map((item) => item.id));
   }
 
   if (isLoading) return <p className="text-muted-foreground py-10 text-center text-sm">Loading board...</p>;
@@ -121,7 +121,7 @@ export function WorkActivitiesBoard() {
         <div className="flex min-h-104 items-start gap-2">
           {columns.map((column) => (
             <section
-              key={column.number}
+              key={column.id}
               className="bg-muted/60 w-[min(18rem,85vw)] shrink-0 rounded-md p-1"
               aria-label={`${column.name} column`}
               onDragOver={(event) => event.preventDefault()}
@@ -131,7 +131,7 @@ export function WorkActivitiesBoard() {
                 draggable
                 onDragStart={(event) => {
                   event.stopPropagation();
-                  event.dataTransfer.setData(columnDragType, column.number);
+                  event.dataTransfer.setData(columnDragType, column.id);
                   event.dataTransfer.effectAllowed = "move";
                 }}>
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -176,7 +176,7 @@ export function WorkActivitiesBoard() {
                       className="placeholder:text-muted-foreground focus-visible:ring-primary min-h-8 min-w-0 flex-1 resize-none rounded-sm border-0 bg-transparent px-2 py-1.5 text-sm shadow-none outline-none focus-visible:ring-2"
                     />
                     <Select
-                      value={selectedAssignee?.number ?? ""}
+                      value={selectedAssignee?.id ?? ""}
                       onValueChange={setAssignedPerson}
                       disabled={personnelLoading || activePersonnel.length === 0}>
                       <SelectTrigger
@@ -195,7 +195,7 @@ export function WorkActivitiesBoard() {
                       </SelectTrigger>
                       <SelectContent>
                         {activePersonnel.map((person) => (
-                          <SelectItem key={person.number} value={person.number}>
+                          <SelectItem key={person.id} value={person.id}>
                             <span className="flex items-center gap-2">
                               <Avatar size="sm">
                                 <AvatarFallback>{getInitials(person.name)}</AvatarFallback>
@@ -211,7 +211,7 @@ export function WorkActivitiesBoard() {
 
                 {column.activities.map((activity) => (
                   <ActivityCard
-                    key={activity.number}
+                    key={activity.id}
                     activity={activity}
                     onDrop={(event) => dropActivity(event, column, activity)}
                   />
@@ -230,7 +230,7 @@ export function WorkActivitiesBoard() {
 }
 
 function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (event: React.DragEvent) => void }) {
-  const estimate = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
+  const estimate = new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD" }).format(
     activity.estimate || 0
   );
   const assignee = activity.assigned_person_name || activity.assigned_person;
@@ -240,7 +240,7 @@ function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (e
       className="bg-background hover:bg-muted/50 cursor-grab space-y-2.5 rounded-[3px] p-2.5 shadow-[0_1px_1px_rgba(9,30,66,0.25),0_0_1px_rgba(9,30,66,0.31)] transition-colors active:cursor-grabbing"
       draggable
       onDragStart={(event) => {
-        event.dataTransfer.setData("text/plain", activity.number);
+        event.dataTransfer.setData("text/plain", activity.id);
         event.dataTransfer.effectAllowed = "move";
       }}
       onDragOver={(event) => event.preventDefault()}
@@ -264,7 +264,7 @@ function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (e
           <span className="flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-emerald-500 text-white">
             <Bookmark className="size-2.5 fill-current" aria-hidden="true" />
           </span>
-          <span className="max-w-20 truncate uppercase">{activity.number}</span>
+          <span className="max-w-20 truncate uppercase">{activity.id}</span>
           <span className="flex items-center gap-1 whitespace-nowrap">
             <CalendarDays className="size-3" aria-hidden="true" />
             {activity.estimated_completion_date?.slice(0, 10) || "No due date"}

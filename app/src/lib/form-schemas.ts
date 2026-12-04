@@ -63,7 +63,8 @@ export const personnelSchema = z.object({
   department: optionalText,
   address: optionalText,
   status: z.enum(["ACTIVE", "INACTIVE"]),
-  notes: optionalText
+  notes: optionalText,
+  gender: optionalText
 });
 
 export const inventorySchema = z.object({

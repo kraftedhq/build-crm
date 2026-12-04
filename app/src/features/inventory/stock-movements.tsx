@@ -83,8 +83,8 @@ export function StockMovementFormPage() {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const payload: StockMovementPayload = {
-      material_number: String(formData.get("material_number") ?? ""),
-      warehouse_number: String(formData.get("warehouse_number") ?? ""),
+      material_id: String(formData.get("material_id") ?? ""),
+      warehouse_id: String(formData.get("warehouse_id") ?? ""),
       movement_type: formData.get("movement_type") === "OUT" ? "OUT" : "IN",
       quantity: Number(formData.get("quantity")),
       reference: String(formData.get("reference") ?? "").trim(),
@@ -116,16 +116,16 @@ export function StockMovementFormPage() {
         )}
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
           <div className="space-y-1.5">
-            <Label htmlFor="material_number">
+            <Label htmlFor="material_id">
               Material <span className="text-destructive">*</span>
             </Label>
-            <Select name="material_number" required>
-              <SelectTrigger id="material_number" className="w-full">
+            <Select name="material_id" required>
+              <SelectTrigger id="material_id" className="w-full">
                 <SelectValue placeholder="Select material" />
               </SelectTrigger>
               <SelectContent>
                 {(materialData?.data ?? []).map((material) => (
-                  <SelectItem key={material.number} value={material.number}>
+                  <SelectItem key={material.id} value={material.id}>
                     {material.name}
                   </SelectItem>
                 ))}
@@ -133,16 +133,16 @@ export function StockMovementFormPage() {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="warehouse_number">
+            <Label htmlFor="warehouse_id">
               Warehouse <span className="text-destructive">*</span>
             </Label>
-            <Select name="warehouse_number" required>
-              <SelectTrigger id="warehouse_number" className="w-full">
+            <Select name="warehouse_id" required>
+              <SelectTrigger id="warehouse_id" className="w-full">
                 <SelectValue placeholder="Select warehouse" />
               </SelectTrigger>
               <SelectContent>
                 {(warehouseData?.data ?? []).map((warehouse) => (
-                  <SelectItem key={warehouse.number} value={warehouse.number}>
+                  <SelectItem key={warehouse.id} value={warehouse.id}>
                     {warehouse.name}
                   </SelectItem>
                 ))}

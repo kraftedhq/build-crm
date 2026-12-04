@@ -20,6 +20,7 @@ type personnelRequest struct {
 	Name       string              `json:"name"`
 	Email      string              `json:"email"`
 	Phone      string              `json:"phone"`
+	Gender     string              `json:"gender"`
 	Role       string              `json:"role"`
 	JobTitle   string              `json:"job_title"`
 	Department string              `json:"department"`
@@ -32,6 +33,7 @@ func (r *personnelRequest) Validate() error {
 	r.Name = sanitizeText(r.Name)
 	r.Email = normalizeEmail(r.Email)
 	r.Phone = sanitizeText(r.Phone)
+	r.Gender = sanitizeText(r.Gender)
 	r.Role = sanitizeText(r.Role)
 	r.JobTitle = sanitizeText(r.JobTitle)
 	r.Department = sanitizeText(r.Department)
@@ -115,6 +117,7 @@ func (h *personnelHandler) create(
 		Name:       req.Name,
 		Email:      req.Email,
 		Phone:      req.Phone,
+		Gender:     req.Gender,
 		Role:       req.Role,
 		JobTitle:   req.JobTitle,
 		Department: req.Department,
@@ -217,6 +220,7 @@ func (h *personnelHandler) update(
 		Name:       req.Name,
 		Email:      req.Email,
 		Phone:      req.Phone,
+		Gender:     req.Gender,
 		Role:       req.Role,
 		JobTitle:   req.JobTitle,
 		Department: req.Department,

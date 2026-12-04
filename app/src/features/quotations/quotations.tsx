@@ -1,7 +1,8 @@
-import { type FormEvent, type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Plus, Search, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ const quotationStatuses = [
 ];
 
 export function QuotationsPage() {
+  const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("ALL");
   const [searchInput, setSearchInput] = useState("");
@@ -39,23 +41,29 @@ export function QuotationsPage() {
   const { data, isError, isLoading } = useGetRequest<Quotation[]>(url, "quotations", { page, status, searchTerm });
   const queryClient = useQueryClient();
   const deleteQuotation = useMutation({
-    mutationFn: (number: string) => deleteApi(`quotations/${number}`),
+    mutationFn: (id: string) => deleteApi(`quotations/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quotations"] })
   });
   const quotations = data?.data ?? [];
 
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
+  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setPage(1);
     setSearchTerm(searchInput.trim());
   }
 
   async function removeQuotation(quotation: Quotation) {
-    const label = quotation.generated_quotation_number || quotation.quotation_number || quotation.number;
-    if (!window.confirm(`Delete quotation "${label}"? This action cannot be undone.`)) return;
+    const label = quotation.id;
+    if (
+      !(await confirmDialog({
+        title: "Delete quotation",
+        description: `Delete quotation "${label}"? This action cannot be undone.`
+      }))
+    )
+      return;
 
     try {
-      await deleteQuotation.mutateAsync(quotation.number);
+      await deleteQuotation.mutateAsync(quotation.id);
       notifySuccess("Quotation deleted");
     } catch {
       notifyError("Quotation could not be deleted");

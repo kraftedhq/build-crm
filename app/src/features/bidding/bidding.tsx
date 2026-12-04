@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -17,9 +18,11 @@ export function BiddingPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["bids"] })
   });
   const bids = data?.data ?? [];
+  const confirmDialog = useConfirmDialog();
 
   async function removeBid(item: Bid) {
-    if (!window.confirm(`Delete bid "${item.number || item.title}"?`)) return;
+    if (!(await confirmDialog({ title: "Delete bid", description: `Delete bid "${item.id || item.title}"?` }))) return;
+
     try {
       await remove.mutateAsync(item.id);
       notifySuccess("Bid deleted");
@@ -48,7 +51,7 @@ export function BiddingPage() {
         errorMessage="Could not load bids."
         emptyMessage="No bids found."
         columns={[
-          { header: "Number", accessor: "number", cell: (item) => item.number || "—" },
+          { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
           {
@@ -66,7 +69,7 @@ export function BiddingPage() {
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.number}`}>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
                   <Link to="/dashboard/bidding/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
@@ -74,7 +77,7 @@ export function BiddingPage() {
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Delete ${item.number}`}
+                  aria-label={`Delete ${item.id}`}
                   disabled={remove.isPending}
                   onClick={() => void removeBid(item)}>
                   <Trash2 aria-hidden="true" />

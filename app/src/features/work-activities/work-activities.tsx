@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Columns3, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -30,19 +31,26 @@ const stageLabel = Object.fromEntries(stages.map(({ value, label }) => [value, l
 >;
 
 export function WorkActivitiesPage() {
+  const confirmDialog = useConfirmDialog();
   const [view, setView] = useState<"board" | "list">("board");
   const { data, isLoading, isError } = useGetRequest<WorkActivity[]>("work-activities", "work-activities");
   const queryClient = useQueryClient();
   const deleteActivity = useMutation({
-    mutationFn: (number: string) => deleteApi(`work-activities/${number}`),
+    mutationFn: (id: string) => deleteApi(`work-activities/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["work-activities"] })
   });
   const activities = data?.data ?? [];
 
   async function removeActivity(activity: WorkActivity) {
-    if (!window.confirm(`Delete work activity "${activity.title}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete work activity",
+        description: `Delete work activity "${activity.title}"?`
+      }))
+    )
+      return;
     try {
-      await deleteActivity.mutateAsync(activity.number);
+      await deleteActivity.mutateAsync(activity.id);
       notifySuccess("Work activity deleted");
     } catch {
       notifyError("Work activity could not be deleted");
@@ -277,7 +285,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
             </SelectTrigger>
             <SelectContent>
               {(customerData?.data ?? []).map((customer) => (
-                <SelectItem key={customer.number} value={customer.number}>
+                <SelectItem key={customer.id} value={customer.id}>
                   {customer.name || `${customer.first_name} ${customer.other_name}`.trim()}
                 </SelectItem>
               ))}
@@ -294,7 +302,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
             </SelectTrigger>
             <SelectContent>
               {activePersonnel.map((person) => (
-                <SelectItem key={person.number} value={person.number}>
+                <SelectItem key={person.id} value={person.id}>
                   {person.name}
                 </SelectItem>
               ))}
@@ -311,7 +319,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
             </SelectTrigger>
             <SelectContent>
               {activePersonnel.map((person) => (
-                <SelectItem key={person.number} value={person.number}>
+                <SelectItem key={person.id} value={person.id}>
                   {person.name}
                 </SelectItem>
               ))}

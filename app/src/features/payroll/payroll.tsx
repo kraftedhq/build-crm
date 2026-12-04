@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -20,6 +21,7 @@ import { deleteApi, getApi } from "@/services/api-service";
 import type { Payroll, PayrollPayload, Personnel } from "@/types";
 
 export function PayrollPage() {
+  const confirmDialog = useConfirmDialog();
   const queryClient = useQueryClient();
   const payrollQuery = useQuery({
     queryKey: ["payrolls"],
@@ -34,7 +36,7 @@ export function PayrollPage() {
   });
 
   async function removePayroll(item: Payroll) {
-    if (!window.confirm("Delete this payroll record?")) return;
+    if (!(await confirmDialog({ title: "Delete payroll record", description: "Delete this payroll record?" }))) return;
     try {
       await remove.mutateAsync(item.id);
       notifySuccess("Payroll record deleted");

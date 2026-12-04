@@ -2,6 +2,7 @@ import { type SubmitEvent, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Search, Trash2, UserPlus } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -51,6 +52,7 @@ export function UserManagementLayout() {
 }
 
 export function UsersPage() {
+  const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<ManagedUser[]>("users", "users");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -65,9 +67,16 @@ export function UsersPage() {
   });
 
   async function removeUser(user: ManagedUser) {
-    if (!window.confirm(`Remove CRM access for ${user.name}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Remove CRM access",
+        description: `Remove CRM access for ${user.name}?`,
+        confirmLabel: "Remove"
+      }))
+    )
+      return;
     try {
-      await deleteUser.mutateAsync(user.number);
+      await deleteUser.mutateAsync(user.id);
       notifySuccess("User access removed");
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "User could not be deleted");

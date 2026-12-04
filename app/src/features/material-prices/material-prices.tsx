@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import type { MaterialPrice } from "@/types";
 const PAGE_SIZE = 20;
 
 export function MaterialPricesPage() {
+  const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -26,7 +28,7 @@ export function MaterialPricesPage() {
   const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices", { page, searchTerm });
   const queryClient = useQueryClient();
   const deleteMaterialPrice = useMutation({
-    mutationFn: (number: string) => deleteApi(`material-prices/${number}`),
+    mutationFn: (id: string) => deleteApi(`material-prices/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["material-prices"] })
   });
   const materials = data?.data ?? [];
@@ -38,7 +40,13 @@ export function MaterialPricesPage() {
   }
 
   async function removeMaterial(number: string) {
-    if (!window.confirm("Delete this material price? This action cannot be undone.")) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete material price",
+        description: "Delete this material price? This action cannot be undone."
+      }))
+    )
+      return;
     try {
       await deleteMaterialPrice.mutateAsync(number);
       notifySuccess("Material price deleted");
@@ -94,14 +102,14 @@ export function MaterialPricesPage() {
               className: "text-right",
               cell: (material) => (
                 <div className="flex justify-end gap-1">
-                  <MaterialPriceDetailsSheet number={material.number} name={material.name} />
-                  <MaterialPriceEditSheet number={material.number} name={material.name} iconOnly />
+                  <MaterialPriceDetailsSheet number={material.id} name={material.name} />
+                  <MaterialPriceEditSheet number={material.id} name={material.name} iconOnly />
                   <Button
                     size="icon-sm"
                     variant="ghost"
                     aria-label={`Delete ${material.name}`}
                     disabled={deleteMaterialPrice.isPending}
-                    onClick={() => removeMaterial(material.number)}>
+                    onClick={() => removeMaterial(material.id)}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </div>

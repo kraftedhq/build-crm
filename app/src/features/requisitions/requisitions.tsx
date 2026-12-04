@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -10,6 +11,7 @@ import { deleteApi } from "@/services/api-service";
 import type { Requisition } from "@/types";
 
 export function RequisitionsPage() {
+  const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<Requisition[]>("requisitions", "requisitions");
   const queryClient = useQueryClient();
   const remove = useMutation({
@@ -19,7 +21,14 @@ export function RequisitionsPage() {
   const requisitions = data?.data ?? [];
 
   async function removeRequisition(item: Requisition) {
-    if (!window.confirm(`Delete requisition "${item.number || item.title}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete requisition",
+        description: `Delete requisition "${item.id || item.title}"?`
+      }))
+    )
+      return;
+
     try {
       await remove.mutateAsync(item.id);
       notifySuccess("Requisition deleted");
@@ -48,7 +57,7 @@ export function RequisitionsPage() {
         errorMessage="Could not load requisitions."
         emptyMessage="No requisitions found."
         columns={[
-          { header: "Number", accessor: "number", cell: (item) => item.number || "—" },
+          { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
           { header: "Department", accessor: "department", cell: (item) => item.department || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
@@ -58,7 +67,7 @@ export function RequisitionsPage() {
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.number}`}>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
                   <Link to="/dashboard/requisitions/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
@@ -66,7 +75,7 @@ export function RequisitionsPage() {
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`Delete ${item.number}`}
+                  aria-label={`Delete ${item.id}`}
                   disabled={remove.isPending}
                   onClick={() => void removeRequisition(item)}>
                   <Trash2 aria-hidden="true" />

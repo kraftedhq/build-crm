@@ -22,6 +22,7 @@ func (r *dashboardMetricsRepo) GetDashboardMetrics(
 	defer cancel()
 
 	var metrics crm.DashboardMetrics
+
 	err := r.inner.NewRaw(`
 		SELECT
 			(SELECT COUNT(*) FROM quotations WHERE deleted_at IS NULL AND status = 'DRAFT') AS draft_quotations,
@@ -39,5 +40,6 @@ func (r *dashboardMetricsRepo) GetDashboardMetrics(
 			(SELECT COUNT(*) FROM work_activities WHERE deleted_at IS NULL AND stage = 'PLANNED') AS planned_activities,
 			(SELECT COUNT(*) FROM work_activities WHERE deleted_at IS NULL AND stage = 'IN_PROGRESS') AS in_progress_activities
 	`).Scan(ctx, &metrics)
+
 	return metrics, err
 }

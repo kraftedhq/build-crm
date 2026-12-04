@@ -1,16 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -20,18 +22,28 @@ import { deleteApi } from "@/services/api-service";
 import type { Personnel, PersonnelPayload } from "@/types";
 
 export function PersonnelPage() {
-  const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel");
+  const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel", {
+    responseKey: "personnel"
+  });
   const queryClient = useQueryClient();
   const deletePerson = useMutation({
-    mutationFn: (number: string) => deleteApi(`personnel/${number}`),
+    mutationFn: (id: string) => deleteApi(`personnel/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["personnel"] })
   });
   const people = data?.data ?? [];
+  const confirmDialog = useConfirmDialog();
 
   async function removePerson(person: Personnel) {
-    if (!window.confirm(`Delete personnel record for "${person.name}"?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Delete personnel",
+        description: `Delete personnel record for "${person.name}"?`
+      }))
+    )
+      return;
+
     try {
-      await deletePerson.mutateAsync(person.number);
+      await deletePerson.mutateAsync(person.id);
       notifySuccess("Personnel record deleted");
     } catch {
       notifyError("Personnel could not be deleted");
@@ -62,7 +74,7 @@ export function PersonnelPage() {
             { header: "Name", accessor: "name", cell: (person) => person.name },
             { header: "Job title", accessor: "job_title", cell: (person) => person.job_title || "—" },
             { header: "Phone", accessor: "phone", cell: (person) => person.phone || "—" },
-            { header: "Email", accessor: "email", cell: (person) => person.email || "—" },
+            { header: "Gender", accessor: "gender", cell: (person) => person.gender || "—" },
             {
               header: "Status",
               accessor: "status",
@@ -77,6 +89,7 @@ export function PersonnelPage() {
               className: "text-right",
               cell: (person) => (
                 <div className="flex justify-end gap-1">
+                  <PersonnelDetailsSheet person={person} />
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${person.name}`}>
                     <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
                       <Pencil aria-hidden="true" />
@@ -108,7 +121,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
   const { data, isLoading, isError } = useGetRequest<Personnel>(
     number ? `personnel/${number}` : "",
     `personnel-${number}`,
-    { number, enabled: editing }
+    { number, enabled: editing, responseKey: "personnel" }
   );
   const createPerson = usePostRequest({ url: "personnel", queryKey: "personnel" });
   const updatePerson = usePatchRequest<PersonnelPayload>({ url: `personnel/${number}`, queryKey: "personnel" });
@@ -124,7 +137,8 @@ export function PersonnelFormPage({ number }: { number?: string }) {
       department: "",
       address: "",
       status: "ACTIVE",
-      notes: ""
+      notes: "",
+      gender: ""
     }
   });
 
@@ -139,7 +153,8 @@ export function PersonnelFormPage({ number }: { number?: string }) {
         department: data.data.department ?? "",
         address: data.data.address ?? "",
         status: data.data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
-        notes: data.data.notes ?? ""
+        notes: data.data.notes ?? "",
+        gender: data.data.gender ?? ""
       });
   }, [data, form]);
 
@@ -153,11 +168,12 @@ export function PersonnelFormPage({ number }: { number?: string }) {
         await updatePerson.mutateAsync(payload);
         await queryClient.invalidateQueries({ queryKey: [`personnel-${number}`] });
         notifySuccess("Personnel updated");
+        form.reset(payload);
       } else {
         await createPerson.mutateAsync(payload);
         notifySuccess("Personnel created");
+        form.reset();
       }
-      await navigate({ to: "/dashboard/personnel" });
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Personnel could not be saved");
     }
@@ -264,6 +280,27 @@ export function PersonnelFormPage({ number }: { number?: string }) {
           <Label htmlFor="address">Address</Label>
           <Controller name="address" control={form.control} render={({ field }) => <Input id="address" {...field} />} />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="gender">Gender</Label>
+          <Controller
+            name="gender"
+            control={form.control}
+            render={({ field }) => (
+              <Select value={field.value || ""} onValueChange={field.onChange}>
+                <SelectTrigger id="gender" className="w-full">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MALE">Male</SelectItem>
+                  <SelectItem value="FEMALE">Female</SelectItem>
+                  <SelectItem value="NON_BINARY">Non-binary</SelectItem>
+                  <SelectItem value="OTHER">Other</SelectItem>
+                  <SelectItem value="PREFER_NOT_TO_SAY">Prefer not to say</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="notes">Notes</Label>
           <Controller
@@ -294,4 +331,87 @@ export function PersonnelFormPage({ number }: { number?: string }) {
 export function PersonnelEditPage() {
   const { id } = useParams({ from: "/dashboard/personnel/edit/$id" });
   return <PersonnelFormPage number={id} />;
+}
+
+function PersonnelDetailsSheet({ person }: { person: Personnel }) {
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useGetRequest<Personnel>(
+    open ? `personnel/${person.id}` : "",
+    `personnel-${person.id}`,
+    { id: person.id, enabled: open, responseKey: "personnel" }
+  );
+  const details = data?.data;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label={`View ${person.name}`}>
+          <Eye aria-hidden="true" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>Personnel details</SheetTitle>
+          <SheetDescription>View employment and contact details for {person.name}.</SheetDescription>
+        </SheetHeader>
+
+        {isLoading ? (
+          <p className="text-muted-foreground p-4 text-sm">Loading personnel...</p>
+        ) : isError || !details ? (
+          <p className="text-destructive p-4 text-sm">Could not load this personnel record.</p>
+        ) : (
+          <div className="space-y-5 p-4">
+            <dl className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground text-sm">Name</dt>
+                <dd className="mt-1 text-sm font-medium">{details.name}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Status</dt>
+                <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "Active" : "Inactive"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Email</dt>
+                <dd className="mt-1 text-sm font-medium break-all">{details.email || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Phone</dt>
+                <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Job title</dt>
+                <dd className="mt-1 text-sm font-medium">{details.job_title || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Department</dt>
+                <dd className="mt-1 text-sm font-medium">{details.department || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Role</dt>
+                <dd className="mt-1 text-sm font-medium">{details.role || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Gender</dt>
+                <dd className="mt-1 text-sm font-medium">{details.gender || "—"}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground text-sm">Address</dt>
+                <dd className="mt-1 text-sm font-medium">{details.address || "—"}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground text-sm">Notes</dt>
+                <dd className="mt-1 text-sm font-medium whitespace-pre-wrap">{details.notes || "—"}</dd>
+              </div>
+            </dl>
+            <Button asChild variant="outline">
+              <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
+                <Pencil aria-hidden="true" />
+                Edit personnel
+              </Link>
+            </Button>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
 }

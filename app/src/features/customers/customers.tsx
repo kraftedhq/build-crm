@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import type { Customer } from "@/types";
 const PAGE_SIZE = 20;
 
 export function Customers() {
+  const confirmDialog = useConfirmDialog();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -28,7 +30,7 @@ export function Customers() {
   const { data, isError, isLoading } = useGetRequest<Customer[]>(url, "customers", { page, status, searchTerm });
   const queryClient = useQueryClient();
   const deleteCustomer = useMutation({
-    mutationFn: (number: string) => deleteApi(`customers/${number}`),
+    mutationFn: (id: string) => deleteApi(`customers/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["customers"] })
   });
   const customers = data?.data ?? [];
@@ -39,10 +41,17 @@ export function Customers() {
     setSearchTerm(searchInput.trim());
   }
 
-  async function removeCustomer(number: string) {
-    if (!window.confirm("Delete this customer? This action cannot be undone.")) return;
+  async function removeCustomer(id: string) {
+    if (
+      !(await confirmDialog({
+        title: "Delete customer",
+        description: "Delete this customer? This action cannot be undone."
+      }))
+    )
+      return;
+
     try {
-      await deleteCustomer.mutateAsync(number);
+      await deleteCustomer.mutateAsync(id);
       notifySuccess("Customer deleted");
     } catch {
       notifyError("Customer could not be deleted");
@@ -142,7 +151,7 @@ export function Customers() {
                     variant="ghost"
                     aria-label={`Delete ${customer.name || "customer"}`}
                     disabled={deleteCustomer.isPending}
-                    onClick={() => removeCustomer(customer.number)}>
+                    onClick={() => removeCustomer(customer.id)}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </div>

@@ -26,6 +26,7 @@ func TestWorkActivityBoardGroupsActivitiesByStage(t *testing.T) {
 			Position: position,
 		})
 	}
+
 	activity := &crm.WorkActivity{
 		ID:    uuid.New(),
 		Title: "Pour foundation",
@@ -52,6 +53,7 @@ func TestWorkActivityBoardGroupsActivitiesByStage(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected workActivityBoardResponse, got %T", response)
 	}
+
 	if len(board.Data) != len(defaultWorkActivityColumns) {
 		t.Fatalf("expected %d columns, got %d", len(defaultWorkActivityColumns), len(board.Data))
 	}
@@ -60,9 +62,11 @@ func TestWorkActivityBoardGroupsActivitiesByStage(t *testing.T) {
 		if column.Stage != crm.WorkActivityStageINPROGRESS {
 			continue
 		}
+
 		if len(column.Activities) != 1 || column.Activities[0].Number != activity.ID.String() {
 			t.Fatalf("expected activity in in-progress column, got %#v", column.Activities)
 		}
+
 		return
 	}
 

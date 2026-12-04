@@ -39,6 +39,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 		Short: "Start the HTTP server",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logCfg := zap.NewProductionConfig()
+
 			logCfg.EncoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
 			if cfg.Env == config.EnvTypeDevelopment {
 				logCfg.Encoding = "console"

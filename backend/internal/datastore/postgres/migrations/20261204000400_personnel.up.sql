@@ -3,6 +3,7 @@ CREATE TABLE personnel (
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255),
     phone VARCHAR(50),
+    gender VARCHAR(20),
     role VARCHAR(100),
     job_title VARCHAR(100),
     department VARCHAR(100),

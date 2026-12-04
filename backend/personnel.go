@@ -21,6 +21,7 @@ type Personnel struct {
 	Name          string          `json:"name"       bun:"name,notnull,type:varchar(255)"`
 	Email         string          `json:"email"      bun:"email,type:varchar(255)"`
 	Phone         string          `json:"phone"      bun:"phone,type:varchar(50)"`
+	Gender        string          `json:"gender"     bun:"gender,type:varchar(20)"`
 	Role          string          `json:"role"       bun:"role,type:varchar(100)"`
 	JobTitle      string          `json:"job_title"  bun:"job_title,type:varchar(100)"`
 	Department    string          `json:"department" bun:"department,type:varchar(100)"`
@@ -37,6 +38,7 @@ type FindPersonnelOptions struct {
 	ID        uuid.UUID       `json:"id"`
 	Email     string          `json:"email"`
 	Status    PersonnelStatus `json:"status"`
+	Gender    string          `json:"gender"`
 	Paginator Paginator
 }
 

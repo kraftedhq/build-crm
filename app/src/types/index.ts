@@ -1,6 +1,5 @@
 export interface Customer {
   id: string;
-  number: string;
   generated_customer_number?: string;
   first_name: string;
   other_name: string;
@@ -29,7 +28,6 @@ export interface CustomerPayload {
 }
 
 export interface CustomerQuotation {
-  number: string;
   generated_quotation_number: string;
   created_at: string;
   status: string;
@@ -48,7 +46,6 @@ export type SupplierStatus = "ACTIVE" | "INACTIVE";
 
 export interface Supplier {
   id: string;
-  number: string;
   name: string;
   contact_name: string;
   email_address: string;
@@ -68,7 +65,6 @@ export type SupplierPayload = Omit<Supplier, "id" | "number" | "created_at" | "u
 
 export interface MaterialPrice {
   id: string;
-  number: string;
   name: string;
   unit_cost: number;
   created_at?: string;
@@ -81,13 +77,12 @@ export interface MaterialPricePayload {
 }
 
 export interface MaterialOption {
-  number: string;
+  id: string;
   name: string;
 }
 
 export interface Warehouse {
   id: string;
-  number: string;
   name: string;
   location?: string;
   total_square_metres: number;
@@ -103,7 +98,6 @@ export interface WarehouseDetailsResponse {
 
 export interface InventoryItem {
   id: string;
-  number: string;
   material_number: string;
   material_name: string;
   warehouse_number: string;
@@ -123,7 +117,6 @@ export interface InventoryPayload {
 export type StockMovementType = "IN" | "OUT";
 
 export interface StockMovement {
-  number: string;
   movement_date: string;
   material_name: string;
   warehouse_name: string;
@@ -134,8 +127,8 @@ export interface StockMovement {
 }
 
 export interface StockMovementPayload {
-  material_number: string;
-  warehouse_number: string;
+  material_id: string;
+  warehouse_id: string;
   movement_type: StockMovementType;
   quantity: number;
   reference: string;
@@ -143,15 +136,15 @@ export interface StockMovementPayload {
 }
 
 export interface QuotationOption {
-  number: string;
+  id: string;
   generated_quotation_number?: string;
+  quotation_number?: string;
 }
 
 export type QuotationStatus = "DRAFT" | "SENT" | "REVISED" | "EXPIRED" | "CANCELLED" | "CONVERTED";
 
 export interface Quotation {
   id: string;
-  number: string;
   generated_quotation_number?: string;
   quotation_number?: string;
   created_at: string;
@@ -182,7 +175,6 @@ export interface QuotationPayload {
 }
 
 export interface ProjectAllocation {
-  number: string;
   project_number: string;
   material_name: string;
   warehouse_name: string;
@@ -192,9 +184,9 @@ export interface ProjectAllocation {
 }
 
 export interface ProjectAllocationPayload {
-  project_number: string;
-  material_number: string;
-  warehouse_number: string;
+  project_id: string;
+  material_id: string;
+  warehouse_id: string;
   quantity: number;
 }
 
@@ -202,7 +194,6 @@ export type WorkActivityStage = "PLANNED" | "IN_PROGRESS" | "DONE" | "ON_HOLD";
 
 export interface WorkActivity {
   id: string;
-  number: string;
   title: string;
   stage: WorkActivityStage;
   position?: number;
@@ -222,7 +213,7 @@ export interface WorkActivity {
 }
 
 export interface WorkActivityColumn {
-  number: string;
+  id: string;
   name: string;
   stage: WorkActivityStage;
   position: number;
@@ -235,10 +226,10 @@ export type PersonnelStatus = "ACTIVE" | "INACTIVE";
 
 export interface Personnel {
   id: string;
-  number: string;
   name: string;
   email: string;
   phone: string;
+  gender: string;
   role: string;
   job_title: string;
   department: string;
@@ -254,7 +245,6 @@ export type ManagedUserStatus = "ACTIVE" | "INACTIVE" | "PENDING";
 
 export interface ManagedUser {
   id: string;
-  number: string;
   name: string;
   first_name: string;
   other_name: string;
@@ -287,7 +277,6 @@ export interface Requisition {
   id: string;
   tenant_id: string;
   project_id?: string;
-  number: string;
   title: string;
   description: string;
   status: RequisitionStatus;
@@ -302,7 +291,7 @@ export interface Requisition {
   updated_at?: string;
 }
 
-export type RequisitionPayload = Omit<Requisition, "id" | "created_at" | "updated_at">;
+export type RequisitionPayload = Omit<Requisition, "created_at" | "updated_at">;
 
 export type PurchaseOrderStatus =
   "DRAFT" | "SENT" | "ACKNOWLEDGED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED" | "CLOSED";
@@ -313,7 +302,6 @@ export interface PurchaseOrder {
   project_id?: string;
   requisition_id?: string;
   supplier_id?: string;
-  number: string;
   status: PurchaseOrderStatus;
   currency_code: string;
   order_date?: string;
@@ -329,7 +317,7 @@ export interface PurchaseOrder {
   updated_at?: string;
 }
 
-export type PurchaseOrderPayload = Omit<PurchaseOrder, "id" | "created_at" | "updated_at">;
+export type PurchaseOrderPayload = Omit<PurchaseOrder, "created_at" | "updated_at">;
 
 export type BidStatus = "DRAFT" | "OPEN" | "CLOSED" | "EVALUATION" | "AWARDED" | "CANCELLED";
 
@@ -337,7 +325,6 @@ export interface Bid {
   id: string;
   tenant_id: string;
   project_id?: string;
-  number: string;
   title: string;
   description: string;
   status: BidStatus;
@@ -354,7 +341,7 @@ export interface Bid {
   updated_at?: string;
 }
 
-export type BidPayload = Omit<Bid, "id" | "created_at" | "updated_at">;
+export type BidPayload = Omit<Bid, "created_at" | "updated_at">;
 
 export type SubcontractStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "COMPLETED" | "TERMINATED" | "CANCELLED";
 
@@ -363,7 +350,6 @@ export interface Subcontract {
   tenant_id: string;
   project_id?: string;
   supplier_id?: string;
-  number: string;
   title: string;
   description: string;
   status: SubcontractStatus;
@@ -381,7 +367,7 @@ export interface Subcontract {
   updated_at?: string;
 }
 
-export type SubcontractPayload = Omit<Subcontract, "id" | "created_at" | "updated_at">;
+export type SubcontractPayload = Omit<Subcontract, "created_at" | "updated_at">;
 
 export type PayrollStatus = "DRAFT" | "APPROVED" | "PAID" | "CANCELLED";
 

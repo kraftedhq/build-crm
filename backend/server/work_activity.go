@@ -162,6 +162,7 @@ func (h *workActivityHandler) getBoard(
 	}
 
 	boardColumns := make([]workActivityBoardColumn, 0, len(columns))
+
 	columnIndexes := make(map[crm.WorkActivityStage]int, len(columns))
 	for _, column := range columns {
 		columnIndexes[column.Stage] = len(boardColumns)
@@ -179,6 +180,7 @@ func (h *workActivityHandler) getBoard(
 		if !exists {
 			continue
 		}
+
 		boardColumns[index].Activities = append(boardColumns[index].Activities, workActivityBoardActivity{
 			WorkActivity: activity,
 			Number:       activity.ID.String(),
@@ -215,12 +217,14 @@ func (h *workActivityHandler) boardColumns(ctx context.Context) ([]*crm.WorkActi
 		if err != nil {
 			return nil, err
 		}
+
 		columns = append(columns, created)
 	}
 
 	sort.SliceStable(columns, func(i, j int) bool {
 		return columns[i].Position < columns[j].Position
 	})
+
 	return columns, nil
 }
 

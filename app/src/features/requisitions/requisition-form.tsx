@@ -29,7 +29,7 @@ export function RequisitionFormPage({ id }: { id?: string }) {
     const payload: RequisitionPayload = {
       tenant_id: value("tenant_id"),
       project_id: value("project_id") || undefined,
-      number: value("number"),
+      id: value("id"),
       title: value("title"),
       description: value("description"),
       status: value("status") as RequisitionPayload["status"],
@@ -63,8 +63,8 @@ export function RequisitionFormPage({ id }: { id?: string }) {
       className="max-w-3xl space-y-5">
       <form key={id ?? "new-requisition"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
-          <Label htmlFor="number">Requisition number *</Label>
-          <Input id="number" name="number" required defaultValue={item?.number ?? ""} />
+          <Label htmlFor="id">Requisition ID *</Label>
+          <Input id="id" name="id" required defaultValue={item?.id ?? ""} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="title">Title *</Label>

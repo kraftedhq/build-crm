@@ -30,7 +30,7 @@ export function SubcontractFormPage({ id }: { id?: string }) {
       tenant_id: value("tenant_id"),
       project_id: value("project_id") || undefined,
       supplier_id: value("supplier_id") || undefined,
-      number: value("number"),
+      id: value("id"),
       title: value("title"),
       description: value("description"),
       status: value("status") as SubcontractPayload["status"],
@@ -68,7 +68,7 @@ export function SubcontractFormPage({ id }: { id?: string }) {
       <form key={id ?? "new-subcontract"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-1.5">
           <Label htmlFor="number">Subcontract number *</Label>
-          <Input id="number" name="number" required defaultValue={item?.number ?? ""} />
+          <Input id="number" name="number" required defaultValue={item?.id ?? ""} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="title">Title *</Label>

@@ -161,6 +161,9 @@ func setUpRoutes(
 	personnel := &personnelHandler{
 		repo: resources.Personnel,
 	}
+	payroll := &payrollHandler{
+		repo: resources.Payroll,
+	}
 	material := &materialHandler{
 		repo: resources.Material,
 	}
@@ -304,6 +307,22 @@ func setUpRoutes(
 					r.Delete(
 						"/",
 						WrapCRMHTTPHandler(logger, personnel.delete, cfg, "Personnel.delete"),
+					)
+				})
+			})
+
+			r.Route("/payrolls", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, payroll.listAll, cfg, "Payroll.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, payroll.create, cfg, "Payroll.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, payroll.list, cfg, "Payroll.list"))
+					r.Patch(
+						"/",
+						WrapCRMHTTPHandler(logger, payroll.update, cfg, "Payroll.update"),
+					)
+					r.Delete(
+						"/",
+						WrapCRMHTTPHandler(logger, payroll.delete, cfg, "Payroll.delete"),
 					)
 				})
 			})

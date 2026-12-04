@@ -382,3 +382,26 @@ export interface Subcontract {
 }
 
 export type SubcontractPayload = Omit<Subcontract, "id" | "created_at" | "updated_at">;
+
+export type PayrollStatus = "DRAFT" | "APPROVED" | "PAID" | "CANCELLED";
+
+export interface Payroll {
+  id: string;
+  tenant_id: string;
+  personnel_id: string;
+  period_start: string;
+  period_end: string;
+  status: PayrollStatus;
+  currency_code: string;
+  basic_salary: number;
+  allowances: number;
+  deductions: number;
+  net_pay: number;
+  paid_at?: string;
+  notes?: string;
+  created_by: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type PayrollPayload = Omit<Payroll, "id" | "net_pay" | "created_at" | "updated_at">;

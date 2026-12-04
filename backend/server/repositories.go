@@ -28,6 +28,7 @@ type ResourceRepositories struct {
 	PurchaseOrder      crm.PurchaseOrderRepository
 	Bid                crm.BidRepository
 	Subcontract        crm.SubcontractRepository
+	Payroll            crm.PayrollRepository
 }
 
 func parseResourceID(r *http.Request) (uuid.UUID, error) {

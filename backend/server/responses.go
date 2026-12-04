@@ -195,3 +195,14 @@ type subcontractListResponse struct {
 	Meta         meta               `json:"meta"`
 	APIStatus
 }
+
+type payrollResponse struct {
+	Payroll *crm.Payroll `json:"payroll"`
+	APIStatus
+}
+
+type payrollListResponse struct {
+	Payroll []*crm.Payroll `json:"payroll"`
+	Meta    meta           `json:"meta"`
+	APIStatus
+}

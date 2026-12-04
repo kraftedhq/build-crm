@@ -264,3 +264,21 @@ export const updateManagedUserSchema = z.object({
   role: z.enum(["ADMIN", "STAFF"]),
   status: z.enum(["ACTIVE", "INACTIVE", "DEACTIVATED"])
 });
+
+export const payrollSchema = z
+  .object({
+    personnel_id: z.string().trim().min(1, "Personnel is required."),
+    period_start: z.string().trim().min(1, "Start date is required."),
+    period_end: z.string().trim().min(1, "End date is required."),
+    status: z.enum(["DRAFT", "APPROVED", "PAID", "CANCELLED"]),
+    currency_code: z.string().trim().min(3, "Enter a currency code.").max(3),
+    basic_salary: z.number({ error: "Enter basic salary." }).nonnegative("Salary cannot be negative."),
+    allowances: z.number({ error: "Enter allowances." }).nonnegative("Allowances cannot be negative."),
+    deductions: z.number({ error: "Enter deductions." }).nonnegative("Deductions cannot be negative."),
+    paid_at: optionalText,
+    notes: optionalText
+  })
+  .refine((value) => value.period_end >= value.period_start, {
+    message: "End date cannot be before start date.",
+    path: ["period_end"]
+  });

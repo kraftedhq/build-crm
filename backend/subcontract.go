@@ -13,7 +13,6 @@ const (
 	ErrSubcontractExists   = CRMError("subcontract already exists")
 )
 
-
 // ENUM(DRAFT, ACTIVE, SUSPENDED, COMPLETED, TERMINATED, CANCELLED)
 type SubcontractStatus string
 
@@ -58,4 +57,3 @@ type SubcontractRepository interface {
 	Update(context.Context, *Subcontract) (*Subcontract, error)
 	Delete(context.Context, uuid.UUID) error
 }
-

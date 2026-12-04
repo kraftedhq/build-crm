@@ -22,7 +22,7 @@ export function MaterialPricesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const url = searchTerm
     ? `material-prices/search?query=${encodeURIComponent(searchTerm)}`
-    : `material-prices?page=${page}&limit=${PAGE_SIZE}`;
+    : `material-prices?page=${page}&per_page=${PAGE_SIZE}`;
   const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices", { page, searchTerm });
   const queryClient = useQueryClient();
   const deleteMaterialPrice = useMutation({

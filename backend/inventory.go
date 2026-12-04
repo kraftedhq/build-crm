@@ -11,8 +11,6 @@ import (
 // ENUM(ALLOCATED)
 type MaterialAllocationStatus string
 
-// InventoryItem stores the stock quantity for a material at a warehouse.
-// WarehouseID must reference crm.Warehouse; there is no separate Inventory entity.
 type InventoryItem struct {
 	ID            uuid.UUID  `json:"id"            bun:"type:uuid,default:uuid_generate_v4(),pk"`
 	MaterialID    uuid.UUID  `json:"material_id"   bun:"material_id,notnull,type:uuid,unique:inventory_items_material_warehouse"`

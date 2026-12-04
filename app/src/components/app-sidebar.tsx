@@ -4,12 +4,24 @@ import {
   ArrowLeftRightIcon,
   Briefcase01Icon,
   Building02Icon,
-  CalendarDaysIcon,
-  DashboardSquare01Icon,
+  ChartBarIncreasingIcon,
+  ClipboardListIcon,
+  Coins01Icon,
+  DeliveryTruck01Icon,
+  Factory01Icon,
+  FileStackIcon,
+  GavelIcon,
   Home01Icon,
   IdentificationIcon,
+  MoneyBag02Icon,
+  Package02Icon,
+  PackageReceiveIcon,
+  ReceiptTextIcon,
+  ShoppingCart01Icon,
+  User02Icon,
   UserMinus01Icon,
   UserMultiple03Icon,
+  UserShield01Icon,
   Wrench01Icon
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -49,16 +61,16 @@ const sidebarSections: SidebarSection[] = [
     title: "OPERATIONS",
     icon: Briefcase01Icon,
     links: [
-      { to: "/dashboard/bidding", label: "Bidding", icon: CalendarDaysIcon },
-      { to: "/dashboard/subcontracts", label: "Subcontracts", icon: Building02Icon },
+      { to: "/dashboard/bidding", label: "Bidding", icon: GavelIcon },
+      { to: "/dashboard/subcontracts", label: "Subcontracts", icon: FileStackIcon },
       { to: "/dashboard/work-activities", label: "Work Activities", icon: Wrench01Icon },
       {
         to: "",
         label: "Procurement",
-        icon: ArrowLeftRightIcon,
+        icon: DeliveryTruck01Icon,
         children: [
-          { to: "/dashboard/requisitions", label: "Requisitions", icon: Briefcase01Icon },
-          { to: "/dashboard/purchasing", label: "Purchasing", icon: ArrowLeftRightIcon },
+          { to: "/dashboard/requisitions", label: "Requisitions", icon: ClipboardListIcon },
+          { to: "/dashboard/purchasing", label: "Purchasing", icon: ShoppingCart01Icon },
           { to: "/dashboard/suppliers", label: "Suppliers", icon: Building02Icon }
         ]
       },
@@ -67,9 +79,9 @@ const sidebarSections: SidebarSection[] = [
         label: "Inventory",
         icon: Archive01Icon,
         children: [
-          { to: "/dashboard/inventory/project-allocation", label: "Material Allocation", icon: Briefcase01Icon },
-          { to: "/dashboard/inventory/warehouse", label: "Inventory", icon: Archive01Icon },
-          { to: "/dashboard/inventory/warehouses", label: "Warehouses", icon: Building02Icon },
+          { to: "/dashboard/inventory/project-allocation", label: "Material Allocation", icon: PackageReceiveIcon },
+          { to: "/dashboard/inventory/warehouse", label: "Inventory", icon: Package02Icon },
+          { to: "/dashboard/inventory/warehouses", label: "Warehouses", icon: Factory01Icon },
           { to: "/dashboard/inventory/stock-movement", label: "Stock Movements", icon: ArrowLeftRightIcon }
         ]
       }
@@ -77,19 +89,19 @@ const sidebarSections: SidebarSection[] = [
   },
   {
     title: "SALES",
-    icon: DashboardSquare01Icon,
+    icon: ChartBarIncreasingIcon,
     links: [
       { to: "/dashboard/customers", label: "Customers", icon: UserMultiple03Icon },
-      { to: "/dashboard/quotations", label: "Quotations", icon: CalendarDaysIcon },
-      { to: "/dashboard/material-prices", label: "Material Prices", icon: DashboardSquare01Icon }
+      { to: "/dashboard/quotations", label: "Quotations", icon: ReceiptTextIcon },
+      { to: "/dashboard/material-prices", label: "Material Prices", icon: Coins01Icon }
     ]
   },
   {
     title: "PEOPLE",
     icon: IdentificationIcon,
     links: [
-      { to: "/dashboard/personnel", label: "Personnel", icon: IdentificationIcon },
-      { to: "/dashboard/payroll", label: "Payroll", icon: IdentificationIcon }
+      { to: "/dashboard/personnel", label: "Personnel", icon: User02Icon },
+      { to: "/dashboard/payroll", label: "Payroll", icon: MoneyBag02Icon }
     ]
   },
   {
@@ -99,7 +111,7 @@ const sidebarSections: SidebarSection[] = [
       {
         to: "/dashboard/settings/users",
         label: "User Management",
-        icon: UserMinus01Icon,
+        icon: UserShield01Icon,
         allowedRoles: [configProperties.roles.admin]
       }
     ]

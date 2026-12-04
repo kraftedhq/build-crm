@@ -250,7 +250,7 @@ export interface Personnel {
 export type PersonnelPayload = Omit<Personnel, "id" | "number">;
 
 export type ManagedUserRole = "ADMIN" | "STAFF";
-export type ManagedUserStatus = "ACTIVE" | "INACTIVE" | "DEACTIVATED";
+export type ManagedUserStatus = "ACTIVE" | "INACTIVE" | "PENDING";
 
 export interface ManagedUser {
   id: string;

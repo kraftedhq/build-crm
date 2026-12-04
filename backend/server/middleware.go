@@ -418,3 +418,53 @@ func shouldSkipXSSField(key string) bool {
 	return key == "password" || strings.HasSuffix(key, "password") ||
 		key == "token" || strings.HasSuffix(key, "_token")
 }
+
+func zapRequestLogger(logger *zap.Logger, colorizeStatus bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			startedAt := time.Now()
+			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+
+			next.ServeHTTP(ww, r)
+
+			fields := []zap.Field{
+				zap.String("request_id", retrieveRequestID(r)),
+				zap.String("method", r.Method),
+				zap.String("path", r.URL.RequestURI()),
+				zap.String("remote_addr", r.RemoteAddr),
+				zap.Int("status", ww.Status()),
+				zap.Int("bytes", ww.BytesWritten()),
+				zap.Duration("duration", time.Since(startedAt)),
+			}
+
+			message := "http request"
+			if colorizeStatus {
+				message = fmt.Sprintf("http request %s", colorHTTPStatus(ww.Status()))
+			}
+
+			if ww.Status() >= http.StatusInternalServerError {
+				logger.Error(message, fields...)
+			} else if ww.Status() >= http.StatusBadRequest {
+				logger.Warn(message, fields...)
+			} else {
+				logger.Info(message, fields...)
+			}
+		})
+	}
+}
+
+func colorHTTPStatus(status int) string {
+	color := "90"
+	switch {
+	case status >= http.StatusInternalServerError:
+		color = "31"
+	case status >= http.StatusBadRequest:
+		color = "33"
+	case status >= http.StatusMultipleChoices:
+		color = "36"
+	case status >= http.StatusOK:
+		color = "32"
+	}
+
+	return fmt.Sprintf("\x1b[%sm%d\x1b[0m", color, status)
+}

@@ -26,6 +26,7 @@ func (r *payrollRepo) Create(ctx context.Context, item *crm.Payroll) (*crm.Payro
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrPayrollExists
 		}
+
 		return nil, err
 	}
 
@@ -42,12 +43,15 @@ func (r *payrollRepo) List(ctx context.Context, opts *crm.FindPayrollOptions) (*
 	if opts.ID != uuid.Nil {
 		q = q.Where("id = ?", opts.ID)
 	}
+
 	if opts.TenantID != "" {
 		q = q.Where("tenant_id = ?", opts.TenantID)
 	}
+
 	if opts.PersonnelID != uuid.Nil {
 		q = q.Where("personnel_id = ?", opts.PersonnelID)
 	}
+
 	if opts.Status != "" {
 		q = q.Where("status = ?", opts.Status)
 	}
@@ -56,6 +60,7 @@ func (r *payrollRepo) List(ctx context.Context, opts *crm.FindPayrollOptions) (*
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrPayrollNotFound
 		}
+
 		return nil, err
 	}
 
@@ -67,6 +72,7 @@ func (r *payrollRepo) ListAll(ctx context.Context, opts *crm.FindPayrollOptions)
 	defer cancel()
 
 	var items []*crm.Payroll
+
 	countQ := r.inner.NewSelect().Model((*crm.Payroll)(nil)).Where("deleted_at IS NULL")
 	q := r.inner.NewSelect().Model(&items)
 
@@ -74,10 +80,12 @@ func (r *payrollRepo) ListAll(ctx context.Context, opts *crm.FindPayrollOptions)
 		countQ = countQ.Where("tenant_id = ?", opts.TenantID)
 		q = q.Where("tenant_id = ?", opts.TenantID)
 	}
+
 	if opts.PersonnelID != uuid.Nil {
 		countQ = countQ.Where("personnel_id = ?", opts.PersonnelID)
 		q = q.Where("personnel_id = ?", opts.PersonnelID)
 	}
+
 	if opts.Status != "" {
 		countQ = countQ.Where("status = ?", opts.Status)
 		q = q.Where("status = ?", opts.Status)
@@ -91,6 +99,7 @@ func (r *payrollRepo) ListAll(ctx context.Context, opts *crm.FindPayrollOptions)
 	if opts.Paginator.PerPage > 0 {
 		q = q.Limit(int(opts.Paginator.PerPage)).Offset(int(opts.Paginator.Offset()))
 	}
+
 	q = q.OrderExpr("period_start DESC")
 
 	if err := q.Scan(ctx); err != nil {
@@ -121,5 +130,6 @@ func (r *payrollRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	defer cancel()
 
 	_, err := r.inner.NewDelete().Model((*crm.Payroll)(nil)).Where("id = ?", id).Exec(ctx)
+
 	return err
 }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { EditUser02Icon, Logout01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useQuery } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import useGetRequest from "@/hooks/use-get-request";
+import { getApi } from "@/services/api-service";
 
 const DropdownUser = () => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -36,9 +37,15 @@ const DropdownUser = () => {
     return () => document.removeEventListener("keydown", keyHandler);
   }, [dropdownOpen]);
 
-  const { data } = useGetRequest<{ name?: string; email?: string }>("profile", "profile");
-  const name = data?.data?.name ?? "User";
-  const email = data?.data?.email ?? "";
+  const { data } = useQuery({
+    queryKey: ["profile"],
+    queryFn: async () => {
+      const response = await getApi<{ user: { full_name?: string; email?: string } }>("auth/account/me");
+      return response.data.user;
+    }
+  });
+  const name = data?.full_name ?? "User";
+  const email = data?.email ?? "";
   const initials = name
     .split(" ")
     .map((part: string) => part[0])

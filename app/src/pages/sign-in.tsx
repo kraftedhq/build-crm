@@ -22,7 +22,7 @@ const signInSchema = z.object({
 type SignInInputs = z.infer<typeof signInSchema>;
 
 export function SignIn() {
-  const { login, token, userNumber, userRole } = useAuth();
+  const { login, isAuthenticated, isValidatingSession } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -36,17 +36,16 @@ export function SignIn() {
   });
 
   useEffect(() => {
-    if (token && userNumber && userRole) {
-      void navigate({ to: "/dashboard" });
+    if (isAuthenticated && !isValidatingSession) {
+      void navigate({ to: "/dashboard", replace: true });
     }
-  }, [navigate, token, userNumber, userRole]);
+  }, [navigate, isAuthenticated, isValidatingSession]);
 
   async function onSubmit({ email, password }: SignInInputs) {
     setLoading(true);
     try {
       await login(email, password);
       reset();
-      await navigate({ to: "/dashboard", replace: true });
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
     } finally {

@@ -71,7 +71,7 @@ export function StockMovementFormPage() {
     data: materialData,
     isLoading: materialsLoading,
     isError: materialsError
-  } = useGetRequest<MaterialOption[]>("material-prices?page=1&limit=100", "inventory-material-options");
+  } = useGetRequest<MaterialOption[]>("material-prices?page=1&per_page=100", "inventory-material-options");
   const {
     data: warehouseData,
     isLoading: warehousesLoading,

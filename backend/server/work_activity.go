@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/go-chi/render"
@@ -14,7 +15,36 @@ import (
 )
 
 type workActivityHandler struct {
-	repo crm.WorkActivityRepository
+	repo       crm.WorkActivityRepository
+	columnRepo crm.WorkActivityColumnRepository
+}
+
+type workActivityBoardResponse struct {
+	Data []workActivityBoardColumn `json:"data"`
+	APIStatus
+}
+
+type workActivityBoardColumn struct {
+	Number     string                      `json:"number"`
+	Name       string                      `json:"name"`
+	Stage      crm.WorkActivityStage       `json:"stage"`
+	Position   int                         `json:"position"`
+	Activities []workActivityBoardActivity `json:"activities"`
+}
+
+type workActivityBoardActivity struct {
+	*crm.WorkActivity
+	Number string `json:"number"`
+}
+
+var defaultWorkActivityColumns = []struct {
+	name  string
+	stage crm.WorkActivityStage
+}{
+	{name: "Planned", stage: crm.WorkActivityStagePLANNED},
+	{name: "In progress", stage: crm.WorkActivityStageINPROGRESS},
+	{name: "Done", stage: crm.WorkActivityStageDONE},
+	{name: "On hold", stage: crm.WorkActivityStageONHOLD},
 }
 
 type workActivityRequest struct {
@@ -102,6 +132,96 @@ func (h *workActivityHandler) listAll(
 		Meta:           pagingMeta(p, total),
 		APIStatus:      newAPIStatus(http.StatusOK, "work activities fetched"),
 	}, StatusSuccess
+}
+
+// @Description Fetch work activities grouped into board columns.
+// @Tags Work Activities
+// @Produce json
+// @Security ApiKeyAuth
+// @Success 200 {object} workActivityBoardResponse "Work activity board fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch work activity board"
+// @Router /v1/work-activities/board [get]
+func (h *workActivityHandler) getBoard(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	columns, err := h.boardColumns(ctx)
+	if err != nil {
+		logger.Error("could not fetch work activity board columns", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch work activity board"), StatusFailed
+	}
+
+	activities, _, err := h.repo.ListAll(ctx)
+	if err != nil {
+		logger.Error("could not fetch work activity board activities", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch work activity board"), StatusFailed
+	}
+
+	boardColumns := make([]workActivityBoardColumn, 0, len(columns))
+	columnIndexes := make(map[crm.WorkActivityStage]int, len(columns))
+	for _, column := range columns {
+		columnIndexes[column.Stage] = len(boardColumns)
+		boardColumns = append(boardColumns, workActivityBoardColumn{
+			Number:     column.ID.String(),
+			Name:       column.Name,
+			Stage:      column.Stage,
+			Position:   column.Position,
+			Activities: []workActivityBoardActivity{},
+		})
+	}
+
+	for _, activity := range activities {
+		index, exists := columnIndexes[activity.Stage]
+		if !exists {
+			continue
+		}
+		boardColumns[index].Activities = append(boardColumns[index].Activities, workActivityBoardActivity{
+			WorkActivity: activity,
+			Number:       activity.ID.String(),
+		})
+	}
+
+	return workActivityBoardResponse{
+		Data:      boardColumns,
+		APIStatus: newAPIStatus(http.StatusOK, "work activity board fetched"),
+	}, StatusSuccess
+}
+
+func (h *workActivityHandler) boardColumns(ctx context.Context) ([]*crm.WorkActivityColumn, error) {
+	columns, _, err := h.columnRepo.ListAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	columnsByStage := make(map[crm.WorkActivityStage]bool, len(columns))
+	for _, column := range columns {
+		columnsByStage[column.Stage] = true
+	}
+
+	for position, defaultColumn := range defaultWorkActivityColumns {
+		if columnsByStage[defaultColumn.stage] {
+			continue
+		}
+
+		created, err := h.columnRepo.Create(ctx, &crm.WorkActivityColumn{
+			Name:     defaultColumn.name,
+			Stage:    defaultColumn.stage,
+			Position: position,
+		})
+		if err != nil {
+			return nil, err
+		}
+		columns = append(columns, created)
+	}
+
+	sort.SliceStable(columns, func(i, j int) bool {
+		return columns[i].Position < columns[j].Position
+	})
+	return columns, nil
 }
 
 // @Description Create a work activity.

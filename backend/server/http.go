@@ -92,6 +92,7 @@ func setUpRoutes(
 
 	router.Use(middleware.RequestID)
 	router.Use(writeRequestIDHeader)
+	router.Use(zapRequestLogger(logger, cfg.Env == config.EnvTypeDevelopment))
 	router.Use(middleware.RealIP)
 	router.Use(httprate.Limit(100, time.Minute, httprate.WithKeyFuncs(HTTPThrottleKeyFunc)))
 	router.Use(CSRFMiddleware([]byte(cfg.CSRFSecret), cfg))
@@ -104,14 +105,16 @@ func setUpRoutes(
 			otelchi.WithChiRoutes(router)))
 
 	router.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{cfg.Frontend.AppURL, "http://localhost:5173"},
-		AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+		AllowedOrigins: []string{cfg.Frontend.AppURL},
+		AllowedMethods: []string{"GET", "POST", "PUT", "OPTIONS", "DELETE", "PATCH"},
 		AllowedHeaders: []string{
 			"Accept",
 			"Authorization",
 			"Content-Type",
 			"X-CSRF-Token",
 			"X-Request-ID",
+			"User-Number",
+			"User-Role",
 		},
 		ExposedHeaders:   []string{"X-Request-ID"},
 		AllowCredentials: true,
@@ -151,6 +154,7 @@ func setUpRoutes(
 		emailVerification: resources.EmailVerification,
 		passwordRepo:      resources.Password,
 	}
+	userManagement := &userManagementHandler{repo: userRepo}
 
 	customer := &customerHandler{
 		repo: resources.Customer,
@@ -171,10 +175,18 @@ func setUpRoutes(
 		repo: resources.Quotation,
 	}
 	workActivity := &workActivityHandler{
-		repo: resources.WorkActivity,
+		repo:       resources.WorkActivity,
+		columnRepo: resources.WorkActivityColumn,
 	}
 	warehouse := &warehouseHandler{
 		repo: resources.Warehouse,
+	}
+	inventory := &inventoryHandler{
+		items:       resources.InventoryItem,
+		allocations: resources.MaterialAllocation,
+		movements:   resources.StockMovement,
+		materials:   resources.Material,
+		warehouses:  resources.Warehouse,
 	}
 	requisition := &requisitionHandler{
 		repo: resources.Requisition,
@@ -187,6 +199,9 @@ func setUpRoutes(
 	}
 	subcontract := &subcontractHandler{
 		repo: resources.Subcontract,
+	}
+	metrics := &metricsHandler{
+		repo: resources.DashboardMetrics,
 	}
 
 	router.Route("/v1", func(r chi.Router) {
@@ -245,6 +260,12 @@ func setUpRoutes(
 
 		r.Group(func(r chi.Router) {
 			r.Use(requireAuthentication(logger, jwtTokenManager, cfg, userRepo))
+			r.Route("/users", func(r chi.Router) {
+				r.Use(requireAdminUser)
+				r.Get("/", WrapCRMHTTPHandler(logger, userManagement.listAll, cfg, "User.list"))
+				r.Get("/{reference}", WrapCRMHTTPHandler(logger, userManagement.get, cfg, "User.get"))
+				r.Patch("/{reference}", WrapCRMHTTPHandler(logger, userManagement.update, cfg, "User.update"))
+			})
 
 			r.Route("/auth/account", func(r chi.Router) {
 				r.Get("/me", WrapCRMHTTPHandler(logger, auth.fetchCurrentUser, cfg, "Auth.me"))
@@ -342,6 +363,7 @@ func setUpRoutes(
 					)
 				})
 			})
+			r.Get("/material-prices", WrapCRMHTTPHandler(logger, material.listPrices, cfg, "MaterialPrice.list"))
 
 			r.Route("/quotations", func(r chi.Router) {
 				r.Get("/", WrapCRMHTTPHandler(logger, quotation.listAll, cfg, "Quotation.list"))
@@ -360,6 +382,7 @@ func setUpRoutes(
 			})
 
 			r.Route("/work-activities", func(r chi.Router) {
+				r.Get("/board", WrapCRMHTTPHandler(logger, workActivity.getBoard, cfg, "WorkActivity.board"))
 				r.Get("/", WrapCRMHTTPHandler(logger, workActivity.listAll, cfg, "WorkActivity.list"))
 				r.Post(
 					"/",
@@ -389,6 +412,13 @@ func setUpRoutes(
 					r.Patch("/", WrapCRMHTTPHandler(logger, warehouse.update, cfg, "Warehouse.update"))
 					r.Delete("/", WrapCRMHTTPHandler(logger, warehouse.delete, cfg, "Warehouse.delete"))
 				})
+			})
+
+			r.Route("/inventory", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, inventory.listItems, cfg, "Inventory.list"))
+				r.Get("/warehouses", WrapCRMHTTPHandler(logger, inventory.listWarehouses, cfg, "Inventory.warehouses"))
+				r.Get("/movements", WrapCRMHTTPHandler(logger, inventory.listMovements, cfg, "Inventory.movements"))
+				r.Get("/allocations", WrapCRMHTTPHandler(logger, inventory.listAllocations, cfg, "Inventory.allocations"))
 			})
 
 			r.Route("/requisitions", func(r chi.Router) {
@@ -431,8 +461,7 @@ func setUpRoutes(
 				})
 			})
 
-			r.Route("/metrics", func(r chi.Router) {
-			})
+			r.Get("/metrics", WrapCRMHTTPHandler(logger, metrics.getDashboardMetrics, cfg, "Metrics.dashboard"))
 		})
 	})
 

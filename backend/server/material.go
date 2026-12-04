@@ -68,6 +68,50 @@ func (h *materialHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description List material prices with pagination.
+// @Tags Materials
+// @Produce json
+// @Security ApiKeyAuth
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} materialPriceListResponse "Material prices fetched"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch material prices"
+// @Router /v1/material-prices [get]
+func (h *materialHandler) listPrices(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	p := crm.PaginatorFromRequest(r)
+
+	items, total, err := h.repo.ListAll(ctx, &crm.FindMaterialOptions{Paginator: p})
+	if err != nil {
+		logger.Error("could not list material prices", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch material prices"), StatusFailed
+	}
+
+	prices := make([]materialPrice, 0, len(items))
+	for _, item := range items {
+		prices = append(prices, materialPrice{
+			ID:        item.ID.String(),
+			Number:    item.ID.String(),
+			Name:      item.Name,
+			UnitCost:  item.UnitCost,
+			CreatedAt: item.CreatedAt,
+			UpdatedAt: item.UpdatedAt,
+		})
+	}
+
+	return materialPriceListResponse{
+		Data:      prices,
+		Total:     total,
+		APIStatus: newAPIStatus(http.StatusOK, "material prices fetched"),
+	}, StatusSuccess
+}
+
 // @Description Create a material.
 // @Tags Materials
 // @Accept json

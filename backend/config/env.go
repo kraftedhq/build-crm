@@ -59,6 +59,8 @@ func (cfg *Config) SetDefaultValues() {
 	viper.SetDefault("sentry.environment", "development")
 	viper.SetDefault("sentry.release", Version)
 	viper.SetDefault("sentry.traces_sample_rate", 0.1)
+	viper.SetDefault("email.sender", "John Doe <john.doe@example.com>")
+	viper.SetDefault("email.sender_name", "John Doe")
 }
 
 func (c *Config) Validate() error {
@@ -84,14 +86,6 @@ func (c *Config) Validate() error {
 
 	if util.IsStringEmpty(c.HTTP.Metrics.Username) {
 		return errors.New("metrics username must be provided if metrics is enabled")
-	}
-
-	if util.IsStringEmpty(c.Auth.Google.ClientID) {
-		return errors.New("google client secret is needed")
-	}
-
-	if util.IsStringEmpty(c.Auth.Google.ClientSecret) {
-		return errors.New("client secret is required")
 	}
 
 	if util.IsStringEmpty(c.Auth.JWT.Key) {

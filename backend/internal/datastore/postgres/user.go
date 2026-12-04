@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -49,23 +48,9 @@ func (r *userRepo) ListAll(
 		countSelect = countSelect.Where("email = ?", opts.Email)
 	}
 
-	if opts.OrganizationID != uuid.Nil {
-		countSelect = countSelect.Where(
-			"metadata->'organization_id' @> ?::jsonb",
-			fmt.Sprintf("[\"%s\"]", opts.OrganizationID.String()),
-		)
-	}
-
 	selectUser := r.inner.NewSelect().Model(&users).Relation("Roles")
 	if !util.IsStringEmpty(opts.Email.String()) {
 		selectUser = selectUser.Where("email = ?", opts.Email)
-	}
-
-	if opts.OrganizationID != uuid.Nil {
-		selectUser = selectUser.Where(
-			"metadata->'organization_id' @> ?::jsonb",
-			fmt.Sprintf("[\"%s\"]", opts.OrganizationID.String()),
-		)
 	}
 
 	totalCount, err := countSelect.Count(ctx)
@@ -96,13 +81,6 @@ func (r *userRepo) List(ctx context.Context, opts *crm.FindUserOptions) (*crm.Us
 
 	if opts.ID != uuid.Nil {
 		selectUser = selectUser.Where("id = ?", opts.ID)
-	}
-
-	if opts.OrganizationID != uuid.Nil {
-		selectUser = selectUser.Where(
-			"metadata->'organization_id' @> ?::jsonb",
-			fmt.Sprintf("[\"%s\"]", opts.OrganizationID.String()),
-		)
 	}
 
 	err := selectUser.Scan(ctx)

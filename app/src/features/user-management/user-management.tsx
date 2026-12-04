@@ -41,7 +41,7 @@ const roles: Array<{ value: ManagedUserRole; label: string }> = [
 const statuses: Array<{ value: ManagedUserStatus; label: string }> = [
   { value: "ACTIVE", label: "Active" },
   { value: "INACTIVE", label: "Inactive" },
-  { value: "DEACTIVATED", label: "Deactivated" }
+  { value: "PENDING", label: "Pending" }
 ];
 
 export function UserManagementLayout() {
@@ -141,11 +141,7 @@ export function UsersPage() {
               className: "text-right",
               cell: (user) => (
                 <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
-                    <Link to="/dashboard/settings/users/$id" params={{ id: user.id }}>
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
+                  <UserDetailsSheet user={user} />
                   <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${user.name}`}>
                     <Link to="/dashboard/settings/users/edit/$id" params={{ id: user.id }}>
                       <Pencil aria-hidden="true" />
@@ -254,6 +250,68 @@ function InviteUserForm({ onInvited }: { onInvited: () => void }) {
         </SheetClose>
       </SheetFooter>
     </form>
+  );
+}
+
+function UserDetailsSheet({ user }: { user: ManagedUser }) {
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useGetRequest<ManagedUser>(open ? `users/${user.id}` : "", `user-${user.id}`, {
+    id: user.id,
+    enabled: open
+  });
+  const details = data?.data;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label={`View ${user.name}`}>
+          <Eye aria-hidden="true" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>User details</SheetTitle>
+          <SheetDescription>View CRM access and contact details for {user.name}.</SheetDescription>
+        </SheetHeader>
+
+        {isLoading ? (
+          <p className="text-muted-foreground p-4 text-sm">Loading user...</p>
+        ) : isError || !details ? (
+          <p className="text-destructive p-4 text-sm">Could not load this user.</p>
+        ) : (
+          <div className="space-y-5 p-4">
+            <dl className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground text-sm">Name</dt>
+                <dd className="mt-1 text-sm font-medium">{details.name}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Status</dt>
+                <dd className="mt-1 text-sm font-medium">{statusLabel(details.status)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Email</dt>
+                <dd className="mt-1 text-sm font-medium break-all">{details.email}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Telephone</dt>
+                <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-sm">Role</dt>
+                <dd className="mt-1 text-sm font-medium">{roleLabel(details.role)}</dd>
+              </div>
+            </dl>
+            <Button asChild variant="outline">
+              <Link to="/dashboard/settings/users/edit/$id" params={{ id: user.id }}>
+                <Pencil aria-hidden="true" />
+                Edit user
+              </Link>
+            </Button>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 

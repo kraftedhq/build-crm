@@ -454,7 +454,7 @@ func (a *authHandler) emailSignUp(ctx context.Context,
 		PhoneNumber: []string{req.Phone},
 		Roles:       []crm.UserRole{},
 		Metadata: &crm.UserMetadata{
-			UserRole: "admin",
+			UserRole: "ADMIN",
 		},
 	}
 

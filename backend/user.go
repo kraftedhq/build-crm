@@ -54,11 +54,10 @@ type User struct {
 }
 
 type FindUserOptions struct {
-	Email          Email     `json:"email,omitempty"`
-	PhoneNumber    string    `json:"phone_number"`
-	ID             uuid.UUID `json:"id"`
-	OrganizationID uuid.UUID `json:"organization_id"`
-	Paginator      Paginator
+	Email       Email     `json:"email,omitempty"`
+	PhoneNumber string    `json:"phone_number"`
+	ID          uuid.UUID `json:"id"`
+	Paginator   Paginator
 }
 
 type UserRepository interface {

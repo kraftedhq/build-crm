@@ -1,4 +1,5 @@
-import { Navigate, Outlet, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import DefaultLayout from "@/components/layouts/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,12 +41,29 @@ const metricCards: Array<{ key: keyof DashboardMetrics; label: string }> = [
 ];
 
 export function Dashboard() {
-  const { token, userNumber, userRole } = useAuth();
+  const { isAuthenticated, isValidatingSession } = useAuth();
   const { pathname } = useLocation();
-  const { data: response, isLoading } = useGetRequest<DashboardMetrics>("metrics", "dashboard_metrics");
+  const navigate = useNavigate();
+  const { data: response, isLoading } = useGetRequest<DashboardMetrics>("metrics", "dashboard_metrics", {
+    enabled: isAuthenticated && !isValidatingSession
+  });
 
-  if (!token || !userNumber || !userRole) {
-    return <Navigate to="/" />;
+  useEffect(() => {
+    if (!isValidatingSession && !isAuthenticated) {
+      void navigate({ to: "/", replace: true });
+    }
+  }, [isAuthenticated, isValidatingSession, navigate]);
+
+  if (isValidatingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Skeleton className="h-10 w-40" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
   }
 
   return (

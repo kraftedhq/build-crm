@@ -53,6 +53,18 @@ type fetchUserResponse struct {
 	Token string `json:"token"`
 	APIStatus
 }
+
+type userManagementListResponse struct {
+	Data  []managedUserData `json:"data"`
+	Total int64             `json:"total"`
+	APIStatus
+}
+
+type userManagementResponse struct {
+	Data managedUserData `json:"data"`
+	APIStatus
+}
+
 type User struct {
 	ID          string            `json:"id"`
 	Username    string            `json:"username"`
@@ -93,6 +105,21 @@ type materialResponse struct {
 type materialListResponse struct {
 	Materials []*crm.Material `json:"materials"`
 	Meta      meta            `json:"meta"`
+	APIStatus
+}
+
+type materialPrice struct {
+	ID        string    `json:"id"`
+	Number    string    `json:"number"`
+	Name      string    `json:"name"`
+	UnitCost  float64   `json:"unit_cost"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type materialPriceListResponse struct {
+	Data  []materialPrice `json:"data"`
+	Total int64           `json:"total"`
 	APIStatus
 }
 
@@ -148,6 +175,30 @@ type warehouseResponse struct {
 type warehouseListResponse struct {
 	Warehouses []*crm.Warehouse `json:"warehouses"`
 	Meta       meta             `json:"meta"`
+	APIStatus
+}
+
+type inventoryItemListResponse struct {
+	Data  []inventoryItemData `json:"data"`
+	Total int64               `json:"total"`
+	APIStatus
+}
+
+type inventoryWarehouseListResponse struct {
+	Data  []inventoryWarehouseData `json:"data"`
+	Total int64                    `json:"total"`
+	APIStatus
+}
+
+type inventoryMovementListResponse struct {
+	Data  []inventoryMovementData `json:"data"`
+	Total int64                   `json:"total"`
+	APIStatus
+}
+
+type inventoryAllocationListResponse struct {
+	Data  []inventoryAllocationData `json:"data"`
+	Total int64                     `json:"total"`
 	APIStatus
 }
 

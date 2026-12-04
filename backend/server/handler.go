@@ -6,6 +6,8 @@ import (
 
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/codes"
+
 	"github.com/kraftedhq/build-crm/crm/config"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
@@ -57,12 +59,11 @@ func WrapCRMHTTPHandler(
 		resp, status := handler(ctx, span, logger, w, r)
 		switch status {
 		case StatusFailed:
-			logger.Warn("request failed",
-				zap.String("method", r.Method),
-				zap.String("path", r.URL.Path),
-			)
+			span.SetStatus(codes.Error, "")
+
 		case StatusSuccess:
-			// do not log anything
+			span.SetStatus(codes.Ok, "")
+
 		default:
 			_ = render.Render(w, r, newAPIStatus(http.StatusInternalServerError, "unknown error"))
 			return

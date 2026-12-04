@@ -40,6 +40,10 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logCfg := zap.NewProductionConfig()
 			logCfg.EncoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
+			if cfg.Env == config.EnvTypeDevelopment {
+				logCfg.Encoding = "console"
+				logCfg.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
+			}
 
 			logger, err := logCfg.Build()
 			if err != nil {
@@ -118,6 +122,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				Bid:                postgres.NewBidRepository(db),
 				Subcontract:        postgres.NewSubcontractRepository(db),
 				Payroll:            postgres.NewPayrollRepository(db),
+				DashboardMetrics:   postgres.NewDashboardMetricsRepository(db),
 			}
 			tokenManager := jwttoken.New(cfg)
 			googleAuth := googleauth.NewGoogle(cfg)

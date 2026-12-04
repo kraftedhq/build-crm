@@ -169,7 +169,11 @@ export function PersonnelFormPage({ number }: { number?: string }) {
 
   return (
     <FeatureLayout title={editing ? "Edit personnel" : "Add personnel"} className="max-w-3xl space-y-5">
-      <form key={number ?? "new-personnel"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
+      <form
+        key={number ?? "new-personnel"}
+        noValidate
+        className="grid gap-4 sm:grid-cols-2"
+        onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
             Name <span className="text-destructive">*</span>
@@ -177,16 +181,42 @@ export function PersonnelFormPage({ number }: { number?: string }) {
           <Controller
             name="name"
             control={form.control}
-            render={({ field }) => <Input id="name" {...field} required maxLength={255} />}
+            render={({ field }) => (
+              <Input
+                id="name"
+                {...field}
+                aria-invalid={Boolean(form.formState.errors.name)}
+                aria-describedby={form.formState.errors.name ? "name-error" : undefined}
+                maxLength={255}
+              />
+            )}
           />
+          {form.formState.errors.name && (
+            <p id="name-error" role="alert" className="text-destructive text-xs">
+              {form.formState.errors.name.message}
+            </p>
+          )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Controller
             name="email"
             control={form.control}
-            render={({ field }) => <Input id="email" {...field} type="email" />}
+            render={({ field }) => (
+              <Input
+                id="email"
+                {...field}
+                type="email"
+                aria-invalid={Boolean(form.formState.errors.email)}
+                aria-describedby={form.formState.errors.email ? "email-error" : undefined}
+              />
+            )}
           />
+          {form.formState.errors.email && (
+            <p id="email-error" role="alert" className="text-destructive text-xs">
+              {form.formState.errors.email.message}
+            </p>
+          )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="phone">Phone</Label>
@@ -218,7 +248,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
             name="status"
             control={form.control}
             render={({ field }) => (
-              <Select {...field}>
+              <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger id="status" className="w-full">
                   <SelectValue />
                 </SelectTrigger>

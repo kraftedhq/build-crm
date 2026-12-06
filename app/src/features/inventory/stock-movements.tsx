@@ -18,6 +18,7 @@ export function StockMovementsPage() {
 
   return (
     <FeatureLayout
+      icon="stock"
       title="Stock In / Out"
       description="Recent stock movements across warehouses."
       action={
@@ -107,6 +108,7 @@ export function StockMovementFormPage() {
     materialsLoading || warehousesLoading || materialsError || warehousesError || recordMovement.isPending;
   return (
     <FeatureLayout
+      icon="stock"
       title="Record stock movement"
       description="Stock out movements cannot exceed the available quantity."
       className="max-w-3xl space-y-5">
@@ -179,7 +181,7 @@ export function StockMovementFormPage() {
               id="notes"
               name="notes"
               maxLength={500}
-              className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+              className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
             />
           </div>
           <div className="flex items-end gap-2 sm:col-span-2">

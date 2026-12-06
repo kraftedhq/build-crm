@@ -114,6 +114,7 @@ export function SupplierForm({ number }: { number?: string }) {
 
   return (
     <FeatureLayout
+      icon="suppliers"
       title={isEditing ? "Edit supplier" : "Add supplier"}
       description="Supplier contact, address and account details"
       className="max-w-3xl space-y-5">

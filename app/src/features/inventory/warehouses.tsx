@@ -43,6 +43,7 @@ export function WarehousesPage() {
 
   return (
     <FeatureLayout
+      icon="warehouses"
       title="Warehouses"
       description="Manage warehouse locations and capacity."
       action={
@@ -156,7 +157,10 @@ export function WarehouseFormPage({ id }: { id?: string }) {
     return <p className="text-destructive text-sm">Could not load this warehouse.</p>;
 
   return (
-    <FeatureLayout title={editing ? "Edit warehouse" : "Add warehouse"} className="max-w-3xl space-y-5">
+    <FeatureLayout
+      icon="warehouses"
+      title={editing ? "Edit warehouse" : "Add warehouse"}
+      className="max-w-3xl space-y-5">
       <form key={id ?? "new-warehouse"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5">
           <Label htmlFor="name">
@@ -211,6 +215,7 @@ export function WarehouseDetailsPage() {
 
   return (
     <FeatureLayout
+      icon="warehouses"
       title={warehouse.name}
       description="Warehouse"
       action={

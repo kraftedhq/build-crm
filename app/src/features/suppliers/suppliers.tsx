@@ -58,6 +58,7 @@ export function Suppliers() {
 
   return (
     <FeatureLayout
+      icon="suppliers"
       title="Suppliers"
       description="Supplier records, contacts and addresses"
       action={

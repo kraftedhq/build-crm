@@ -63,6 +63,7 @@ export function PurchaseOrderFormPage({ id }: { id?: string }) {
 
   return (
     <FeatureLayout
+      icon="purchasing"
       title={editing ? "Edit purchase order" : "Create purchase order"}
       description="Purchase orders and supplier commitments"
       className="max-w-3xl space-y-5">

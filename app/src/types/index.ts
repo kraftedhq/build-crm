@@ -224,6 +224,16 @@ export type WorkActivityPayload = Omit<WorkActivity, "id" | "number" | "assigned
 
 export type PersonnelStatus = "ACTIVE" | "INACTIVE";
 
+export const PERSONNEL_GENDER_OPTIONS = [
+  { value: "MALE", label: "Male" },
+  { value: "FEMALE", label: "Female" },
+  { value: "NON_BINARY", label: "Non-binary" },
+  { value: "OTHER", label: "Other" },
+  { value: "PREFER_NOT_TO_SAY", label: "Prefer not to say" }
+] as const;
+
+export type PersonnelGender = (typeof PERSONNEL_GENDER_OPTIONS)[number]["value"];
+
 export interface Personnel {
   id: string;
   name: string;

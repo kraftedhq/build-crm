@@ -58,6 +58,7 @@ export function ProjectAllocationForm() {
 
   return (
     <FeatureLayout
+      icon="allocation"
       title="Allocate materials to project"
       description="Allocation reduces the selected warehouse’s available stock."
       className="max-w-3xl space-y-5">

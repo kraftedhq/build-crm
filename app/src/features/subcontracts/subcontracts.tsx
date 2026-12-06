@@ -38,6 +38,7 @@ export function SubcontractsPage() {
 
   return (
     <FeatureLayout
+      icon="subcontracts"
       title="Subcontracts"
       description="Subcontract agreements and scope of work"
       action={

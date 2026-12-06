@@ -49,6 +49,7 @@ export function WarehouseInventoryPage() {
 
   return (
     <FeatureLayout
+      icon="inventory"
       title="Warehouse Inventory"
       description="Track material quantities and reorder levels."
       action={

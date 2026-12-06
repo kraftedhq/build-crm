@@ -59,6 +59,7 @@ export function BidFormPage({ id }: { id?: string }) {
 
   return (
     <FeatureLayout
+      icon="bidding"
       title={editing ? "Edit bid" : "Create bid"}
       description="Bid packages, submissions and awards"
       className="max-w-3xl space-y-5">

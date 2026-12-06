@@ -19,7 +19,7 @@ import usePostRequest from "@/hooks/use-post-request";
 import { personnelSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import type { Personnel, PersonnelPayload } from "@/types";
+import { PERSONNEL_GENDER_OPTIONS, type Personnel, type PersonnelPayload } from "@/types";
 
 export function PersonnelPage() {
   const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel", {
@@ -52,6 +52,7 @@ export function PersonnelPage() {
 
   return (
     <FeatureLayout
+      icon="personnel"
       title="Personnel"
       description="People available for work activity assignments."
       action={
@@ -184,144 +185,188 @@ export function PersonnelFormPage({ number }: { number?: string }) {
     return <p className="text-destructive text-sm">Could not load this personnel record.</p>;
 
   return (
-    <FeatureLayout title={editing ? "Edit personnel" : "Add personnel"} className="max-w-3xl space-y-5">
-      <form
-        key={number ?? "new-personnel"}
-        noValidate
-        className="grid gap-4 sm:grid-cols-2"
-        onSubmit={form.handleSubmit(submit)}>
-        <div className="space-y-1.5">
-          <Label htmlFor="name">
-            Name <span className="text-destructive">*</span>
-          </Label>
-          <Controller
-            name="name"
-            control={form.control}
-            render={({ field }) => (
-              <Input
-                id="name"
-                {...field}
-                aria-invalid={Boolean(form.formState.errors.name)}
-                aria-describedby={form.formState.errors.name ? "name-error" : undefined}
-                maxLength={255}
-              />
-            )}
-          />
-          {form.formState.errors.name && (
-            <p id="name-error" role="alert" className="text-destructive text-xs">
-              {form.formState.errors.name.message}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Controller
-            name="email"
-            control={form.control}
-            render={({ field }) => (
-              <Input
-                id="email"
-                {...field}
-                type="email"
-                aria-invalid={Boolean(form.formState.errors.email)}
-                aria-describedby={form.formState.errors.email ? "email-error" : undefined}
-              />
-            )}
-          />
-          {form.formState.errors.email && (
-            <p id="email-error" role="alert" className="text-destructive text-xs">
-              {form.formState.errors.email.message}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="phone">Phone</Label>
-          <Controller name="phone" control={form.control} render={({ field }) => <Input id="phone" {...field} />} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="job_title">Job title</Label>
-          <Controller
-            name="job_title"
-            control={form.control}
-            render={({ field }) => <Input id="job_title" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="department">Department</Label>
-          <Controller
-            name="department"
-            control={form.control}
-            render={({ field }) => <Input id="department" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="role">Role</Label>
-          <Controller name="role" control={form.control} render={({ field }) => <Input id="role" {...field} />} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="status">Status</Label>
-          <Controller
-            name="status"
-            control={form.control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVE">Active</SelectItem>
-                  <SelectItem value="INACTIVE">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="address">Address</Label>
-          <Controller name="address" control={form.control} render={({ field }) => <Input id="address" {...field} />} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="gender">Gender</Label>
-          <Controller
-            name="gender"
-            control={form.control}
-            render={({ field }) => (
-              <Select value={field.value || ""} onValueChange={field.onChange}>
-                <SelectTrigger id="gender" className="w-full">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MALE">Male</SelectItem>
-                  <SelectItem value="FEMALE">Female</SelectItem>
-                  <SelectItem value="NON_BINARY">Non-binary</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
-                  <SelectItem value="PREFER_NOT_TO_SAY">Prefer not to say</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Controller
-            name="notes"
-            control={form.control}
-            render={({ field }) => (
-              <textarea
-                id="notes"
-                {...field}
-                className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
-              />
-            )}
-          />
-        </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {editing ? "Save changes" : "Create personnel"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/personnel" })}>
-            Cancel
-          </Button>
+    <FeatureLayout
+      icon="personnel"
+      title={editing ? "Edit personnel" : "Add personnel"}
+      description={
+        editing
+          ? "Update the person's employment and contact information."
+          : "Create a personnel record for work activity assignments."
+      }
+      className="max-w-5xl space-y-5">
+      <form key={number ?? "new-personnel"} noValidate onSubmit={form.handleSubmit(submit)}>
+        <div className="bg-card overflow-hidden rounded-lg border">
+          <section>
+            <div className="border-b px-5 py-4 sm:px-6">
+              <h2 className="text-sm font-semibold">Personal information</h2>
+              <p className="text-muted-foreground mt-1 text-xs">Name and contact details for this person.</p>
+            </div>
+            <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">
+                  Name <span className="text-destructive">*</span>
+                </Label>
+                <Controller
+                  name="name"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Input
+                      id="name"
+                      {...field}
+                      placeholder="Enter full name"
+                      aria-invalid={Boolean(form.formState.errors.name)}
+                      aria-describedby={form.formState.errors.name ? "name-error" : undefined}
+                      maxLength={255}
+                    />
+                  )}
+                />
+                {form.formState.errors.name && (
+                  <p id="name-error" role="alert" className="text-destructive text-xs">
+                    {form.formState.errors.name.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Controller
+                  name="email"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Input
+                      id="email"
+                      {...field}
+                      type="email"
+                      placeholder="name@company.com"
+                      aria-invalid={Boolean(form.formState.errors.email)}
+                      aria-describedby={form.formState.errors.email ? "email-error" : undefined}
+                    />
+                  )}
+                />
+                {form.formState.errors.email && (
+                  <p id="email-error" role="alert" className="text-destructive text-xs">
+                    {form.formState.errors.email.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="phone">Phone</Label>
+                <Controller
+                  name="phone"
+                  control={form.control}
+                  render={({ field }) => <Input id="phone" {...field} placeholder="Enter phone number" />}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="gender">Gender</Label>
+                <Controller
+                  name="gender"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
+                      <SelectTrigger id="gender" className="w-full">
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PERSONNEL_GENDER_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="border-t">
+            <div className="border-b px-5 py-4 sm:px-6">
+              <h2 className="text-sm font-semibold">Employment</h2>
+              <p className="text-muted-foreground mt-1 text-xs">Role and organizational details.</p>
+            </div>
+            <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+              <div className="space-y-1.5">
+                <Label htmlFor="job_title">Job title</Label>
+                <Controller
+                  name="job_title"
+                  control={form.control}
+                  render={({ field }) => <Input id="job_title" {...field} />}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="department">Department</Label>
+                <Controller
+                  name="department"
+                  control={form.control}
+                  render={({ field }) => <Input id="department" {...field} />}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="role">Role</Label>
+                <Controller name="role" control={form.control} render={({ field }) => <Input id="role" {...field} />} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="status">Status</Label>
+                <Controller
+                  name="status"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="status" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ACTIVE">Active</SelectItem>
+                        <SelectItem value="INACTIVE">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="border-t">
+            <div className="border-b px-5 py-4 sm:px-6">
+              <h2 className="text-sm font-semibold">Additional details</h2>
+              <p className="text-muted-foreground mt-1 text-xs">Optional address and notes.</p>
+            </div>
+            <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="address">Address</Label>
+                <Controller
+                  name="address"
+                  control={form.control}
+                  render={({ field }) => <Input id="address" {...field} placeholder="Enter address" />}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="notes">Notes</Label>
+                <Controller
+                  name="notes"
+                  control={form.control}
+                  render={({ field }) => (
+                    <textarea
+                      id="notes"
+                      {...field}
+                      placeholder="Add any relevant information"
+                      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-28 w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                    />
+                  )}
+                />
+              </div>
+            </div>
+          </section>
+
+          <div className="bg-muted/20 flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/personnel" })}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {editing ? "Save changes" : "Create personnel"}
+            </Button>
+          </div>
         </div>
       </form>
     </FeatureLayout>

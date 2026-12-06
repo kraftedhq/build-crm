@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -93,6 +94,12 @@ func (r *personnelRepo) ListAll(
 	if opts.Status != "" {
 		countQuery = countQuery.Where("status = ?", opts.Status)
 		query = query.Where("status = ?", opts.Status)
+	}
+
+	if search := strings.TrimSpace(opts.Name); search != "" {
+		pattern := "%" + search + "%"
+		countQuery = countQuery.Where("(name ILIKE ? OR email ILIKE ?)", pattern, pattern)
+		query = query.Where("(name ILIKE ? OR email ILIKE ?)", pattern, pattern)
 	}
 
 	total, err := countQuery.Count(ctx)

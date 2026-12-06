@@ -37,6 +37,7 @@ type Personnel struct {
 type FindPersonnelOptions struct {
 	ID        uuid.UUID       `json:"id"`
 	Email     string          `json:"email"`
+	Name      string          `json:"name"`
 	Status    PersonnelStatus `json:"status"`
 	Gender    string          `json:"gender"`
 	Paginator Paginator

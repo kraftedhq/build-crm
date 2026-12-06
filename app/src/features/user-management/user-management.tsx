@@ -85,6 +85,7 @@ export function UsersPage() {
 
   return (
     <FeatureLayout
+      icon="users"
       title="User Management"
       description="Manage CRM access, roles, and invitations."
       action={

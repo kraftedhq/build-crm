@@ -57,6 +57,7 @@ export function MaterialPricesPage() {
 
   return (
     <FeatureLayout
+      icon="materials"
       title="Material Prices"
       description="Materials and current unit costs"
       action={<MaterialPriceCreateSheet />}>

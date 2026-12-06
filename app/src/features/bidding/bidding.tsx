@@ -33,6 +33,7 @@ export function BiddingPage() {
 
   return (
     <FeatureLayout
+      icon="bidding"
       title="Bidding"
       description="Bid packages, submissions and awards"
       action={

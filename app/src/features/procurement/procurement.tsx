@@ -166,6 +166,7 @@ export function ProcurementList({ config }: { config: ProcurementConfig }) {
 
   return (
     <FeatureLayout
+      icon="procurement"
       title={config.title}
       description={config.description}
       action={
@@ -300,6 +301,7 @@ export function ProcurementForm({ config }: { config: ProcurementConfig }) {
 
   return (
     <FeatureLayout
+      icon="procurement"
       title={isEditing ? `Edit ${config.singular}` : `Create ${config.singular}`}
       description={config.description}
       className="max-w-4xl space-y-5">

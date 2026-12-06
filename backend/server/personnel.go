@@ -57,6 +57,7 @@ func (r *personnelRequest) Validate() error {
 // @Security ApiKeyAuth
 // @Param page query int false "Page number"
 // @Param per_page query int false "Items per page"
+// @Param search query string false "Search personnel by name or email"
 // @Success 200 {object} personnelListResponse "Personnel fetched"
 // @Failure 401 {object} APIStatus "Unauthorized"
 // @Failure 500 {object} APIStatus "Could not fetch personnel"
@@ -70,7 +71,10 @@ func (h *personnelHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
-	items, total, err := h.repo.ListAll(ctx, &crm.FindPersonnelOptions{Paginator: p})
+	items, total, err := h.repo.ListAll(ctx, &crm.FindPersonnelOptions{
+		Paginator: p,
+		Name:      r.URL.Query().Get("search"),
+	})
 	if err != nil {
 		return newAPIStatus(
 			http.StatusInternalServerError,

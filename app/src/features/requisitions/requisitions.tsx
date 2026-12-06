@@ -24,7 +24,7 @@ export function RequisitionsPage() {
     if (
       !(await confirmDialog({
         title: "Delete requisition",
-        description: `Delete requisition "${item.id || item.title}"?`
+        description: `Delete requisition "${item.title}"?`
       }))
     )
       return;
@@ -39,6 +39,7 @@ export function RequisitionsPage() {
 
   return (
     <FeatureLayout
+      icon="requisitions"
       title="Requisitions"
       description="Request materials, services and approvals"
       action={

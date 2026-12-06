@@ -58,6 +58,7 @@ export function RequisitionFormPage({ id }: { id?: string }) {
 
   return (
     <FeatureLayout
+      icon="requisitions"
       title={editing ? "Edit requisition" : "Create requisition"}
       description="Request materials, services and approvals"
       className="max-w-3xl space-y-5">

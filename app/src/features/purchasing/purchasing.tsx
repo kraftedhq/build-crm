@@ -33,6 +33,7 @@ export function PurchasingPage() {
 
   return (
     <FeatureLayout
+      icon="purchasing"
       title="Purchasing"
       description="Purchase orders and supplier commitments"
       action={

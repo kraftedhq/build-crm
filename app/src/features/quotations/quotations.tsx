@@ -72,6 +72,7 @@ export function QuotationsPage() {
 
   return (
     <FeatureLayout
+      icon="quotations"
       title="Quotations"
       description="Customer quotations and lifecycle status"
       action={

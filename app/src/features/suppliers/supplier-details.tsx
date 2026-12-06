@@ -27,6 +27,7 @@ export function SupplierDetailsRoute() {
 
   return (
     <FeatureLayout
+      icon="suppliers"
       title={supplier.name}
       description="Supplier details"
       action={

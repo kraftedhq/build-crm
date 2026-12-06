@@ -60,6 +60,7 @@ export function Customers() {
 
   return (
     <FeatureLayout
+      icon="customers"
       title="Customers"
       description="Customer records and contact details"
       action={

@@ -62,6 +62,7 @@ export function SubcontractFormPage({ id }: { id?: string }) {
 
   return (
     <FeatureLayout
+      icon="subcontracts"
       title={editing ? "Edit subcontract" : "Create subcontract"}
       description="Subcontract agreements and scope of work"
       className="max-w-3xl space-y-5">

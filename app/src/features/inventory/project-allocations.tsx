@@ -15,6 +15,7 @@ export function ProjectAllocationsPage() {
 
   return (
     <FeatureLayout
+      icon="allocation"
       title="Project-based Material Allocation"
       description="Materials allocated to customer projects."
       action={

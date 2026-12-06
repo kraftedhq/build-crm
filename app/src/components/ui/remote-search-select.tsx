@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
+import { Check, ChevronDown, LoaderCircle, Search } from "lucide-react";
+import { Popover as PopoverPrimitive } from "radix-ui";
+import { getApi } from "@/services/api-service";
+
+export interface RemoteSelectOption {
+  id: string;
+  label: string;
+}
+
+interface RemoteSearchSelectProps {
+  id: string;
+  endpoint: string;
+  queryKey: string;
+  responseKey: string;
+  optionLabelKey: string;
+  value?: string;
+  selectedOption?: RemoteSelectOption;
+  placeholder: string;
+  emptyMessage?: string;
+  onValueChange: (value: string, option: RemoteSelectOption) => void;
+}
+
+export function RemoteSearchSelect({
+  id,
+  endpoint,
+  queryKey,
+  responseKey,
+  optionLabelKey,
+  value,
+  selectedOption,
+  placeholder,
+  emptyMessage = "No results found.",
+  onValueChange
+}: RemoteSearchSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [chosenOption, setChosenOption] = useState<RemoteSelectOption>();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isDebouncing = search.trim() !== debouncedSearch;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const resultsQuery = useQuery({
+    queryKey: ["remote-search-select", queryKey, debouncedSearch],
+    enabled: open && !isDebouncing && debouncedSearch.length >= 2,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: "1", per_page: "20", search: debouncedSearch });
+      const { data } = await getApi<Record<string, unknown>>(`${endpoint}?${params.toString()}`);
+      const options = data[responseKey] as Array<Record<string, unknown>> | undefined;
+      return (options ?? []).map((option) => ({
+        id: String(option.id),
+        label: String(option[optionLabelKey] ?? "")
+      }));
+    }
+  });
+
+  const displayOption =
+    value && selectedOption?.id === value
+      ? selectedOption
+      : value && chosenOption?.id === value
+        ? chosenOption
+        : undefined;
+
+  function choose(option: RemoteSelectOption) {
+    setChosenOption(option);
+    onValueChange(option.id, option);
+    setOpen(false);
+    setSearch("");
+  }
+
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <button
+          id={id}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-options`}
+          className="border-input focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:ring-[3px]">
+          <span className={cn("truncate", !displayOption && "text-muted-foreground")}>
+            {displayOption?.label ?? placeholder}
+          </span>
+          <ChevronDown className="text-muted-foreground size-4 shrink-0" />
+        </button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          align="start"
+          sideOffset={4}
+          className="bg-popover text-popover-foreground z-50 w-(--radix-popover-trigger-width) rounded-md border shadow-md outline-none"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            searchInputRef.current?.focus();
+          }}>
+          <div className="flex items-center gap-2 border-b px-3">
+            <Search className="text-muted-foreground size-4 shrink-0" />
+            <input
+              ref={searchInputRef}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search..."
+              aria-label="Search options"
+              className="placeholder:text-muted-foreground h-10 w-full bg-transparent text-sm outline-none"
+            />
+          </div>
+          <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="max-h-60 overflow-y-auto p-1">
+            {search.trim().length < 2 ? (
+              <p className="text-muted-foreground px-3 py-6 text-center text-sm">Type at least 2 characters.</p>
+            ) : isDebouncing || resultsQuery.isFetching ? (
+              <p className="text-muted-foreground flex items-center justify-center gap-2 px-3 py-6 text-sm">
+                <LoaderCircle className="size-4 animate-spin" /> Searching...
+              </p>
+            ) : resultsQuery.data?.length ? (
+              resultsQuery.data.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="option"
+                  aria-selected={value === option.id}
+                  onClick={() => choose(option)}
+                  className="hover:bg-accent hover:text-accent-foreground flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm">
+                  <Check className={cn("size-4 shrink-0", value === option.id ? "opacity-100" : "opacity-0")} />
+                  <span className="truncate">{option.label}</span>
+                </button>
+              ))
+            ) : (
+              <p className="text-muted-foreground px-3 py-6 text-center text-sm">
+                {resultsQuery.isError ? "Search failed. Try again." : emptyMessage}
+              </p>
+            )}
+          </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
+}

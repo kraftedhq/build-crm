@@ -59,11 +59,12 @@ export function WorkActivitiesPage() {
 
   return (
     <FeatureLayout
+      icon="activities"
       title="Work Activities"
       description="Move project work through each stage."
       action={
         <>
-          <div className="inline-flex rounded-md border p-0.5" aria-label="Work activity view">
+          <div className="inline-flex rounded-md border border-gray-300 p-0.5" aria-label="Work activity view">
             <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}>
               <Columns3 aria-hidden="true" />
               Board
@@ -350,7 +351,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
           <textarea
             id="tools_needed"
             name="tools_needed"
-            className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
             defaultValue={activity?.tools_needed ?? ""}
           />
         </div>
@@ -359,7 +360,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
           <textarea
             id="description"
             name="description"
-            className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
             defaultValue={activity?.description ?? ""}
           />
         </div>
@@ -368,7 +369,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
           <textarea
             id="notes"
             name="notes"
-            className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
             defaultValue={activity?.notes ?? ""}
           />
         </div>

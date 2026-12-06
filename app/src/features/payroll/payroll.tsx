@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -49,6 +49,7 @@ export function PayrollPage() {
 
   return (
     <FeatureLayout
+      icon="payroll"
       title="Payroll"
       description="Administrative payroll periods and payments."
       action={
@@ -180,7 +181,7 @@ export function PayrollFormPage({ number }: { number?: string }) {
     return <p className="text-destructive text-sm">Could not load this payroll record.</p>;
 
   return (
-    <FeatureLayout title={editing ? "Edit payroll" : "Create payroll"} className="max-w-3xl space-y-5">
+    <FeatureLayout icon="payroll" title={editing ? "Edit payroll" : "Create payroll"} className="max-w-3xl space-y-5">
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="personnel_id">Personnel</Label>
@@ -284,7 +285,7 @@ export function PayrollFormPage({ number }: { number?: string }) {
               <textarea
                 id="notes"
                 {...field}
-                className="border-input bg-background min-h-24 w-full rounded-md border px-3 py-2 text-sm"
+                className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
               />
             )}
           />
@@ -302,7 +303,4 @@ export function PayrollFormPage({ number }: { number?: string }) {
   );
 }
 
-export function PayrollEditPage() {
-  const { id } = useParams({ from: "/dashboard/payroll/edit/$id" });
-  return <PayrollFormPage number={id} />;
-}
+export { PayrollEditPage } from "./payroll-form";

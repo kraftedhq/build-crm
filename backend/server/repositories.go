@@ -16,6 +16,7 @@ type ResourceRepositories struct {
 	Material           crm.MaterialRepository
 	Supplier           crm.SupplierRepository
 	Personnel          crm.PersonnelRepository
+	Department         crm.DepartmentRepository
 	Quotation          crm.QuotationRepository
 	QuotationLine      crm.QuotationLineRepository
 	WorkActivity       crm.WorkActivityRepository
@@ -27,6 +28,7 @@ type ResourceRepositories struct {
 	Requisition        crm.RequisitionRepository
 	PurchaseOrder      crm.PurchaseOrderRepository
 	Bid                crm.BidRepository
+	Project            crm.ProjectRepository
 	Subcontract        crm.SubcontractRepository
 	Payroll            crm.PayrollRepository
 	DashboardMetrics   crm.DashboardMetricsRepository

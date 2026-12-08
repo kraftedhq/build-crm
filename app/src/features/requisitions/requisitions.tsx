@@ -12,7 +12,9 @@ import type { Requisition } from "@/types";
 
 export function RequisitionsPage() {
   const confirmDialog = useConfirmDialog();
-  const { data, isLoading, isError } = useGetRequest<Requisition[]>("requisitions", "requisitions");
+  const { data, isLoading, isError } = useGetRequest<Requisition[]>("requisitions", "requisitions", {
+    queryKey: "requisitions"
+  });
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => deleteApi(`requisitions/${id}`),

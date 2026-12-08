@@ -27,11 +27,29 @@ export interface CustomerPayload {
   status?: string;
 }
 
+export type ProjectStatus = "PLANNED" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
+
+export interface Project {
+  id: string;
+  customer_id?: string | null;
+  name: string;
+  description?: string;
+  status: ProjectStatus;
+  address?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  budget: number;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type ProjectPayload = Omit<Project, "id" | "status" | "created_at" | "updated_at">;
+
 export interface CustomerQuotation {
   generated_quotation_number: string;
   created_at: string;
   status: string;
-  building_type: string;
   no_of_bays: number;
   bay_size: number;
   building_width: number;
@@ -41,6 +59,16 @@ export interface CustomerQuotation {
   roof_shape: string;
   quotation_total: number;
 }
+
+export const quotationStatuses = [
+  { value: "ALL", label: "All statuses" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "SENT", label: "Sent" },
+  { value: "REVISED", label: "Revised" },
+  { value: "EXPIRED", label: "Expired" },
+  { value: "CANCELLED", label: "Cancelled" },
+  { value: "CONVERTED", label: "Converted" }
+];
 
 export type SupplierStatus = "ACTIVE" | "INACTIVE";
 
@@ -149,7 +177,10 @@ export interface Quotation {
   quotation_number?: string;
   created_at: string;
   updated_at?: string;
-  customer: string;
+  customer?: string;
+  customer_details?: Customer;
+  first_name?: string;
+  other_name?: string;
   status: QuotationStatus | string;
   email_address?: string;
   phone_number?: string;
@@ -157,10 +188,23 @@ export interface Quotation {
   postal_code?: string;
   city?: string;
   province?: string;
-  building_type?: string;
 }
 
 export interface QuotationPayload {
+  quotation_number?: string;
+  salesperson_id?: string;
+  issue_date?: string;
+  valid_until?: string;
+  reference?: string;
+  title?: string;
+  discount_type?: "PERCENT" | "AMOUNT";
+  discount_value?: number;
+  shipping_charges?: number;
+  adjustment?: number;
+  notes?: string;
+  terms_and_conditions?: string;
+  customer_id: string;
+  customer_details: Customer;
   first_name: string;
   other_name: string;
   email_address: string;
@@ -169,9 +213,28 @@ export interface QuotationPayload {
   street_address: string;
   city: string;
   province: string;
-  quotation_total: number;
   postal_code: string;
-  building_type: string;
+  currency_code: string;
+  subtotal: number;
+  discount_total: number;
+  tax_total: number;
+  grand_total: number;
+  lines: Array<{
+    kind: "item" | "header" | "subtotal";
+    line_number: number;
+    description: string;
+    item_code: string;
+    unit_of_measure: string;
+    quantity: number;
+    unit_price: number;
+    discount_type: string;
+    discount_value: number;
+    discount_amount: number;
+    tax_rate: number;
+    tax_amount: number;
+    line_subtotal: number;
+    line_total: number;
+  }>;
 }
 
 export interface ProjectAllocation {
@@ -199,6 +262,8 @@ export interface WorkActivity {
   position?: number;
   customer_number: string;
   address: string;
+  epic?: string;
+  number?: string;
   description: string;
   assigned_person: string;
   assigned_person_name?: string;
@@ -214,6 +279,7 @@ export interface WorkActivity {
 
 export interface WorkActivityColumn {
   id: string;
+  number?: string;
   name: string;
   stage: WorkActivityStage;
   position: number;
@@ -222,7 +288,15 @@ export interface WorkActivityColumn {
 
 export type WorkActivityPayload = Omit<WorkActivity, "id" | "number" | "assigned_person_name" | "in_charge_name">;
 
-export type PersonnelStatus = "ACTIVE" | "INACTIVE";
+export type PersonnelStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "ON_LEAVE" | "TERMINATED";
+
+export const PERSONNEL_STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "SUSPENDED", label: "Suspended" },
+  { value: "ON_LEAVE", label: "On leave" },
+  { value: "TERMINATED", label: "Terminated" }
+] as const;
 
 export const PERSONNEL_GENDER_OPTIONS = [
   { value: "MALE", label: "Male" },
@@ -233,6 +307,20 @@ export const PERSONNEL_GENDER_OPTIONS = [
 ] as const;
 
 export type PersonnelGender = (typeof PERSONNEL_GENDER_OPTIONS)[number]["value"];
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string;
+  headed_by: string | null;
+  personnel_count: number;
+  head?: Personnel | null;
+  personnel?: Personnel[] | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type DepartmentPayload = Pick<Department, "name" | "description" | "headed_by">;
 
 export interface Personnel {
   id: string;

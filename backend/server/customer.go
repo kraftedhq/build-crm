@@ -41,6 +41,10 @@ func (r *customerRequest) Validate() error {
 		return err
 	}
 
+	if r.Status == "" {
+		r.Status = crm.CustomerStatusACTIVE
+	}
+
 	if !r.Status.IsValid() {
 		return crm.ErrInvalidCustomerStatus
 	}
@@ -66,8 +70,18 @@ func (h *customerHandler) listAll(
 	r *http.Request,
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
+	options := &crm.FindCustomerOptions{Paginator: p, Search: r.URL.Query().Get("search")}
 
-	items, total, err := h.repo.ListAll(ctx, &crm.FindCustomerOptions{Paginator: p})
+	if statusParam := r.URL.Query().Get("status"); statusParam != "" {
+		status, err := crm.ParseCustomerStatus(statusParam)
+		if err != nil {
+			return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+		}
+
+		options.Status = status
+	}
+
+	items, total, err := h.repo.ListAll(ctx, options)
 	if err != nil {
 		logger.Error("could not list customers", zap.Error(err))
 

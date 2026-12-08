@@ -19,7 +19,10 @@ const details: Array<{ label: string; key: keyof Supplier }> = [
 
 export function SupplierDetailsRoute() {
   const { id } = useParams({ from: "/dashboard/suppliers/$id" });
-  const { data, isLoading, isError } = useGetRequest<Supplier>(`suppliers/${id}`, `supplier-${id}`, { id });
+  const { data, isLoading, isError } = useGetRequest<Supplier>(`suppliers/${id}`, `supplier-${id}`, {
+    id,
+    queryKey: "supplier"
+  });
   const supplier = data?.data;
 
   if (isLoading) return <p className="text-muted-foreground text-sm">Loading supplier...</p>;

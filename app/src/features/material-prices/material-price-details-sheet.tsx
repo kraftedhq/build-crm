@@ -38,7 +38,7 @@ export function MaterialPriceDetailsSheet({ number, name }: MaterialPriceDetails
         ) : isError || !material ? (
           <p className="text-destructive p-4 text-sm">Could not load this material price.</p>
         ) : (
-          <dl className="grid gap-5 p-4">
+          <dl className="grid flex-1 gap-5 p-4">
             <div>
               <dt className="text-muted-foreground text-sm">Name</dt>
               <dd className="mt-1 text-sm font-medium">{material.name}</dd>

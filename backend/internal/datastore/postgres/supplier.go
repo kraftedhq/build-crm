@@ -46,7 +46,7 @@ func (r *supplierRepo) List(
 	}
 
 	if opts.Name != "" {
-		query = query.Where("name = ?", opts.Name)
+		query = query.Where("name ILIKE ?", "%"+opts.Name+"%")
 	}
 
 	if opts.EmailAddress != "" {
@@ -90,8 +90,8 @@ func (r *supplierRepo) ListAll(
 	}
 
 	if opts.Name != "" {
-		countQuery = countQuery.Where("name = ?", opts.Name)
-		query = query.Where("name = ?", opts.Name)
+		countQuery = countQuery.Where("name ILIKE ?", "%"+opts.Name+"%")
+		query = query.Where("name ILIKE ?", "%"+opts.Name+"%")
 	}
 
 	if opts.EmailAddress != "" {

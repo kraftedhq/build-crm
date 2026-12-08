@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   ArrowLeftRightIcon,
+  Briefcase01Icon,
   Building02Icon,
   ClipboardListIcon,
   Coins01Icon,
@@ -24,7 +25,9 @@ const featureIcons = {
   activities: Wrench01Icon,
   allocation: PackageReceiveIcon,
   bidding: GavelIcon,
+  projects: Briefcase01Icon,
   customers: UserMultiple03Icon,
+  departments: Building02Icon,
   inventory: Package02Icon,
   materials: Coins01Icon,
   payroll: MoneyBag02Icon,

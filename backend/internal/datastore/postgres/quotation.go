@@ -4,6 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -23,12 +26,36 @@ func (r *quotationRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(quotation).Returning("*").Exec(ctx)
+	tx, err := r.inner.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	quotationNumber, err := generateQuotationNumber(ctx, tx, quotation.TenantID, quotation.QuotationNumber)
+	if err != nil {
+		return nil, err
+	}
+
+	quotation.QuotationNumber = quotationNumber
+
+	_, err = tx.NewInsert().Model(quotation).Returning("*").Exec(ctx)
 	if err != nil {
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrQuotationExists
 		}
 
+		return nil, err
+	}
+
+	for index := range quotation.Lines {
+		quotation.Lines[index].QuotationID = quotation.ID
+		if _, err := tx.NewInsert().Model(&quotation.Lines[index]).Returning("*").Exec(ctx); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
@@ -50,19 +77,19 @@ func (r *quotationRepo) List(
 		Relation("Lines").
 		Relation("Parties")
 	if opts.ID != uuid.Nil {
-		query = query.Where("id = ?", opts.ID)
+		query = query.Where("quotation.id = ?", opts.ID)
 	}
 
 	if opts.TenantID != "" {
-		query = query.Where("tenant_id = ?", opts.TenantID)
+		query = query.Where("quotation.tenant_id = ?", opts.TenantID)
 	}
 
 	if opts.CustomerID != uuid.Nil {
-		query = query.Where("customer_id = ?", opts.CustomerID)
+		query = query.Where("quotation.customer_id = ?", opts.CustomerID)
 	}
 
 	if opts.Status != "" {
-		query = query.Where("status = ?", opts.Status)
+		query = query.Where("quotation.status = ?", opts.Status)
 	}
 
 	if err := query.Scan(ctx); err != nil {
@@ -93,23 +120,23 @@ func (r *quotationRepo) ListAll(
 		Relation("Parties")
 
 	if opts.ID != uuid.Nil {
-		countQuery = countQuery.Where("id = ?", opts.ID)
-		query = query.Where("id = ?", opts.ID)
+		countQuery = countQuery.Where("quotation.id = ?", opts.ID)
+		query = query.Where("quotation.id = ?", opts.ID)
 	}
 
 	if opts.TenantID != "" {
-		countQuery = countQuery.Where("tenant_id = ?", opts.TenantID)
-		query = query.Where("tenant_id = ?", opts.TenantID)
+		countQuery = countQuery.Where("quotation.tenant_id = ?", opts.TenantID)
+		query = query.Where("quotation.tenant_id = ?", opts.TenantID)
 	}
 
 	if opts.CustomerID != uuid.Nil {
-		countQuery = countQuery.Where("customer_id = ?", opts.CustomerID)
-		query = query.Where("customer_id = ?", opts.CustomerID)
+		countQuery = countQuery.Where("quotation.customer_id = ?", opts.CustomerID)
+		query = query.Where("quotation.customer_id = ?", opts.CustomerID)
 	}
 
 	if opts.Status != "" {
-		countQuery = countQuery.Where("status = ?", opts.Status)
-		query = query.Where("status = ?", opts.Status)
+		countQuery = countQuery.Where("quotation.status = ?", opts.Status)
+		query = query.Where("quotation.status = ?", opts.Status)
 	}
 
 	total, err := countQuery.Count(ctx)
@@ -367,4 +394,36 @@ func (r *quotationSequenceRepo) Update(
 	}
 
 	return sequence, nil
+}
+
+func generateQuotationNumber(ctx context.Context, tx bun.Tx, tenantID, requestedNumber string) (string, error) {
+	if requestedNumber != "" {
+		return requestedNumber, nil
+	}
+
+	currentYear := time.Now().UTC().Year()
+	sequence := new(crm.QuotationSequence)
+
+	err := tx.NewRaw(`
+		INSERT INTO quotation_sequences
+			(tenant_id, prefix, year, start_number, padding, include_year, reset_period, last_number)
+		VALUES (?, 'QT', ?, 1, 6, FALSE, 'YEARLY', 1)
+		ON CONFLICT (tenant_id, prefix, year)
+		DO UPDATE SET
+			last_number = GREATEST(quotation_sequences.last_number + 1, quotation_sequences.start_number),
+			updated_at = CURRENT_TIMESTAMP
+		RETURNING *
+	`, tenantID, currentYear).Scan(ctx, sequence)
+	if err != nil {
+		return "", err
+	}
+
+	parts := []string{sequence.Prefix}
+	if sequence.IncludeYear {
+		parts = append(parts, fmt.Sprintf("%d", currentYear))
+	}
+
+	parts = append(parts, fmt.Sprintf("%0*d", sequence.Padding, sequence.LastNumber))
+
+	return strings.Join(parts, "-"), nil
 }

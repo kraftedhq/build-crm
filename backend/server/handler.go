@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"net/http"
+	"reflect"
+	"runtime"
 
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
@@ -43,6 +45,16 @@ func WrapCRMHTTPHandler(
 	spanName string,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		functionName := "unknown"
+
+		if pc := reflect.ValueOf(handler).Pointer(); pc != 0 {
+			if fn := runtime.FuncForPC(pc); fn != nil {
+				functionName = fn.Name()
+			}
+		}
+
+		r.Header.Set("X-Handler-Function", functionName)
+
 		rid := uuid.NewString()
 		ctx := withRequestID(r.Context(), rid)
 
@@ -55,6 +67,11 @@ func WrapCRMHTTPHandler(
 
 		ctx, span, _ := getTracer(ctx, r, spanName, cfg.Otel.IsEnabled)
 		defer span.End()
+
+		// Set the handler function name on the span for access logging
+		if fn := runtime.FuncForPC(reflect.ValueOf(handler).Pointer()); fn != nil {
+			span.SetName(fn.Name())
+		}
 
 		resp, status := handler(ctx, span, logger, w, r)
 		switch status {

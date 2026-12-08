@@ -16,7 +16,7 @@ type WorkActivity struct {
 	Title               string            `json:"title"                     bun:"title,notnull,type:varchar(255)"`
 	Stage               WorkActivityStage `json:"stage"                     bun:"stage,notnull,type:varchar(50),default:'PLANNED'"`
 	Position            int               `json:"position"                  bun:"position,notnull,default:0"`
-	CustomerID          uuid.UUID         `json:"customer_id"               bun:"customer_id,type:uuid"`
+	CustomerID          uuid.UUID         `json:"customer_id"               bun:"customer_id,type:uuid,nullzero"`
 	Address             string            `json:"address"                   bun:"address,type:varchar(500)"`
 	Description         string            `json:"description"               bun:"description,type:text"`
 	AssignedPerson      string            `json:"assigned_person"           bun:"assigned_person,notnull,type:varchar(36)"`

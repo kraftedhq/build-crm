@@ -26,8 +26,13 @@ export function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
   const url = searchTerm
     ? `customers/search?query=${encodeURIComponent(searchTerm)}`
-    : `customers?page=${page}&limit=${PAGE_SIZE}&status=${encodeURIComponent(status)}`;
-  const { data, isError, isLoading } = useGetRequest<Customer[]>(url, "customers", { page, status, searchTerm });
+    : `customers?page=${page}&per_page=${PAGE_SIZE}&status=${encodeURIComponent(status)}`;
+  const { data, isError, isLoading } = useGetRequest<Customer[]>(url, "customers", {
+    page,
+    status,
+    searchTerm,
+    queryKey: "customers"
+  });
   const queryClient = useQueryClient();
   const deleteCustomer = useMutation({
     mutationFn: (id: string) => deleteApi(`customers/${id}`),

@@ -85,6 +85,18 @@ func (r *customerRepo) ListAll(
 		query = query.Where("email_address = ?", opts.Email)
 	}
 
+	if opts.Search != "" {
+		pattern := "%" + opts.Search + "%"
+		searchClause := "(first_name ILIKE ? OR other_name ILIKE ? OR email_address ILIKE ? OR (first_name || ' ' || other_name) ILIKE ?)"
+		countQuery = countQuery.Where(searchClause, pattern, pattern, pattern, pattern)
+		query = query.Where(searchClause, pattern, pattern, pattern, pattern)
+	}
+
+	if opts.Status.IsValid() {
+		countQuery = countQuery.Where("status = ?", opts.Status)
+		query = query.Where("status = ?", opts.Status)
+	}
+
 	total, err := countQuery.Count(ctx)
 	if err != nil {
 		return nil, 0, err

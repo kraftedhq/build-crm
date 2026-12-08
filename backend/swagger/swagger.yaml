@@ -35,6 +35,60 @@ components:
       x-enum-varnames:
       - CustomerStatusACTIVE
       - CustomerStatusINACTIVE
+    crm.DashboardMetrics:
+      properties:
+        active_personnel:
+          type: integer
+        deposit_required_quotations:
+          type: integer
+        draft_quotations:
+          type: integer
+        in_progress_activities:
+          type: integer
+        inventory_items:
+          type: integer
+        low_stock_items:
+          type: integer
+        pending_approval_quotations:
+          type: integer
+        pending_review_quotations:
+          type: integer
+        personnel:
+          type: integer
+        planned_activities:
+          type: integer
+        stock_in:
+          type: integer
+        stock_out:
+          type: integer
+        warehouses:
+          type: integer
+        work_activities:
+          type: integer
+      type: object
+    crm.Department:
+      properties:
+        created_at:
+          type: string
+        description:
+          type: string
+        head:
+          $ref: '#/components/schemas/crm.Personnel'
+        headed_by:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        personnel:
+          items:
+            $ref: '#/components/schemas/crm.Personnel'
+          type: array
+        personnel_count:
+          type: integer
+        updated_at:
+          type: string
+      type: object
     crm.Material:
       properties:
         created_at:
@@ -56,7 +110,13 @@ components:
           type: string
         department:
           type: string
+        department_details:
+          $ref: '#/components/schemas/crm.Department'
+        department_id:
+          type: string
         email:
+          type: string
+        gender:
           type: string
         id:
           type: string
@@ -85,6 +145,8 @@ components:
       - PersonnelStatusINACTIVE
     crm.Quotation:
       properties:
+        adjustment:
+          type: number
         alternative_street_address:
           type: string
         building_type:
@@ -108,6 +170,10 @@ components:
         delivery_period:
           type: string
         discount_total:
+          type: number
+        discount_type:
+          type: string
+        discount_value:
           type: number
         email_address:
           type: string
@@ -139,10 +205,16 @@ components:
           type: string
         province:
           type: string
+        quotation_number:
+          type: string
         reference:
+          type: string
+        salesperson_id:
           type: string
         sent_at:
           type: string
+        shipping_charges:
+          type: number
         status:
           $ref: '#/components/schemas/crm.QuotationStatus'
         street_address:
@@ -161,8 +233,6 @@ components:
           type: string
         valid_until:
           type: string
-      required:
-      - building_type
       type: object
     crm.QuotationLine:
       properties:
@@ -179,6 +249,8 @@ components:
         id:
           type: string
         item_code:
+          type: string
+        kind:
           type: string
         line_number:
           type: integer
@@ -480,8 +552,48 @@ components:
       required:
       - message
       type: object
+    server.dashboardMetricsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/crm.DashboardMetrics'
+        message:
+          type: string
+      required:
+      - message
+      type: object
     server.deletedAPIResponse:
       properties:
+        message:
+          type: string
+      required:
+      - message
+      type: object
+    server.departmentListResponse:
+      properties:
+        departments:
+          items:
+            $ref: '#/components/schemas/crm.Department'
+          type: array
+        message:
+          type: string
+        meta:
+          $ref: '#/components/schemas/server.meta'
+      required:
+      - message
+      type: object
+    server.departmentRequest:
+      properties:
+        description:
+          type: string
+        headed_by:
+          type: string
+        name:
+          type: string
+      type: object
+    server.departmentResponse:
+      properties:
+        department:
+          $ref: '#/components/schemas/crm.Department'
         message:
           type: string
       required:
@@ -495,6 +607,128 @@ components:
           type: string
         user:
           $ref: '#/components/schemas/server.User'
+      required:
+      - message
+      type: object
+    server.inventoryAllocationData:
+      properties:
+        allocation_date:
+          type: string
+        id:
+          type: string
+        material_id:
+          type: string
+        material_name:
+          type: string
+        project_id:
+          type: string
+        quantity:
+          type: number
+        status:
+          type: string
+        warehouse_id:
+          type: string
+        warehouse_name:
+          type: string
+      type: object
+    server.inventoryAllocationListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.inventoryAllocationData'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
+      required:
+      - message
+      type: object
+    server.inventoryItemData:
+      properties:
+        id:
+          type: string
+        low_stock:
+          type: boolean
+        material_name:
+          type: string
+        material_number:
+          type: string
+        quantity:
+          type: number
+        reorder_level:
+          type: number
+        warehouse_name:
+          type: string
+        warehouse_number:
+          type: string
+      type: object
+    server.inventoryItemListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.inventoryItemData'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
+      required:
+      - message
+      type: object
+    server.inventoryMovementData:
+      properties:
+        id:
+          type: string
+        material_name:
+          type: string
+        movement_date:
+          type: string
+        movement_type:
+          type: string
+        notes:
+          type: string
+        quantity:
+          type: number
+        reference:
+          type: string
+        warehouse_name:
+          type: string
+      type: object
+    server.inventoryMovementListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.inventoryMovementData'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
+      required:
+      - message
+      type: object
+    server.inventoryWarehouseData:
+      properties:
+        id:
+          type: string
+        location:
+          type: string
+        name:
+          type: string
+        total_square_metres:
+          type: number
+      type: object
+    server.inventoryWarehouseListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.inventoryWarehouseData'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
       required:
       - message
       type: object
@@ -516,6 +750,27 @@ components:
         password:
           type: string
       type: object
+    server.managedUserData:
+      properties:
+        email:
+          type: string
+        first_name:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        number:
+          type: string
+        other_name:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+      type: object
     server.materialListResponse:
       properties:
         materials:
@@ -526,6 +781,43 @@ components:
           type: string
         meta:
           $ref: '#/components/schemas/server.meta'
+      required:
+      - message
+      type: object
+    server.materialPrice:
+      properties:
+        created_at:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        number:
+          type: string
+        unit_cost:
+          type: number
+        updated_at:
+          type: string
+      type: object
+    server.materialPriceListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.materialPrice'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
+      required:
+      - message
+      type: object
+    server.materialPriceResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/server.materialPrice'
+        message:
+          type: string
       required:
       - message
       type: object
@@ -586,6 +878,8 @@ components:
           type: string
         email:
           type: string
+        gender:
+          type: string
         job_title:
           type: string
         name:
@@ -641,6 +935,8 @@ components:
           type: number
         item_code:
           type: string
+        kind:
+          type: string
         line_number:
           type: integer
         line_subtotal:
@@ -692,6 +988,8 @@ components:
       type: object
     server.quotationRequest:
       properties:
+        adjustment:
+          type: number
         alternative_street_address:
           type: string
         building_type:
@@ -713,6 +1011,10 @@ components:
         delivery_period:
           type: string
         discount_total:
+          type: number
+        discount_type:
+          type: string
+        discount_value:
           type: number
         email_address:
           type: string
@@ -742,10 +1044,16 @@ components:
           type: string
         province:
           type: string
+        quotation_number:
+          type: string
         reference:
+          type: string
+        salesperson_id:
           type: string
         sent_at:
           type: string
+        shipping_charges:
+          type: number
         status:
           $ref: '#/components/schemas/crm.QuotationStatus'
         street_address:
@@ -833,6 +1141,19 @@ components:
       required:
       - message
       type: object
+    server.updateManagedUserRequest:
+      properties:
+        first_name:
+          type: string
+        other_name:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          $ref: '#/components/schemas/crm.UserStatus'
+      type: object
     server.updateUserRequest:
       properties:
         full_name:
@@ -841,6 +1162,28 @@ components:
           type: string
         phone:
           type: string
+      type: object
+    server.userManagementListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.managedUserData'
+          type: array
+        message:
+          type: string
+        total:
+          type: integer
+      required:
+      - message
+      type: object
+    server.userManagementResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/server.managedUserData'
+        message:
+          type: string
+      required:
+      - message
       type: object
     server.warehouseListResponse:
       properties:
@@ -873,6 +1216,71 @@ components:
       required:
       - message
       type: object
+    server.workActivityBoardActivity:
+      properties:
+        address:
+          type: string
+        assigned_person:
+          type: string
+        created_at:
+          type: string
+        customer_id:
+          type: string
+        description:
+          type: string
+        estimate:
+          type: number
+        estimated_completion_date:
+          type: string
+        id:
+          type: string
+        in_charge:
+          type: string
+        notes:
+          type: string
+        number:
+          type: string
+        people_involved:
+          type: string
+        position:
+          type: integer
+        stage:
+          $ref: '#/components/schemas/crm.WorkActivityStage'
+        start_date:
+          type: string
+        title:
+          type: string
+        tools_needed:
+          type: string
+        updated_at:
+          type: string
+      type: object
+    server.workActivityBoardColumn:
+      properties:
+        activities:
+          items:
+            $ref: '#/components/schemas/server.workActivityBoardActivity'
+          type: array
+        name:
+          type: string
+        number:
+          type: string
+        position:
+          type: integer
+        stage:
+          $ref: '#/components/schemas/crm.WorkActivityStage'
+      type: object
+    server.workActivityBoardResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/server.workActivityBoardColumn'
+          type: array
+        message:
+          type: string
+      required:
+      - message
+      type: object
     server.workActivityRequest:
       properties:
         address:
@@ -880,6 +1288,8 @@ components:
         assigned_person:
           type: string
         customer_id:
+          type: string
+        customer_number:
           type: string
         description:
           type: string
@@ -1385,6 +1795,408 @@ paths:
       - ApiKeyAuth: []
       tags:
       - Customers
+  /v1/departments/:
+    get:
+      description: List departments with pagination.
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        schema:
+          type: integer
+      - description: Items per page
+        in: query
+        name: per_page
+        schema:
+          type: integer
+      - description: Search departments by name
+        in: query
+        name: search
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.departmentListResponse'
+          description: Departments fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch departments
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Departments
+    post:
+      description: Create a department.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/server.departmentRequest'
+        description: Department details
+        required: true
+        x-originalParamName: department
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.departmentResponse'
+          description: Department created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid request body
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not create department
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Departments
+  /v1/departments/{reference}:
+    delete:
+      description: Delete a department.
+      parameters:
+      - description: Department reference
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.deletedAPIResponse'
+          description: Department deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid department id
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Department not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not delete department
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Departments
+    get:
+      description: Fetch a department by reference.
+      parameters:
+      - description: Department reference
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.departmentResponse'
+          description: Department fetched
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid department id
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Department not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch department
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Departments
+    patch:
+      description: Update a department.
+      parameters:
+      - description: Department reference
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/server.departmentRequest'
+        description: Updated department details
+        required: true
+        x-originalParamName: department
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.departmentResponse'
+          description: Department updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid request body or department id
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Department not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not update department
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Departments
+  /v1/inventory:
+    get:
+      description: List inventory items with material and warehouse names.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.inventoryItemListResponse'
+          description: Inventory fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch inventory
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Inventory
+  /v1/inventory/allocations:
+    get:
+      description: List material allocations with material and warehouse names.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.inventoryAllocationListResponse'
+          description: Material allocations fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch material allocations
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Inventory
+  /v1/inventory/movements:
+    get:
+      description: List stock movements with material and warehouse names.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.inventoryMovementListResponse'
+          description: Stock movements fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch stock movements
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Inventory
+  /v1/inventory/warehouses:
+    get:
+      description: List warehouses for inventory forms.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.inventoryWarehouseListResponse'
+          description: Inventory warehouses fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch inventory warehouses
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Inventory
+  /v1/material-prices:
+    get:
+      description: List material prices with pagination.
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        schema:
+          type: integer
+      - description: Items per page
+        in: query
+        name: per_page
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.materialPriceListResponse'
+          description: Material prices fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch material prices
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Materials
+  /v1/material-prices/{reference}:
+    get:
+      description: Fetch a material price by reference.
+      parameters:
+      - description: Material reference
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.materialPriceResponse'
+          description: Material price fetched
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid material id
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Material not found
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Materials
   /v1/materials/:
     get:
       description: List materials with pagination.
@@ -1584,6 +2396,32 @@ paths:
       - ApiKeyAuth: []
       tags:
       - Materials
+  /v1/metrics:
+    get:
+      description: Fetch aggregate metrics for the dashboard.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.dashboardMetricsResponse'
+          description: Dashboard metrics fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch dashboard metrics
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Dashboard
   /v1/personnel/:
     get:
       description: List personnel with pagination.
@@ -1598,6 +2436,11 @@ paths:
         name: per_page
         schema:
           type: integer
+      - description: Search personnel by name or email
+        in: query
+        name: search
+        schema:
+          type: string
       responses:
         "200":
           content:
@@ -2153,6 +2996,147 @@ paths:
       - ApiKeyAuth: []
       tags:
       - Suppliers
+  /v1/users:
+    get:
+      description: List all CRM users.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.userManagementListResponse'
+          description: Users fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Administrator access required
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch users
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Users
+  /v1/users/{reference}:
+    get:
+      description: Fetch a CRM user by ID.
+      parameters:
+      - description: User ID
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.userManagementResponse'
+          description: User fetched
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid user ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Administrator access required
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: User not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch user
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Users
+    patch:
+      description: Update a CRM user's name, phone, role, and status.
+      parameters:
+      - description: User ID
+        in: path
+        name: reference
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/server.updateManagedUserRequest'
+        description: Updated user details
+        required: true
+        x-originalParamName: user
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.userManagementResponse'
+          description: User updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Invalid user ID or request body
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Administrator access required
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: User not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not update user
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Users
   /v1/warehouses/:
     get:
       description: List warehouses with pagination.
@@ -2511,6 +3495,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/server.APIStatus'
           description: Could not update work activity
+      security:
+      - ApiKeyAuth: []
+      tags:
+      - Work Activities
+  /v1/work-activities/board:
+    get:
+      description: Fetch work activities grouped into board columns.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.workActivityBoardResponse'
+          description: Work activity board fetched
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.APIStatus'
+          description: Could not fetch work activity board
       security:
       - ApiKeyAuth: []
       tags:

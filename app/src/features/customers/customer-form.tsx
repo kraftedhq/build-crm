@@ -49,7 +49,7 @@ export function CustomerForm({ number }: { number?: string }) {
   const { data, isLoading, isError } = useGetRequest<Customer>(
     number ? `customers/${number}` : "",
     `customer-${number}`,
-    { number, enabled: isEditing }
+    { number, enabled: isEditing, queryKey: "customer" }
   );
   const createCustomer = usePostRequest({ url: "customers", queryKey: "customers" });
   const updateCustomer = usePatchRequest<CustomerPayload>({ url: `customers/${number}`, queryKey: "customers" });
@@ -95,12 +95,13 @@ export function CustomerForm({ number }: { number?: string }) {
     try {
       if (number) {
         await updateCustomer.mutateAsync(payload);
+
         notifySuccess("Customer updated");
       } else {
         await createCustomer.mutateAsync(payload);
         notifySuccess("Customer created");
+        reset();
       }
-      await navigate({ to: "/dashboard/customers" });
     } catch {
       notifyError(`Customer could not be ${isEditing ? "updated" : "created"}`);
     }
@@ -109,7 +110,7 @@ export function CustomerForm({ number }: { number?: string }) {
   const onSubmit = async (values: CustomerFormValues) => {
     await saveCustomer({
       ...values,
-      status: number ? values.status : undefined
+      status: values.status ?? "ACTIVE"
     });
   };
 

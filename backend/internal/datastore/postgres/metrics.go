@@ -12,7 +12,9 @@ type dashboardMetricsRepo struct {
 }
 
 func NewDashboardMetricsRepository(db *bun.DB) crm.DashboardMetricsRepository {
-	return &dashboardMetricsRepo{inner: db}
+	return &dashboardMetricsRepo{
+		inner: db,
+	}
 }
 
 func (r *dashboardMetricsRepo) GetDashboardMetrics(
@@ -30,6 +32,15 @@ func (r *dashboardMetricsRepo) GetDashboardMetrics(
 			0::bigint AS deposit_required_quotations,
 			0::bigint AS pending_approval_quotations,
 			(SELECT COUNT(*) FROM warehouses WHERE deleted_at IS NULL) AS warehouses,
+			(SELECT COUNT(*) FROM departments WHERE deleted_at IS NULL) AS departments,
+			(SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL) AS customers,
+			(SELECT COUNT(*) FROM suppliers WHERE deleted_at IS NULL) AS suppliers,
+			(SELECT COUNT(*) FROM materials WHERE deleted_at IS NULL) AS materials,
+			(SELECT COUNT(*) FROM bids WHERE deleted_at IS NULL) AS bids,
+			(SELECT COUNT(*) FROM requisitions WHERE deleted_at IS NULL) AS requisitions,
+			(SELECT COUNT(*) FROM purchase_orders WHERE deleted_at IS NULL) AS purchase_orders,
+			(SELECT COUNT(*) FROM subcontracts WHERE deleted_at IS NULL) AS subcontracts,
+			(SELECT COUNT(*) FROM payroll WHERE deleted_at IS NULL) AS payroll,
 			(SELECT COUNT(*) FROM inventory_items WHERE deleted_at IS NULL) AS inventory_items,
 			(SELECT COUNT(*) FROM stock_movements WHERE deleted_at IS NULL AND movement_type = 'IN') AS stock_in,
 			(SELECT COUNT(*) FROM stock_movements WHERE deleted_at IS NULL AND movement_type = 'OUT') AS stock_out,

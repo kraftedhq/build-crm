@@ -15,10 +15,10 @@ const useGetRequest = <TData = unknown,>(initialUrl: string, queryKey: string, q
     staleTime: Infinity,
     queryFn: async () => {
       const { data: response } = await getApi<GetResponse<TData>>(initialUrl);
-      const responseKey = queryOptions?.responseKey ?? "data";
+      const queryKey = queryOptions?.queryKey ?? "data";
 
       return {
-        data: response[responseKey] as TData | undefined,
+        data: response[queryKey] as TData | undefined,
         total: response.total ?? response.meta?.paging?.total ?? null
       };
     }

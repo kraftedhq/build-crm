@@ -18,6 +18,8 @@ type quotationHandler struct{ repo crm.QuotationRepository }
 type quotationRequest struct {
 	GenericRequest
 	TenantID                 string                    `json:"tenant_id"`
+	QuotationNumber          string                    `json:"quotation_number"`
+	SalespersonID            string                    `json:"salesperson_id"`
 	CustomerID               uuid.UUID                 `json:"customer_id"`
 	Status                   crm.QuotationStatus       `json:"status"`
 	CurrencyCode             string                    `json:"currency_code"`
@@ -29,6 +31,10 @@ type quotationRequest struct {
 	DiscountTotal            float64                   `json:"discount_total"`
 	TaxTotal                 float64                   `json:"tax_total"`
 	GrandTotal               float64                   `json:"grand_total"`
+	DiscountType             string                    `json:"discount_type"`
+	DiscountValue            float64                   `json:"discount_value"`
+	ShippingCharges          float64                   `json:"shipping_charges"`
+	Adjustment               float64                   `json:"adjustment"`
 	Notes                    *string                   `json:"notes"`
 	TermsAndConditions       *string                   `json:"terms_and_conditions"`
 	DeliveryPeriod           *string                   `json:"delivery_period"`
@@ -46,10 +52,10 @@ type quotationRequest struct {
 	City                     string                    `json:"city"`
 	Province                 string                    `json:"province"`
 	PostalCode               string                    `json:"postal_code"`
-	BuildingType             string                    `json:"building_type"`
 	CustomerDetails          *quotationCustomerRequest `json:"customer_details"`
 	Lines                    []quotationLineRequest    `json:"lines"`
 	Parties                  []quotationPartyRequest   `json:"parties"`
+	BuildingType             string                    `json:"building_type"`
 }
 
 type quotationCustomerRequest struct {
@@ -79,6 +85,7 @@ type quotationLineRequest struct {
 	TaxAmount      float64 `json:"tax_amount"`
 	LineSubtotal   float64 `json:"line_subtotal"`
 	LineTotal      float64 `json:"line_total"`
+	Kind           string  `json:"kind"`
 }
 
 type quotationPartyRequest struct {
@@ -111,9 +118,15 @@ func (h *quotationHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
+	status := crm.QuotationStatus(r.URL.Query().Get("status"))
+
 	items, total, err := h.repo.ListAll(
 		ctx,
-		&crm.FindQuotationOptions{TenantID: r.URL.Query().Get("tenant_id"), Paginator: p},
+		&crm.FindQuotationOptions{
+			TenantID:  r.URL.Query().Get("tenant_id"),
+			Status:    status,
+			Paginator: p,
+		},
 	)
 	if err != nil {
 		return newAPIStatus(
@@ -159,6 +172,8 @@ func (h *quotationHandler) create(
 
 	item := &crm.Quotation{
 		TenantID:                 req.TenantID,
+		QuotationNumber:          req.QuotationNumber,
+		SalespersonID:            req.SalespersonID,
 		CustomerID:               req.CustomerID,
 		Status:                   req.Status,
 		CurrencyCode:             req.CurrencyCode,
@@ -170,6 +185,10 @@ func (h *quotationHandler) create(
 		DiscountTotal:            req.DiscountTotal,
 		TaxTotal:                 req.TaxTotal,
 		GrandTotal:               req.GrandTotal,
+		DiscountType:             req.DiscountType,
+		DiscountValue:            req.DiscountValue,
+		ShippingCharges:          req.ShippingCharges,
+		Adjustment:               req.Adjustment,
 		Notes:                    req.Notes,
 		TermsAndConditions:       req.TermsAndConditions,
 		DeliveryPeriod:           req.DeliveryPeriod,
@@ -219,6 +238,7 @@ func (h *quotationHandler) create(
 			TaxAmount:      line.TaxAmount,
 			LineSubtotal:   line.LineSubtotal,
 			LineTotal:      line.LineTotal,
+			Kind:           line.Kind,
 		})
 	}
 
@@ -318,6 +338,8 @@ func (h *quotationHandler) update(
 	item := &crm.Quotation{
 		ID:                       id,
 		TenantID:                 req.TenantID,
+		QuotationNumber:          req.QuotationNumber,
+		SalespersonID:            req.SalespersonID,
 		CustomerID:               req.CustomerID,
 		Status:                   req.Status,
 		CurrencyCode:             req.CurrencyCode,
@@ -329,6 +351,10 @@ func (h *quotationHandler) update(
 		DiscountTotal:            req.DiscountTotal,
 		TaxTotal:                 req.TaxTotal,
 		GrandTotal:               req.GrandTotal,
+		DiscountType:             req.DiscountType,
+		DiscountValue:            req.DiscountValue,
+		ShippingCharges:          req.ShippingCharges,
+		Adjustment:               req.Adjustment,
 		Notes:                    req.Notes,
 		TermsAndConditions:       req.TermsAndConditions,
 		DeliveryPeriod:           req.DeliveryPeriod,
@@ -378,6 +404,7 @@ func (h *quotationHandler) update(
 			TaxAmount:      line.TaxAmount,
 			LineSubtotal:   line.LineSubtotal,
 			LineTotal:      line.LineTotal,
+			Kind:           line.Kind,
 		})
 	}
 
@@ -453,6 +480,9 @@ func (r *quotationRequest) Validate() error {
 	r.City = sanitizeText(r.City)
 	r.Province = sanitizeText(r.Province)
 	r.PostalCode = sanitizeText(r.PostalCode)
+	r.QuotationNumber = sanitizeText(r.QuotationNumber)
+	r.SalespersonID = sanitizeText(r.SalespersonID)
+	r.DiscountType = sanitizeText(r.DiscountType)
 	r.BuildingType = sanitizeText(r.BuildingType)
 
 	if r.Title != nil {
@@ -501,6 +531,14 @@ func (r *quotationRequest) Validate() error {
 
 	if r.Subtotal < 0 || r.DiscountTotal < 0 || r.TaxTotal < 0 || r.GrandTotal < 0 {
 		return errors.New("quotation totals cannot be negative")
+	}
+
+	if r.DiscountType != "" && r.DiscountType != "PERCENT" && r.DiscountType != "AMOUNT" {
+		return errors.New("invalid quotation discount type")
+	}
+
+	if r.DiscountValue < 0 || r.ShippingCharges < 0 {
+		return errors.New("quotation discount and shipping charges cannot be negative")
 	}
 
 	if r.CustomerDetails != nil {

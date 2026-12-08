@@ -13,24 +13,26 @@ const (
 	ErrPersonnelExists   = CRMError("personnel with the same email already exists")
 )
 
-// ENUM(ACTIVE, INACTIVE)
+// ENUM(ACTIVE, INACTIVE, SUSPENDED, ON_LEAVE, TERMINATED)
 type PersonnelStatus string
 
 type Personnel struct {
-	ID            uuid.UUID       `json:"id"         bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	Name          string          `json:"name"       bun:"name,notnull,type:varchar(255)"`
-	Email         string          `json:"email"      bun:"email,type:varchar(255)"`
-	Phone         string          `json:"phone"      bun:"phone,type:varchar(50)"`
-	Gender        string          `json:"gender"     bun:"gender,type:varchar(20)"`
-	Role          string          `json:"role"       bun:"role,type:varchar(100)"`
-	JobTitle      string          `json:"job_title"  bun:"job_title,type:varchar(100)"`
-	Department    string          `json:"department" bun:"department,type:varchar(100)"`
-	Address       string          `json:"address"    bun:"address,type:varchar(500)"`
-	Status        PersonnelStatus `json:"status"     bun:"status,notnull,type:varchar(20),default:'ACTIVE'"`
-	Notes         string          `json:"notes"      bun:"notes,type:text"`
-	CreatedAt     time.Time       `json:"created_at" bun:"default:current_timestamp,notnull"`
-	UpdatedAt     time.Time       `json:"updated_at" bun:"default:current_timestamp,notnull"`
-	DeletedAt     *time.Time      `json:"-"          bun:",soft_delete,nullzero"`
+	ID            uuid.UUID       `json:"id"                           bun:"type:uuid,default:uuid_generate_v4(),pk"`
+	Name          string          `json:"name"                         bun:"name,notnull,type:varchar(255)"`
+	Email         string          `json:"email"                        bun:"email,type:varchar(255)"`
+	Phone         string          `json:"phone"                        bun:"phone,type:varchar(50)"`
+	Gender        string          `json:"gender"                       bun:"gender,type:varchar(20)"`
+	Role          string          `json:"role"                         bun:"role,type:varchar(100)"`
+	JobTitle      string          `json:"job_title"                    bun:"job_title,type:varchar(100)"`
+	Department    string          `json:"department"                   bun:"department,type:varchar(100)"`
+	DepartmentID  *uuid.UUID      `json:"department_id,omitempty"      bun:"department_id,type:uuid"`
+	DepartmentRef *Department     `json:"department_details,omitempty" bun:"rel:belongs-to,join:department_id=id"`
+	Address       string          `json:"address"                      bun:"address,type:varchar(500)"`
+	Status        PersonnelStatus `json:"status"                       bun:"status,notnull,type:varchar(20),default:'ACTIVE'"`
+	Notes         string          `json:"notes"                        bun:"notes,type:text"`
+	CreatedAt     time.Time       `json:"created_at"                   bun:"default:current_timestamp,notnull"`
+	UpdatedAt     time.Time       `json:"updated_at"                   bun:"default:current_timestamp,notnull"`
+	DeletedAt     *time.Time      `json:"-"                            bun:",soft_delete,nullzero"`
 	bun.BaseModel `json:"-" bun:"table:personnel"`
 }
 

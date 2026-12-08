@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 function Button({
   className,
   variant = "default",
-  size = "default",
+  size = "sm",
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> &

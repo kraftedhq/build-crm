@@ -640,6 +640,540 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/departments/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List departments with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Departments"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search departments by name",
+                        "name": "search",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Departments fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch departments",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a department.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Departments"
+                ],
+                "parameters": [
+                    {
+                        "description": "Department details",
+                        "name": "department",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Department created",
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create department",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/departments/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a department by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Departments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Department reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Department fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid department id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Department not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch department",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Delete a department.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Departments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Department reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Department deleted",
+                        "schema": {
+                            "$ref": "#/definitions/server.deletedAPIResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid department id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Department not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not delete department",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a department.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Departments"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Department reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated department details",
+                        "name": "department",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Department updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.departmentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or department id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Department not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update department",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inventory": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List inventory items with material and warehouse names.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inventory"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Inventory fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.inventoryItemListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch inventory",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inventory/allocations": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List material allocations with material and warehouse names.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inventory"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material allocations fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.inventoryAllocationListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch material allocations",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inventory/movements": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List stock movements with material and warehouse names.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inventory"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock movements fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.inventoryMovementListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch stock movements",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inventory/warehouses": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List warehouses for inventory forms.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inventory"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Inventory warehouses fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.inventoryWarehouseListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch inventory warehouses",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/material-prices": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List material prices with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material prices fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialPriceListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch material prices",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/material-prices/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a material price by reference.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Materials"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Material reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Material price fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.materialPriceResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid material id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Material not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/materials/": {
             "get": {
                 "security": [
@@ -905,6 +1439,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/metrics": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch aggregate metrics for the dashboard.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dashboard metrics fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.dashboardMetricsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch dashboard metrics",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/personnel/": {
             "get": {
                 "security": [
@@ -930,6 +1500,12 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Items per page",
                         "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search personnel by name or email",
+                        "name": "search",
                         "in": "query"
                     }
                 ],
@@ -1663,6 +2239,184 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/users": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List all CRM users.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Users fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.userManagementListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "403": {
+                        "description": "Administrator access required",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch users",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/users/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch a CRM user by ID.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.userManagementResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid user ID",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "403": {
+                        "description": "Administrator access required",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch user",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Update a CRM user's name, phone, role, and status.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated user details",
+                        "name": "user",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.updateManagedUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User updated",
+                        "schema": {
+                            "$ref": "#/definitions/server.userManagementResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid user ID or request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "403": {
+                        "description": "Administrator access required",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not update user",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/warehouses/": {
             "get": {
                 "security": [
@@ -1984,6 +2738,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/work-activities/board": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Fetch work activities grouped into board columns.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity board fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityBoardResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch work activity board",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/work-activities/{reference}": {
             "get": {
                 "security": [
@@ -2199,6 +2989,88 @@ const docTemplate = `{
                 "CustomerStatusINACTIVE"
             ]
         },
+        "crm.DashboardMetrics": {
+            "type": "object",
+            "properties": {
+                "active_personnel": {
+                    "type": "integer"
+                },
+                "deposit_required_quotations": {
+                    "type": "integer"
+                },
+                "draft_quotations": {
+                    "type": "integer"
+                },
+                "in_progress_activities": {
+                    "type": "integer"
+                },
+                "inventory_items": {
+                    "type": "integer"
+                },
+                "low_stock_items": {
+                    "type": "integer"
+                },
+                "pending_approval_quotations": {
+                    "type": "integer"
+                },
+                "pending_review_quotations": {
+                    "type": "integer"
+                },
+                "personnel": {
+                    "type": "integer"
+                },
+                "planned_activities": {
+                    "type": "integer"
+                },
+                "stock_in": {
+                    "type": "integer"
+                },
+                "stock_out": {
+                    "type": "integer"
+                },
+                "warehouses": {
+                    "type": "integer"
+                },
+                "work_activities": {
+                    "type": "integer"
+                }
+            }
+        },
+        "crm.Department": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "head": {
+                    "$ref": "#/definitions/crm.Personnel"
+                },
+                "headed_by": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "personnel": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Personnel"
+                    }
+                },
+                "personnel_count": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "crm.Material": {
             "type": "object",
             "properties": {
@@ -2231,7 +3103,16 @@ const docTemplate = `{
                 "department": {
                     "type": "string"
                 },
+                "department_details": {
+                    "$ref": "#/definitions/crm.Department"
+                },
+                "department_id": {
+                    "type": "string"
+                },
                 "email": {
+                    "type": "string"
+                },
+                "gender": {
                     "type": "string"
                 },
                 "id": {
@@ -2273,10 +3154,10 @@ const docTemplate = `{
         },
         "crm.Quotation": {
             "type": "object",
-            "required": [
-                "building_type"
-            ],
             "properties": {
+                "adjustment": {
+                    "type": "number"
+                },
                 "alternative_street_address": {
                     "type": "string"
                 },
@@ -2311,6 +3192,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "discount_total": {
+                    "type": "number"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "discount_value": {
                     "type": "number"
                 },
                 "email_address": {
@@ -2358,11 +3245,20 @@ const docTemplate = `{
                 "province": {
                     "type": "string"
                 },
+                "quotation_number": {
+                    "type": "string"
+                },
                 "reference": {
+                    "type": "string"
+                },
+                "salesperson_id": {
                     "type": "string"
                 },
                 "sent_at": {
                     "type": "string"
+                },
+                "shipping_charges": {
+                    "type": "number"
                 },
                 "status": {
                     "$ref": "#/definitions/crm.QuotationStatus"
@@ -2415,6 +3311,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "item_code": {
+                    "type": "string"
+                },
+                "kind": {
                     "type": "string"
                 },
                 "line_number": {
@@ -2863,12 +3762,74 @@ const docTemplate = `{
                 }
             }
         },
+        "server.dashboardMetricsResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/crm.DashboardMetrics"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
         "server.deletedAPIResponse": {
             "type": "object",
             "required": [
                 "message"
             ],
             "properties": {
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.departmentListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "departments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.Department"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.meta"
+                }
+            }
+        },
+        "server.departmentRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "headed_by": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.departmentResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "department": {
+                    "$ref": "#/definitions/crm.Department"
+                },
                 "message": {
                     "type": "string"
                 }
@@ -2888,6 +3849,193 @@ const docTemplate = `{
                 },
                 "user": {
                     "$ref": "#/definitions/server.User"
+                }
+            }
+        },
+        "server.inventoryAllocationData": {
+            "type": "object",
+            "properties": {
+                "allocation_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "material_id": {
+                    "type": "string"
+                },
+                "material_name": {
+                    "type": "string"
+                },
+                "project_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "warehouse_id": {
+                    "type": "string"
+                },
+                "warehouse_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.inventoryAllocationListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.inventoryAllocationData"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.inventoryItemData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "low_stock": {
+                    "type": "boolean"
+                },
+                "material_name": {
+                    "type": "string"
+                },
+                "material_number": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "reorder_level": {
+                    "type": "number"
+                },
+                "warehouse_name": {
+                    "type": "string"
+                },
+                "warehouse_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.inventoryItemListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.inventoryItemData"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.inventoryMovementData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "material_name": {
+                    "type": "string"
+                },
+                "movement_date": {
+                    "type": "string"
+                },
+                "movement_type": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "reference": {
+                    "type": "string"
+                },
+                "warehouse_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.inventoryMovementListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.inventoryMovementData"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.inventoryWarehouseData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "location": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "total_square_metres": {
+                    "type": "number"
+                }
+            }
+        },
+        "server.inventoryWarehouseListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.inventoryWarehouseData"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
@@ -2919,6 +4067,38 @@ const docTemplate = `{
                 }
             }
         },
+        "server.managedUserData": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "server.materialListResponse": {
             "type": "object",
             "required": [
@@ -2936,6 +4116,63 @@ const docTemplate = `{
                 },
                 "meta": {
                     "$ref": "#/definitions/server.meta"
+                }
+            }
+        },
+        "server.materialPrice": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "unit_cost": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.materialPriceListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.materialPrice"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.materialPriceResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/server.materialPrice"
+                },
+                "message": {
+                    "type": "string"
                 }
             }
         },
@@ -3026,6 +4263,9 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "gender": {
+                    "type": "string"
+                },
                 "job_title": {
                     "type": "string"
                 },
@@ -3110,6 +4350,9 @@ const docTemplate = `{
                 "item_code": {
                     "type": "string"
                 },
+                "kind": {
+                    "type": "string"
+                },
                 "line_number": {
                     "type": "integer"
                 },
@@ -3188,6 +4431,9 @@ const docTemplate = `{
         "server.quotationRequest": {
             "type": "object",
             "properties": {
+                "adjustment": {
+                    "type": "number"
+                },
                 "alternative_street_address": {
                     "type": "string"
                 },
@@ -3219,6 +4465,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "discount_total": {
+                    "type": "number"
+                },
+                "discount_type": {
+                    "type": "string"
+                },
+                "discount_value": {
                     "type": "number"
                 },
                 "email_address": {
@@ -3263,11 +4515,20 @@ const docTemplate = `{
                 "province": {
                     "type": "string"
                 },
+                "quotation_number": {
+                    "type": "string"
+                },
                 "reference": {
+                    "type": "string"
+                },
+                "salesperson_id": {
                     "type": "string"
                 },
                 "sent_at": {
                     "type": "string"
+                },
+                "shipping_charges": {
+                    "type": "number"
                 },
                 "status": {
                     "$ref": "#/definitions/crm.QuotationStatus"
@@ -3403,6 +4664,26 @@ const docTemplate = `{
                 }
             }
         },
+        "server.updateManagedUserRequest": {
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "type": "string"
+                },
+                "other_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.UserStatus"
+                }
+            }
+        },
         "server.updateUserRequest": {
             "type": "object",
             "properties": {
@@ -3413,6 +4694,40 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "phone": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.userManagementListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.managedUserData"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "server.userManagementResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/server.managedUserData"
+                },
+                "message": {
                     "type": "string"
                 }
             }
@@ -3465,6 +4780,105 @@ const docTemplate = `{
                 }
             }
         },
+        "server.workActivityBoardActivity": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "assigned_person": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "customer_id": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "estimate": {
+                    "type": "number"
+                },
+                "estimated_completion_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "in_charge": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "people_involved": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "$ref": "#/definitions/crm.WorkActivityStage"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tools_needed": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.workActivityBoardColumn": {
+            "type": "object",
+            "properties": {
+                "activities": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.workActivityBoardActivity"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "$ref": "#/definitions/crm.WorkActivityStage"
+                }
+            }
+        },
+        "server.workActivityBoardResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.workActivityBoardColumn"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
         "server.workActivityRequest": {
             "type": "object",
             "properties": {
@@ -3475,6 +4889,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "customer_id": {
+                    "type": "string"
+                },
+                "customer_number": {
                     "type": "string"
                 },
                 "description": {

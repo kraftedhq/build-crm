@@ -61,6 +61,7 @@ const sidebarSections: SidebarSection[] = [
     title: "OPERATIONS",
     icon: Briefcase01Icon,
     links: [
+      { to: "/dashboard/projects", label: "Projects", icon: Briefcase01Icon },
       { to: "/dashboard/bidding", label: "Bidding", icon: GavelIcon },
       { to: "/dashboard/subcontracts", label: "Subcontracts", icon: FileStackIcon },
       { to: "/dashboard/work-activities", label: "Work Activities", icon: Wrench01Icon },
@@ -101,6 +102,7 @@ const sidebarSections: SidebarSection[] = [
     icon: IdentificationIcon,
     links: [
       { to: "/dashboard/personnel", label: "Personnel", icon: User02Icon },
+      { to: "/dashboard/departments", label: "Departments", icon: Building02Icon },
       { to: "/dashboard/payroll", label: "Payroll", icon: MoneyBag02Icon }
     ]
   },
@@ -121,18 +123,6 @@ const sidebarSections: SidebarSection[] = [
 const AppSidebar = () => {
   const userRole = getCookie("userRole");
   const pathname = typeof window === "undefined" ? "" : window.location.pathname;
-  const [openSection, setOpenSection] = useState<string | null>(() => {
-    return (
-      sidebarSections.find((section) =>
-        section.links.some((link) => {
-          if (link.children) {
-            return link.children.some((child) => pathname === child.to || pathname.startsWith(`${child.to}/`));
-          }
-          return pathname === link.to || pathname.startsWith(`${link.to}/`);
-        })
-      )?.title ?? "OPERATIONS"
-    );
-  });
 
   const [openLink, setOpenLink] = useState<string | null>(() => {
     for (const section of sidebarSections) {
@@ -149,24 +139,25 @@ const AppSidebar = () => {
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-sidebar-border h-18 shrink-0 justify-center border-b px-4">
-        <a href="/dashboard" className="group flex items-center gap-3" aria-label={`${configProperties.appName} home`}>
+      <SidebarHeader className="border-sidebar-border/70 h-20 shrink-0 justify-center border-b px-5">
+        <Link to="/dashboard" className="group flex items-center gap-3" aria-label={`${configProperties.appName} home`}>
           <img
             src={configProperties.logo.src}
             alt={configProperties.logo.alt}
-            className="size-9 shrink-0 rounded-lg ring-1 ring-black/5"
+            className="size-11 shrink-0 rounded-xl ring-1 ring-black/5"
           />
           <div className="min-w-0">
-            <span className="text-foreground block truncate text-[15px] leading-5 font-semibold tracking-tight">
+            <span className="text-foreground block truncate text-[17px] leading-5 font-bold tracking-tight">
               {configProperties.appName}
             </span>
-            <span className="text-muted-foreground block truncate text-[11px] leading-4">
+            <span className="text-muted-foreground block truncate text-[12px] leading-5">
               {configProperties.version}
             </span>
           </div>
-        </a>
+        </Link>
       </SidebarHeader>
-      <SidebarContent className="px-2 py-3">
+
+      <SidebarContent className="px-3 py-4">
         <SidebarGroup className="p-0 pb-3">
           <SidebarGroupContent>
             <SidebarMenu>
@@ -174,11 +165,11 @@ const AppSidebar = () => {
                 <SidebarMenuButton
                   asChild
                   isActive={pathname === "/dashboard"}
-                  className="text-sidebar-foreground/75 data-[active=true]:bg-secondary data-[active=true]:text-foreground h-10 gap-3 rounded-lg px-3 text-[14px] font-medium">
-                  <a href="/dashboard">
-                    <HugeiconsIcon icon={Home01Icon} size={18} />
+                  className="text-sidebar-foreground/75 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                  <Link to="/dashboard">
+                    <HugeiconsIcon icon={Home01Icon} size={20} />
                     <span>Home</span>
-                  </a>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -189,116 +180,98 @@ const AppSidebar = () => {
           const links = section.links.filter(isLinkAllowed);
           if (!links.length) return null;
 
-          const isSectionOpen = openSection === section.title;
-
           return (
-            <SidebarGroup key={section.title} className="border-sidebar-border border-t p-0 py-2">
-              <SidebarGroupLabel
-                asChild
-                className="text-muted-foreground h-10 px-3 text-[11px] font-semibold tracking-[0.08em]">
-                <button
-                  type="button"
-                  aria-expanded={isSectionOpen}
-                  className="hover:text-foreground hover:bg-secondary/60 w-full cursor-pointer rounded font-medium"
-                  onClick={() => setOpenSection(isSectionOpen ? null : section.title)}>
-                  <HugeiconsIcon icon={section.icon} size={17} className="text-sidebar-foreground/60 mr-2" />
-                  <span className="flex-1 text-left">{section.title}</span>
-                  <ChevronDown
-                    className={`text-sidebar-foreground/45 size-4 shrink-0 transition-transform duration-200 ${isSectionOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
+            <SidebarGroup key={section.title} className="border-sidebar-border/70 border-t p-0 py-3">
+              <SidebarGroupLabel className="h-8 px-3 text-[11px] font-bold tracking-[0.12em] text-slate-500">
+                <span>{section.title}</span>
               </SidebarGroupLabel>
 
-              {isSectionOpen && (
-                <SidebarGroupContent>
-                  <SidebarMenu className="gap-0.5 pt-0.5">
-                    {links.map((link) => {
-                      if (link.children) {
-                        const children = link.children.filter(isLinkAllowed);
-                        if (!children.length) return null;
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-0.5">
+                  {links.map((link) => {
+                    if (link.children) {
+                      const children = link.children.filter(isLinkAllowed);
+                      if (!children.length) return null;
 
-                        const isOpen = openLink === link.label;
-                        const isActiveParent = children.some((child) =>
-                          child.end
-                            ? pathname === child.to
-                            : pathname === child.to || pathname.startsWith(`${child.to}/`)
-                        );
-
-                        return (
-                          <SidebarMenuItem key={link.label}>
-                            <SidebarMenuButton
-                              type="button"
-                              isActive={isActiveParent}
-                              onClick={() => setOpenLink(isOpen ? null : link.label)}
-                              aria-expanded={isOpen}
-                              className="text-sidebar-foreground/75 data-[active=true]:bg-secondary data-[active=true]:text-foreground h-10 gap-3 rounded px-3 text-[14px] font-normal data-[active=true]:font-medium">
-                              <HugeiconsIcon
-                                icon={link.icon}
-                                size={18}
-                                className={isActiveParent ? "text-foreground" : "text-sidebar-foreground/55"}
-                              />
-                              <span className="flex-1 text-left">{link.label}</span>
-                              <ChevronDown
-                                className={`text-sidebar-foreground/45 size-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-                              />
-                            </SidebarMenuButton>
-
-                            {isOpen && (
-                              <SidebarMenu className="mt-0.5 ml-4 gap-0.5">
-                                {children.map((child) => {
-                                  const isActive = child.end
-                                    ? pathname === child.to
-                                    : pathname === child.to || pathname.startsWith(`${child.to}/`);
-
-                                  return (
-                                    <SidebarMenuItem key={child.to}>
-                                      <SidebarMenuButton
-                                        asChild
-                                        isActive={isActive}
-                                        className="text-sidebar-foreground/75 data-[active=true]:bg-secondary data-[active=true]:text-foreground h-9 gap-3 rounded px-3 text-[13px] font-normal data-[active=true]:font-medium">
-                                        <Link to={child.to}>
-                                          <HugeiconsIcon
-                                            icon={child.icon}
-                                            size={16}
-                                            className={isActive ? "text-foreground" : "text-sidebar-foreground/55"}
-                                          />
-                                          <span>{child.label}</span>
-                                        </Link>
-                                      </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                  );
-                                })}
-                              </SidebarMenu>
-                            )}
-                          </SidebarMenuItem>
-                        );
-                      }
-
-                      const isActive = link.end
-                        ? pathname === link.to
-                        : pathname === link.to || pathname.startsWith(`${link.to}/`);
+                      const isOpen = openLink === link.label;
+                      const isActiveParent = children.some((child) =>
+                        child.end ? pathname === child.to : pathname === child.to || pathname.startsWith(`${child.to}/`)
+                      );
 
                       return (
-                        <SidebarMenuItem key={link.to}>
+                        <SidebarMenuItem key={link.label}>
                           <SidebarMenuButton
-                            asChild
-                            isActive={isActive}
-                            className="text-sidebar-foreground/75 data-[active=true]:bg-secondary data-[active=true]:text-foreground h-10 gap-3 rounded px-3 text-[14px] font-normal data-[active=true]:font-medium">
-                            <Link to={link.to}>
-                              <HugeiconsIcon
-                                icon={link.icon}
-                                size={18}
-                                className={isActive ? "text-foreground" : "text-sidebar-foreground/55"}
-                              />
-                              <span>{link.label}</span>
-                            </Link>
+                            type="button"
+                            isActive={isActiveParent}
+                            onClick={() => setOpenLink(isOpen ? null : link.label)}
+                            aria-expanded={isOpen}
+                            className="text-sidebar-foreground/80 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                            <HugeiconsIcon
+                              icon={link.icon}
+                              size={20}
+                              className={isActiveParent ? "text-primary" : "text-slate-500"}
+                            />
+                            <span className="flex-1 text-left">{link.label}</span>
+                            <ChevronDown
+                              className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                            />
                           </SidebarMenuButton>
+
+                          {isOpen && (
+                            <SidebarMenu className="mt-1 ml-5 border-l border-slate-200 pl-2">
+                              {children.map((child) => {
+                                const isActive = child.end
+                                  ? pathname === child.to
+                                  : pathname === child.to || pathname.startsWith(`${child.to}/`);
+
+                                return (
+                                  <SidebarMenuItem key={child.to}>
+                                    <SidebarMenuButton
+                                      asChild
+                                      isActive={isActive}
+                                      className="text-sidebar-foreground/75 h-10 gap-3 rounded-lg px-3 text-[14px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                                      <Link to={child.to}>
+                                        <HugeiconsIcon
+                                          icon={child.icon}
+                                          size={17}
+                                          className={isActive ? "text-primary" : "text-slate-400"}
+                                        />
+                                        <span>{child.label}</span>
+                                      </Link>
+                                    </SidebarMenuButton>
+                                  </SidebarMenuItem>
+                                );
+                              })}
+                            </SidebarMenu>
+                          )}
                         </SidebarMenuItem>
                       );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              )}
+                    }
+
+                    const isActive = link.end
+                      ? pathname === link.to
+                      : pathname === link.to || pathname.startsWith(`${link.to}/`);
+
+                    return (
+                      <SidebarMenuItem key={link.to}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive}
+                          className="text-sidebar-foreground/80 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                          <Link to={link.to}>
+                            <HugeiconsIcon
+                              icon={link.icon}
+                              size={20}
+                              className={isActive ? "text-primary" : "text-slate-500"}
+                            />
+                            <span>{link.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
             </SidebarGroup>
           );
         })}

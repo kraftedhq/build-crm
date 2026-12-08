@@ -19,7 +19,10 @@ const details: Array<{ label: string; key: keyof Customer }> = [
 ];
 
 export function CustomerDetailsPage({ number }: { number: string }) {
-  const { data, isLoading, isError } = useGetRequest<Customer>(`customers/${number}`, `customer-${number}`, { number });
+  const { data, isLoading, isError } = useGetRequest<Customer>(`customers/${number}`, `customer-${number}`, {
+    number,
+    queryKey: "customer"
+  });
   const {
     data: quotations,
     isLoading: quotationsLoading,
@@ -75,7 +78,6 @@ export function CustomerDetailsPage({ number }: { number: string }) {
                 cell: (quotation) => quotation.created_at?.slice(0, 10) || "—"
               },
               { header: "Status", accessor: "status", cell: (quotation) => quotation.status },
-              { header: "Building", accessor: "building_type", cell: (quotation) => quotation.building_type },
               {
                 header: "Dimensions",
                 cell: (quotation) =>

@@ -24,8 +24,13 @@ export function Suppliers() {
   const [status, setStatus] = useState("");
   const [nameInput, setNameInput] = useState("");
   const [name, setName] = useState("");
-  const url = `suppliers?page=${page}&limit=${PAGE_SIZE}&name=${encodeURIComponent(name)}&status=${encodeURIComponent(status)}`;
-  const { data, isError, isLoading } = useGetRequest<Supplier[]>(url, "suppliers", { page, name, status });
+  const url = `suppliers?page=${page}&per_page=${PAGE_SIZE}&name=${encodeURIComponent(name)}&status=${encodeURIComponent(status)}`;
+  const { data, isError, isLoading } = useGetRequest<Supplier[]>(url, "suppliers", {
+    page,
+    name,
+    status,
+    queryKey: "suppliers"
+  });
   const queryClient = useQueryClient();
   const deleteSupplier = useMutation({
     mutationFn: (number: string) => deleteApi(`suppliers/${number}`),

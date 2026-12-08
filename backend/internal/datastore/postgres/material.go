@@ -85,6 +85,12 @@ func (r *materialRepo) ListAll(
 		query = query.Where("name = ?", opts.Name)
 	}
 
+	if opts.Search != "" {
+		search := "%" + opts.Search + "%"
+		countQuery = countQuery.Where("name ILIKE ?", search)
+		query = query.Where("name ILIKE ?", search)
+	}
+
 	total, err := countQuery.Count(ctx)
 	if err != nil {
 		return nil, 0, err

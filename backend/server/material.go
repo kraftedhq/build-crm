@@ -87,7 +87,12 @@ func (h *materialHandler) listPrices(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
-	items, total, err := h.repo.ListAll(ctx, &crm.FindMaterialOptions{Paginator: p})
+	search := r.URL.Query().Get("search")
+	if search == "" {
+		search = r.URL.Query().Get("query")
+	}
+
+	items, total, err := h.repo.ListAll(ctx, &crm.FindMaterialOptions{Paginator: p, Search: search})
 	if err != nil {
 		logger.Error("could not list material prices", zap.Error(err))
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch material prices"), StatusFailed
@@ -277,5 +282,47 @@ func (h *materialHandler) delete(
 
 	return deletedAPIResponse{
 		APIStatus: newAPIStatus(http.StatusOK, "material deleted"),
+	}, StatusSuccess
+}
+
+// @Description Fetch a material price by reference.
+// @Tags Materials
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Material reference"
+// @Success 200 {object} materialPriceResponse "Material price fetched"
+// @Failure 400 {object} APIStatus "Invalid material id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 404 {object} APIStatus "Material not found"
+// @Router /v1/material-prices/{reference} [get]
+func (h *materialHandler) listPrice(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	id, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid material id"), StatusFailed
+	}
+
+	item, err := h.repo.List(ctx, &crm.FindMaterialOptions{ID: id})
+	if err != nil {
+		return newAPIStatus(http.StatusNotFound, "material not found"), StatusFailed
+	}
+
+	price := &materialPrice{
+		ID:        item.ID.String(),
+		Number:    item.ID.String(),
+		Name:      item.Name,
+		UnitCost:  item.UnitCost,
+		CreatedAt: item.CreatedAt,
+		UpdatedAt: item.UpdatedAt,
+	}
+
+	return materialPriceResponse{
+		MaterialPrices: price,
+		APIStatus:      newAPIStatus(http.StatusOK, "material price fetched"),
 	}, StatusSuccess
 }

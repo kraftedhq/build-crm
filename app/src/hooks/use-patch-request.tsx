@@ -6,7 +6,7 @@ interface PatchRequestProps {
   queryKey: string;
 }
 
-const usePatchRequest = <TVariables = void,>({ url, queryKey }: PatchRequestProps) => {
+const usePatchRequest = <TVariables = void,>({ url }: PatchRequestProps) => {
   const queryClient = useQueryClient();
 
   return useMutation<any, Error, TVariables>({
@@ -14,9 +14,7 @@ const usePatchRequest = <TVariables = void,>({ url, queryKey }: PatchRequestProp
       return patchApi(url, body);
     },
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [queryKey] });
-    }
+    onSuccess: () => queryClient.invalidateQueries()
   });
 };
 

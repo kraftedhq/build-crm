@@ -30,7 +30,6 @@ export function MaterialPriceCreateSheet() {
   });
 
   async function submit(values: z.output<typeof materialPriceSchema>) {
-    if (form.formState.isSubmitting) return;
     try {
       await createMaterial.mutateAsync(values);
       notifySuccess("Material price created");
@@ -72,6 +71,7 @@ export function MaterialPriceCreateSheet() {
                 {...form.register("unit_cost", { valueAsNumber: true })}
                 type="number"
                 min="0"
+                step="any"
                 required
                 defaultValue={0}
               />

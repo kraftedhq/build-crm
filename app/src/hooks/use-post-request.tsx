@@ -6,7 +6,7 @@ interface PostRequestProps {
   queryKey: any;
 }
 
-const usePostRequest = ({ url, queryKey }: PostRequestProps) => {
+const usePostRequest = ({ url }: PostRequestProps) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -18,9 +18,7 @@ const usePostRequest = ({ url, queryKey }: PostRequestProps) => {
         throw toApiError(error);
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [queryKey] });
-    },
+    onSuccess: () => queryClient.invalidateQueries(),
     onError: (error) => {
       console.error(error);
     }

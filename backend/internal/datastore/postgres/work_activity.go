@@ -83,6 +83,7 @@ func (r *workActivityRepo) Update(
 		Model(activity).
 		Where("id = ?", activity.ID).
 		OmitZero().
+		Set("position = ?", activity.Position).
 		Returning("*").
 		Exec(ctx)
 	if err != nil {

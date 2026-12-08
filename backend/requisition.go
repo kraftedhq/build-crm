@@ -38,10 +38,10 @@ type Requisition struct {
 }
 
 type FindRequisitionOptions struct {
-	ID        uuid.UUID
-	TenantID  string
-	ProjectID uuid.UUID
-	Status    RequisitionStatus
+	ID        uuid.UUID         `json:"id"`
+	TenantID  string            `json:"tenant_id"`
+	ProjectID uuid.UUID         `json:"project_id"`
+	Status    RequisitionStatus `json:"status"`
 	Paginator Paginator
 }
 

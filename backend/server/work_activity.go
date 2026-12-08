@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/go-chi/render"
@@ -25,7 +26,7 @@ type workActivityBoardResponse struct {
 }
 
 type workActivityBoardColumn struct {
-	Number     string                      `json:"number"`
+	Number     string                      `json:"id"`
 	Name       string                      `json:"name"`
 	Stage      crm.WorkActivityStage       `json:"stage"`
 	Position   int                         `json:"position"`
@@ -53,6 +54,7 @@ type workActivityRequest struct {
 	Stage               crm.WorkActivityStage `json:"stage"`
 	Position            int                   `json:"position"`
 	CustomerID          uuid.UUID             `json:"customer_id"`
+	CustomerNumber      string                `json:"customer_number"`
 	Address             string                `json:"address"`
 	Description         string                `json:"description"`
 	AssignedPerson      string                `json:"assigned_person"`
@@ -61,8 +63,59 @@ type workActivityRequest struct {
 	PeopleInvolved      string                `json:"people_involved"`
 	ToolsNeeded         string                `json:"tools_needed"`
 	InCharge            string                `json:"in_charge"`
-	StartDate           time.Time             `json:"start_date"`
-	EstimatedCompletion time.Time             `json:"estimated_completion_date"`
+	StartDate           string                `json:"start_date"`
+	EstimatedCompletion string                `json:"estimated_completion_date"`
+	startDate           time.Time
+	estimatedCompletion time.Time
+}
+
+type workActivityMoveRequest struct {
+	GenericRequest
+	Stage    crm.WorkActivityStage `json:"stage"`
+	Position *int                  `json:"position"`
+}
+
+type workActivityColumnReorderRequest struct {
+	GenericRequest
+	ColumnNumbers []string `json:"column_numbers"`
+}
+
+func (r *workActivityMoveRequest) Validate() error {
+	if !r.Stage.IsValid() {
+		return crm.ErrInvalidWorkActivityStage
+	}
+
+	if r.Position == nil {
+		return errors.New("position is required")
+	}
+
+	if *r.Position < 0 {
+		return errors.New("position cannot be negative")
+	}
+
+	return nil
+}
+
+func (r *workActivityColumnReorderRequest) Validate() error {
+	if len(r.ColumnNumbers) == 0 {
+		return errors.New("column_numbers is required")
+	}
+
+	seen := make(map[uuid.UUID]bool, len(r.ColumnNumbers))
+	for _, value := range r.ColumnNumbers {
+		id, err := uuid.Parse(value)
+		if err != nil {
+			return errors.New("invalid column id")
+		}
+
+		if seen[id] {
+			return errors.New("duplicate column id")
+		}
+
+		seen[id] = true
+	}
+
+	return nil
 }
 
 func (r *workActivityRequest) Validate() error {
@@ -87,27 +140,61 @@ func (r *workActivityRequest) Validate() error {
 		return errors.New("position cannot be negative")
 	}
 
-	if r.CustomerID == uuid.Nil {
-		return errors.New("customer id is required")
+	if r.CustomerID == uuid.Nil && r.CustomerNumber != "" {
+		customerID, err := uuid.Parse(r.CustomerNumber)
+		if err != nil {
+			return errors.New("invalid customer id")
+		}
+
+		r.CustomerID = customerID
 	}
 
 	if r.Estimate < 0 {
 		return errors.New("estimate cannot be negative")
 	}
 
-	if r.StartDate.IsZero() {
+	if r.StartDate == "" {
 		return errors.New("start date is required")
 	}
 
-	if r.EstimatedCompletion.IsZero() {
+	if r.EstimatedCompletion == "" {
 		return errors.New("estimated completion date is required")
 	}
 
-	if r.EstimatedCompletion.Before(r.StartDate) {
+	startDate, err := parseWorkActivityDate(r.StartDate)
+	if err != nil {
+		return errors.New("start date is required")
+	}
+
+	r.startDate = startDate
+
+	estimatedCompletion, err := parseWorkActivityDate(r.EstimatedCompletion)
+	if err != nil {
+		return errors.New("estimated completion date is required")
+	}
+
+	r.estimatedCompletion = estimatedCompletion
+
+	if r.estimatedCompletion.Before(r.startDate) {
 		return errors.New("estimated completion date cannot be before start date")
 	}
 
 	return nil
+}
+
+func parseWorkActivityDate(value string) (time.Time, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return time.Time{}, errors.New("date is required")
+	}
+
+	for _, layout := range []string{"2006-01-02", time.RFC3339} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed, nil
+		}
+	}
+
+	return time.Time{}, errors.New("invalid date")
 }
 
 func (h *workActivityHandler) listAll(
@@ -228,6 +315,102 @@ func (h *workActivityHandler) boardColumns(ctx context.Context) ([]*crm.WorkActi
 	return columns, nil
 }
 
+// @Description Move a work activity to a board column and position.
+// @Tags Work Activities
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Work activity ID"
+// @Param move body workActivityMoveRequest true "Target stage and position"
+// @Success 200 {object} workActivityResponse "Work activity moved"
+// @Failure 400 {object} APIStatus "Invalid move request"
+// @Failure 404 {object} APIStatus "Work activity not found"
+// @Failure 500 {object} APIStatus "Could not move work activity"
+// @Router /v1/work-activities/board/{reference}/move [patch]
+func (h *workActivityHandler) move(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	id, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid work activity id"), StatusFailed
+	}
+
+	req := new(workActivityMoveRequest)
+	if err := render.Bind(r, req); err != nil {
+		logger.Warn("invalid work activity move request body", zap.Error(err))
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		logger.Warn("invalid work activity move request", zap.Error(err))
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	activity, err := h.repo.List(ctx, id)
+	if err != nil {
+		if errors.Is(err, crm.ErrWorkActivityNotFound) {
+			return newAPIStatus(http.StatusNotFound, "work activity not found"), StatusFailed
+		}
+
+		return newAPIStatus(http.StatusInternalServerError, "could not move work activity"), StatusFailed
+	}
+
+	activities, _, err := h.repo.ListAll(ctx)
+	if err != nil {
+		logger.Error("could not fetch work activities for move", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not move work activity"), StatusFailed
+	}
+
+	byStage := make(map[crm.WorkActivityStage][]*crm.WorkActivity)
+
+	for _, item := range activities {
+		if item.ID != id {
+			byStage[item.Stage] = append(byStage[item.Stage], item)
+		}
+	}
+
+	target := byStage[req.Stage]
+
+	position := *req.Position
+	if position > len(target) {
+		return newAPIStatus(http.StatusBadRequest, "position is outside the target column"), StatusFailed
+	}
+
+	target = append(target, nil)
+	copy(target[position+1:], target[position:])
+	target[position] = activity
+	byStage[req.Stage] = target
+
+	if activity.Stage != req.Stage {
+		for position, item := range byStage[activity.Stage] {
+			item.Position = position
+			if _, err := h.repo.Update(ctx, item); err != nil {
+				logger.Error("could not update source work activity positions", zap.Error(err))
+				return newAPIStatus(http.StatusInternalServerError, "could not move work activity"), StatusFailed
+			}
+		}
+	}
+
+	for position, item := range target {
+		item.Stage = req.Stage
+
+		item.Position = position
+		if _, err := h.repo.Update(ctx, item); err != nil {
+			logger.Error("could not update target work activity positions", zap.Error(err))
+			return newAPIStatus(http.StatusInternalServerError, "could not move work activity"), StatusFailed
+		}
+	}
+
+	return workActivityResponse{
+		WorkActivity: activity,
+		APIStatus:    newAPIStatus(http.StatusOK, "work activity moved"),
+	}, StatusSuccess
+}
+
 // @Description Create a work activity.
 // @Tags Work Activities
 // @Accept json
@@ -253,6 +436,7 @@ func (h *workActivityHandler) create(
 	}
 
 	if err := req.Validate(); err != nil {
+		logger.Warn("invalid work activity create request", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
@@ -269,8 +453,8 @@ func (h *workActivityHandler) create(
 		PeopleInvolved:      req.PeopleInvolved,
 		ToolsNeeded:         req.ToolsNeeded,
 		InCharge:            req.InCharge,
-		StartDate:           req.StartDate,
-		EstimatedCompletion: req.EstimatedCompletion,
+		StartDate:           req.startDate,
+		EstimatedCompletion: req.estimatedCompletion,
 	}
 
 	created, err := h.repo.Create(ctx, item)
@@ -351,6 +535,7 @@ func (h *workActivityHandler) update(
 	}
 
 	if err := req.Validate(); err != nil {
+		logger.Warn("invalid work activity update request", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
@@ -368,8 +553,8 @@ func (h *workActivityHandler) update(
 		PeopleInvolved:      req.PeopleInvolved,
 		ToolsNeeded:         req.ToolsNeeded,
 		InCharge:            req.InCharge,
-		StartDate:           req.StartDate,
-		EstimatedCompletion: req.EstimatedCompletion,
+		StartDate:           req.startDate,
+		EstimatedCompletion: req.estimatedCompletion,
 	}
 
 	updated, err := h.repo.Update(ctx, item)
@@ -418,4 +603,66 @@ func (h *workActivityHandler) delete(
 	return deletedAPIResponse{
 		APIStatus: newAPIStatus(http.StatusOK, "work activity deleted"),
 	}, StatusSuccess
+}
+
+// @Description Reorder work activity board columns.
+// @Tags Work Activities
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reorder body workActivityColumnReorderRequest true "New column order"
+// @Success 200 {object} APIStatus "Work activity board columns reordered"
+// @Failure 400 {object} APIStatus "Invalid request body"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not reorder work activity board columns"
+// @Router /v1/work-activities/board/columns/reorder [patch]
+func (h *workActivityHandler) reorderColumns(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	req := new(workActivityColumnReorderRequest)
+	if err := render.Bind(r, req); err != nil {
+		logger.Warn("invalid work activity column reorder body", zap.Error(err))
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		logger.Warn("invalid work activity column reorder request", zap.Error(err))
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	columns, err := h.boardColumns(ctx)
+	if err != nil {
+		logger.Error("could not fetch work activity board columns", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not reorder board columns"), StatusFailed
+	}
+
+	if len(req.ColumnNumbers) != len(columns) {
+		return newAPIStatus(http.StatusBadRequest, "column_numbers must contain every board column"), StatusFailed
+	}
+
+	columnsByID := make(map[uuid.UUID]*crm.WorkActivityColumn, len(columns))
+	for _, column := range columns {
+		columnsByID[column.ID] = column
+	}
+
+	for position, value := range req.ColumnNumbers {
+		id, _ := uuid.Parse(value)
+
+		column, exists := columnsByID[id]
+		if !exists {
+			return newAPIStatus(http.StatusBadRequest, "unknown board column id"), StatusFailed
+		}
+
+		column.Position = position
+		if _, err := h.columnRepo.Update(ctx, column); err != nil {
+			logger.Error("could not update work activity board column position", zap.Error(err))
+			return newAPIStatus(http.StatusInternalServerError, "could not reorder board columns"), StatusFailed
+		}
+	}
+
+	return newAPIStatus(http.StatusOK, "work activity board columns reordered"), StatusSuccess
 }

@@ -26,6 +26,7 @@ type Material struct {
 type FindMaterialOptions struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
+	Search    string    `json:"search"`
 	Paginator Paginator
 }
 

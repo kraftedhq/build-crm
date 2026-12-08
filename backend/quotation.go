@@ -15,6 +15,8 @@ type Quotation struct {
 	ID                       uuid.UUID        `json:"id"                         bun:"type:uuid,default:uuid_generate_v4(),pk"`
 	TenantID                 string           `json:"tenant_id"                  bun:"tenant_id,notnull,type:varchar(36)"`
 	CustomerID               uuid.UUID        `json:"customer_id"                bun:"customer_id,type:uuid"`
+	QuotationNumber          string           `json:"quotation_number"           bun:"quotation_number,notnull,type:varchar(50),unique"`
+	SalespersonID            string           `json:"salesperson_id"             bun:"salesperson_id,type:varchar(36)"`
 	Status                   QuotationStatus  `json:"status"                     bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
 	CurrencyCode             string           `json:"currency_code"              bun:"currency_code,notnull,type:char(3),default:'USD'"`
 	IssueDate                *time.Time       `json:"issue_date"                 bun:"issue_date,type:date"`
@@ -25,6 +27,10 @@ type Quotation struct {
 	DiscountTotal            float64          `json:"discount_total"             bun:"discount_total,type:numeric(18,2),notnull,default:0"`
 	TaxTotal                 float64          `json:"tax_total"                  bun:"tax_total,type:numeric(18,2),notnull,default:0"`
 	GrandTotal               float64          `json:"grand_total"                bun:"grand_total,type:numeric(18,2),notnull,default:0"`
+	DiscountType             string           `json:"discount_type"              bun:"discount_type,type:varchar(20),notnull,default:'PERCENT'"`
+	DiscountValue            float64          `json:"discount_value"             bun:"discount_value,type:numeric(18,4),notnull,default:0"`
+	ShippingCharges          float64          `json:"shipping_charges"           bun:"shipping_charges,type:numeric(18,2),notnull,default:0"`
+	Adjustment               float64          `json:"adjustment"                 bun:"adjustment,type:numeric(18,2),notnull,default:0"`
 	Notes                    *string          `json:"notes"                      bun:"notes,type:text"`
 	TermsAndConditions       *string          `json:"terms_and_conditions"       bun:"terms_and_conditions,type:text"`
 	DeliveryPeriod           *string          `json:"delivery_period"            bun:"delivery_period,type:varchar(255)"`
@@ -42,7 +48,7 @@ type Quotation struct {
 	City                     string           `json:"city"                       bun:"city"`
 	Province                 string           `json:"province"                   bun:"province"`
 	PostalCode               string           `json:"postal_code"                bun:"postal_code"`
-	BuildingType             string           `json:"building_type"              bun:"building_type"                                       validate:"required"`
+	BuildingType             string           `json:"building_type"              bun:"building_type,type:varchar(255)"`
 	Customer                 *Customer        `json:"customer_details"           bun:"rel:belongs-to,join:customer_id=id"`
 	Lines                    []QuotationLine  `json:"lines"                      bun:"rel:has-many,join:id=quotation_id"`
 	Parties                  []QuotationParty `json:"parties"                    bun:"rel:has-many,join:id=quotation_id"`
@@ -69,6 +75,7 @@ type QuotationLine struct {
 	TaxAmount      float64    `json:"tax_amount"      bun:"tax_amount,type:numeric(18,2),notnull,default:0"`
 	LineSubtotal   float64    `json:"line_subtotal"   bun:"line_subtotal,type:numeric(18,2),notnull,default:0"`
 	LineTotal      float64    `json:"line_total"      bun:"line_total,type:numeric(18,2),notnull,default:0"`
+	Kind           string     `json:"kind"            bun:"kind,notnull,type:varchar(20),default:'item'"`
 	CreatedAt      time.Time  `json:"created_at"      bun:"default:current_timestamp,notnull"`
 	UpdatedAt      time.Time  `json:"updated_at"      bun:"default:current_timestamp,notnull"`
 	DeletedAt      *time.Time `json:"-"               bun:",soft_delete,nullzero"`
@@ -92,14 +99,18 @@ type QuotationParty struct {
 }
 
 type QuotationSequence struct {
-	ID            uuid.UUID  `json:"id"          bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	TenantID      string     `json:"tenant_id"   bun:"tenant_id,notnull,type:varchar(36),unique:idx_quotation_sequence"`
-	Prefix        string     `json:"prefix"      bun:"prefix,notnull,type:varchar(20),unique:idx_quotation_sequence"`
-	Year          int        `json:"year"        bun:"year,notnull,unique:idx_quotation_sequence"`
-	LastNumber    int64      `json:"last_number" bun:"last_number,notnull,default:0"`
-	CreatedAt     time.Time  `json:"created_at"  bun:"default:current_timestamp,notnull"`
-	UpdatedAt     time.Time  `json:"updated_at"  bun:"default:current_timestamp,notnull"`
-	DeletedAt     *time.Time `json:"-"           bun:",soft_delete,nullzero"`
+	ID            uuid.UUID  `json:"id"           bun:"type:uuid,default:uuid_generate_v4(),pk"`
+	TenantID      string     `json:"tenant_id"    bun:"tenant_id,notnull,type:varchar(36),unique:idx_quotation_sequence"`
+	Prefix        string     `json:"prefix"       bun:"prefix,notnull,type:varchar(20),unique:idx_quotation_sequence"`
+	Year          int        `json:"year"         bun:"year,notnull,unique:idx_quotation_sequence"`
+	LastNumber    int64      `json:"last_number"  bun:"last_number,notnull,default:0"`
+	StartNumber   int64      `json:"start_number" bun:"start_number,notnull,default:1"`
+	Padding       int        `json:"padding"      bun:"padding,notnull,default:6"`
+	IncludeYear   bool       `json:"include_year" bun:"include_year,notnull,default:false"`
+	ResetPeriod   string     `json:"reset_period" bun:"reset_period,notnull,type:varchar(20),default:'YEARLY'"`
+	CreatedAt     time.Time  `json:"created_at"   bun:"default:current_timestamp,notnull"`
+	UpdatedAt     time.Time  `json:"updated_at"   bun:"default:current_timestamp,notnull"`
+	DeletedAt     *time.Time `json:"-"            bun:",soft_delete,nullzero"`
 	bun.BaseModel `json:"-" bun:"table:quotation_sequences"`
 }
 

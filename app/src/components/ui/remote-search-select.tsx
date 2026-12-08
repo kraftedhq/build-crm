@@ -8,14 +8,15 @@ import { getApi } from "@/services/api-service";
 export interface RemoteSelectOption {
   id: string;
   label: string;
+  data?: Record<string, unknown>;
 }
 
 interface RemoteSearchSelectProps {
   id: string;
   endpoint: string;
   queryKey: string;
-  responseKey: string;
   optionLabelKey: string;
+  getOptionLabel?: (option: Record<string, unknown>) => string;
   value?: string;
   selectedOption?: RemoteSelectOption;
   placeholder: string;
@@ -27,8 +28,8 @@ export function RemoteSearchSelect({
   id,
   endpoint,
   queryKey,
-  responseKey,
   optionLabelKey,
+  getOptionLabel,
   value,
   selectedOption,
   placeholder,
@@ -54,10 +55,11 @@ export function RemoteSearchSelect({
     queryFn: async () => {
       const params = new URLSearchParams({ page: "1", per_page: "20", search: debouncedSearch });
       const { data } = await getApi<Record<string, unknown>>(`${endpoint}?${params.toString()}`);
-      const options = data[responseKey] as Array<Record<string, unknown>> | undefined;
+      const options = data[queryKey] as Array<Record<string, unknown>> | undefined;
       return (options ?? []).map((option) => ({
         id: String(option.id),
-        label: String(option[optionLabelKey] ?? "")
+        label: getOptionLabel?.(option) ?? String(option[optionLabelKey] ?? ""),
+        data: option
       }));
     }
   });
@@ -85,7 +87,7 @@ export function RemoteSearchSelect({
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-options`}
-          className="border-input focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:ring-[3px]">
+          className="focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:border-gray-300 focus-visible:ring-[3px]">
           <span className={cn("truncate", !displayOption && "text-muted-foreground")}>
             {displayOption?.label ?? placeholder}
           </span>
@@ -96,12 +98,12 @@ export function RemoteSearchSelect({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={4}
-          className="bg-popover text-popover-foreground z-50 w-(--radix-popover-trigger-width) rounded-md border shadow-md outline-none"
+          className="bg-popover text-popover-foreground z-50 w-(--radix-popover-trigger-width) rounded-md border border-gray-300 shadow-md outline-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             searchInputRef.current?.focus();
           }}>
-          <div className="flex items-center gap-2 border-b px-3">
+          <div className="flex items-center gap-2 border-b border-gray-300 px-3">
             <Search className="text-muted-foreground size-4 shrink-0" />
             <input
               ref={searchInputRef}
@@ -109,7 +111,7 @@ export function RemoteSearchSelect({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search..."
               aria-label="Search options"
-              className="placeholder:text-muted-foreground h-10 w-full bg-transparent text-sm outline-none"
+              className="placeholder:text-muted-foreground h-10 w-full rounded border border-gray-300 bg-transparent text-sm outline-none focus:outline-0"
             />
           </div>
           <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="max-h-60 overflow-y-auto p-1">

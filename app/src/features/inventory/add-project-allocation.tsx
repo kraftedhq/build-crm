@@ -17,7 +17,7 @@ export function ProjectAllocationForm() {
     isLoading: projectsLoading,
     isError: projectsError
   } = useGetRequest<QuotationOption[]>("quotations?page=1&per_page=100", "allocation-project-options", {
-    responseKey: "quotations"
+    queryKey: "quotations"
   });
   const {
     data: materialData,

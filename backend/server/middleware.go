@@ -423,18 +423,31 @@ func zapRequestLogger(logger *zap.Logger, colorizeStatus bool) func(http.Handler
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			startedAt := time.Now()
-			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			wrapped := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			ww := &loggingResponseWriter{WrapResponseWriter: wrapped}
 
 			next.ServeHTTP(ww, r)
 
+			functionName, _ := r.Context().Value(functionNameCtxKey).(string)
+			if functionName == "" {
+				functionName = r.Header.Get("X-Handler-Function")
+			}
+
 			fields := []zap.Field{
 				zap.String("request_id", retrieveRequestID(r)),
+				zap.String("function", functionName),
 				zap.String("method", r.Method),
 				zap.String("path", r.URL.RequestURI()),
 				zap.String("remote_addr", r.RemoteAddr),
 				zap.Int("status", ww.Status()),
 				zap.Int("bytes", ww.BytesWritten()),
 				zap.Duration("duration", time.Since(startedAt)),
+			}
+
+			if ww.Status() >= http.StatusBadRequest {
+				if errMessage := responseError(ww.body.Bytes()); errMessage != "" {
+					fields = append(fields, zap.String("error", errMessage))
+				}
 			}
 
 			message := "http request"
@@ -468,4 +481,27 @@ func colorHTTPStatus(status int) string {
 	}
 
 	return fmt.Sprintf("\x1b[%sm%d\x1b[0m", color, status)
+}
+
+type ctxKeyFunctionName string
+
+const functionNameCtxKey ctxKeyFunctionName = "function_name"
+
+type loggingResponseWriter struct {
+	middleware.WrapResponseWriter
+	body bytes.Buffer
+}
+
+func (w *loggingResponseWriter) Write(p []byte) (int, error) {
+	_, _ = w.body.Write(p)
+	return w.WrapResponseWriter.Write(p)
+}
+
+func responseError(body []byte) string {
+	var status APIStatus
+	if err := json.Unmarshal(body, &status); err == nil && status.Message != "" {
+		return status.Message
+	}
+
+	return ""
 }

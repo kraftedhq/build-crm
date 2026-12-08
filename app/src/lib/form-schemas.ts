@@ -19,6 +19,16 @@ export const customerSchema = z.object({
   status: z.enum(["ACTIVE", "INACTIVE"]).optional()
 });
 
+export const projectSchema = z.object({
+  customer_id: optionalText,
+  name: z.string().trim().min(1, "Project name is required.").max(255),
+  description: optionalText,
+  address: optionalText,
+  start_date: optionalText,
+  end_date: optionalText,
+  budget: z.number({ error: "Enter a valid budget." }).nonnegative("Budget cannot be negative.")
+});
+
 export const supplierSchema = z.object({
   name: z.string().trim().min(1, "Supplier name is required."),
   contact_name: optionalText,
@@ -62,7 +72,7 @@ export const personnelSchema = z.object({
   job_title: optionalText,
   department: optionalText,
   address: optionalText,
-  status: z.enum(["ACTIVE", "INACTIVE"]),
+  status: z.enum(["ACTIVE", "INACTIVE", "SUSPENDED", "ON_LEAVE", "TERMINATED"]),
   notes: optionalText,
   gender: optionalText
 });
@@ -100,8 +110,7 @@ export const quotationSchema = z.object({
   city: optionalText,
   province: optionalText,
   quotation_total: z.number({ error: "Enter a quotation total." }).nonnegative("Quotation total cannot be negative."),
-  postal_code: optionalText,
-  building_type: optionalText
+  postal_code: optionalText
 });
 
 export const workActivitySchema = z.object({
@@ -136,19 +145,16 @@ export const workActivitySchema = z.object({
 });
 
 export const requisitionSchema = z.object({
-  tenant_id: z
+  id: z
     .string()
     .optional()
     .transform((value) => value ?? ""),
+  tenant_id: z.string().trim().min(1, "Tenant ID is required."),
   project_id: optionalText,
-  number: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "PENDING", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"]),
-  requested_by: optionalText,
+  requested_by: z.string().trim().min(1, "Requested by is required."),
   approved_by: optionalText,
   department: optionalText,
   required_date: optionalText,
@@ -186,15 +192,8 @@ export const purchaseOrderSchema = z.object({
 });
 
 export const bidSchema = z.object({
-  tenant_id: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
+  tenant_id: z.string().trim().min(1, "Tenant ID is required."),
   project_id: optionalText,
-  number: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "OPEN", "CLOSED", "EVALUATION", "AWARDED", "CANCELLED"]),
@@ -206,10 +205,7 @@ export const bidSchema = z.object({
   estimated_value: z.number({ error: "Enter an estimated value." }).nonnegative("Estimated value cannot be negative."),
   documents: z.array(z.string()).optional().default([]),
   notes: optionalText,
-  created_by: z
-    .string()
-    .optional()
-    .transform((value) => value ?? "")
+  created_by: z.string().trim().min(1, "Created by is required.")
 });
 
 export const subcontractSchema = z.object({
@@ -263,7 +259,7 @@ export const updateManagedUserSchema = z.object({
     .optional()
     .transform((value) => value ?? ""),
   role: z.enum(["ADMIN", "STAFF"]),
-  status: z.enum(["ACTIVE", "INACTIVE", "DEACTIVATED"])
+  status: z.enum(["ACTIVE", "INACTIVE", "PENDING"])
 });
 
 export const payrollSchema = z
@@ -282,4 +278,129 @@ export const payrollSchema = z
   .refine((value) => value.period_end >= value.period_start, {
     message: "End date cannot be before start date.",
     path: ["period_end"]
+  });
+
+const dateString = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date.");
+
+export const statusSchema = z.enum(["DRAFT", "SENT", "REVISED", "EXPIRED", "CANCELLED", "CONVERTED"]);
+
+export const discountTypeSchema = z.enum(["PERCENT", "AMOUNT"]);
+export const intentSchema = z.enum(["DRAFT", "SENT"]);
+const taxRateSchema = z.enum(["0", "18"]);
+
+const emptyToUndefined = z
+  .string()
+  .trim()
+  .transform((v) => v || undefined);
+
+export const rowKindSchema = z.enum(["item", "header", "subtotal"]);
+
+export const lineInputSchema = z.object({
+  id: z.string(),
+  kind: rowKindSchema,
+  description: z.string(),
+  quantity: z.string(),
+  unit_price: z.string(),
+  tax_rate: taxRateSchema
+});
+
+export const formFieldsSchema = z
+  .object({
+    quote_number: z.string().trim().min(1, "Quotation number is required."),
+    quote_date: z.string().trim().min(1, "Quote date is required.").pipe(dateString),
+    expiry_date: z.union([z.literal(""), dateString]),
+    reference: emptyToUndefined,
+    subject: emptyToUndefined,
+    customer_notes: emptyToUndefined,
+    terms: emptyToUndefined
+  })
+  .superRefine((v, ctx) => {
+    if (v.expiry_date && v.quote_date && v.expiry_date < v.quote_date) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Expiry date cannot be before the quote date.",
+        path: ["expiry_date"]
+      });
+    }
+  });
+
+const payloadLineSchema = z.object({
+  kind: rowKindSchema,
+  line_number: z.number().int().positive(),
+  description: z.string(),
+  item_code: z.string(),
+  unit_of_measure: z.string(),
+  quantity: z.number().nonnegative(),
+  unit_price: z.number().nonnegative(),
+  discount_type: z.literal("NONE"),
+  discount_value: z.number(),
+  discount_amount: z.number(),
+  tax_rate: z.number().nonnegative(),
+  tax_amount: z.number().nonnegative(),
+  line_subtotal: z.number().nonnegative(),
+  line_total: z.number().nonnegative()
+});
+
+export const quotationPayloadSchema = z
+  .object({
+    quotation_number: z.string().trim().min(1, "Quotation number is required."),
+    salesperson_id: z.string().optional(),
+    issue_date: z.string().optional(),
+    valid_until: z.string().optional(),
+    reference: z.string().optional(),
+    title: z.string().optional(),
+    discount_type: discountTypeSchema,
+    discount_value: z.number().nonnegative("Discount cannot be negative."),
+    shipping_charges: z.number().nonnegative("Shipping charges cannot be negative."),
+    adjustment: z.number(),
+    notes: z.string().optional(),
+    terms_and_conditions: z.string().optional(),
+    customer_id: z.string().min(1, "Select a customer before saving the quotation."),
+    first_name: z.string().trim().min(1, "Customer first name is required."),
+    other_name: z.string().trim().optional(),
+    email_address: z.string().trim().optional(),
+    status: statusSchema,
+    phone_number: z.string().optional(),
+    street_address: z.string().optional(),
+    city: z.string().optional(),
+    province: z.string().optional(),
+    postal_code: z.string().optional(),
+    customer_details: customerSchema,
+    currency_code: z.string(),
+    subtotal: z.number().nonnegative("Subtotal cannot be negative."),
+    discount_total: z.number().nonnegative("Discount cannot be negative."),
+    tax_total: z.number().nonnegative("Tax cannot be negative."),
+    grand_total: z.number().nonnegative("Grand total cannot be negative."),
+    lines: z
+      .array(payloadLineSchema)
+      .min(1, "Add at least one quotation line.")
+      .superRefine((lines, ctx) => {
+        lines.forEach((line, index) => {
+          if (line.kind === "item" && !line.description.trim()) {
+            ctx.addIssue({
+              code: "custom",
+              message: `Item ${index + 1} description is required.`,
+              path: [index, "description"]
+            });
+          }
+          if (line.kind === "item" && line.quantity <= 0) {
+            ctx.addIssue({
+              code: "custom",
+              message: `Item ${index + 1} quantity must be greater than zero.`,
+              path: [index, "quantity"]
+            });
+          }
+        });
+      })
+  })
+  .superRefine((p, ctx) => {
+    if (p.discount_type === "PERCENT" && p.discount_value > 100) {
+      ctx.addIssue({ code: "custom", message: "Discount cannot exceed 100%.", path: ["discount_value"] });
+    }
+    if (p.discount_type === "AMOUNT" && p.discount_value > p.subtotal) {
+      ctx.addIssue({ code: "custom", message: "Discount cannot exceed the subtotal.", path: ["discount_value"] });
+    }
   });

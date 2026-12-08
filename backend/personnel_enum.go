@@ -15,6 +15,12 @@ const (
 	PersonnelStatusACTIVE PersonnelStatus = "ACTIVE"
 	// PersonnelStatusINACTIVE is a PersonnelStatus of type INACTIVE.
 	PersonnelStatusINACTIVE PersonnelStatus = "INACTIVE"
+	// PersonnelStatusSUSPENDED is a PersonnelStatus of type SUSPENDED.
+	PersonnelStatusSUSPENDED PersonnelStatus = "SUSPENDED"
+	// PersonnelStatusONLEAVE is a PersonnelStatus of type ON_LEAVE.
+	PersonnelStatusONLEAVE PersonnelStatus = "ON_LEAVE"
+	// PersonnelStatusTERMINATED is a PersonnelStatus of type TERMINATED.
+	PersonnelStatusTERMINATED PersonnelStatus = "TERMINATED"
 )
 
 var ErrInvalidPersonnelStatus = errors.New("not a valid PersonnelStatus")
@@ -32,8 +38,11 @@ func (x PersonnelStatus) IsValid() bool {
 }
 
 var _PersonnelStatusValue = map[string]PersonnelStatus{
-	"ACTIVE":   PersonnelStatusACTIVE,
-	"INACTIVE": PersonnelStatusINACTIVE,
+	"ACTIVE":     PersonnelStatusACTIVE,
+	"INACTIVE":   PersonnelStatusINACTIVE,
+	"SUSPENDED":  PersonnelStatusSUSPENDED,
+	"ON_LEAVE":   PersonnelStatusONLEAVE,
+	"TERMINATED": PersonnelStatusTERMINATED,
 }
 
 // ParsePersonnelStatus attempts to convert a string to a PersonnelStatus.

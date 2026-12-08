@@ -61,7 +61,21 @@ func (h *supplierHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
-	items, total, err := h.repo.ListAll(ctx, &crm.FindSupplierOptions{Paginator: p})
+	options := &crm.FindSupplierOptions{
+		Name:      r.URL.Query().Get("name"),
+		Paginator: p,
+	}
+
+	if statusParam := r.URL.Query().Get("status"); statusParam != "" {
+		status, err := crm.ParseSupplierStatus(statusParam)
+		if err != nil {
+			return newAPIStatus(http.StatusBadRequest, "invalid supplier status"), StatusFailed
+		}
+
+		options.Status = status
+	}
+
+	items, total, err := h.repo.ListAll(ctx, options)
 	if err != nil {
 		logger.Error("could not list suppliers", zap.Error(err))
 

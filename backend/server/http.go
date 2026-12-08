@@ -165,6 +165,9 @@ func setUpRoutes(
 	personnel := &personnelHandler{
 		repo: resources.Personnel,
 	}
+	department := &departmentHandler{
+		repo: resources.Department,
+	}
 	payroll := &payrollHandler{
 		repo: resources.Payroll,
 	}
@@ -197,6 +200,7 @@ func setUpRoutes(
 	bid := &bidHandler{
 		repo: resources.Bid,
 	}
+	project := &projectHandler{repo: resources.Project}
 	subcontract := &subcontractHandler{
 		repo: resources.Subcontract,
 	}
@@ -332,6 +336,16 @@ func setUpRoutes(
 				})
 			})
 
+			r.Route("/departments", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, department.listAll, cfg, "Department.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, department.create, cfg, "Department.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, department.list, cfg, "Department.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, department.update, cfg, "Department.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, department.delete, cfg, "Department.delete"))
+				})
+			})
+
 			r.Route("/payrolls", func(r chi.Router) {
 				r.Get("/", WrapCRMHTTPHandler(logger, payroll.listAll, cfg, "Payroll.list"))
 				r.Post("/", WrapCRMHTTPHandler(logger, payroll.create, cfg, "Payroll.create"))
@@ -363,7 +377,16 @@ func setUpRoutes(
 					)
 				})
 			})
-			r.Get("/material-prices", WrapCRMHTTPHandler(logger, material.listPrices, cfg, "MaterialPrice.list"))
+			r.Route("/material-prices", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, material.listPrices, cfg, "MaterialPrice.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, material.create, cfg, "MaterialPrice.create"))
+				r.Get("/search", WrapCRMHTTPHandler(logger, material.listPrices, cfg, "MaterialPrice.search"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, material.listPrice, cfg, "MaterialPrice.fetch"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, material.update, cfg, "MaterialPrice.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, material.delete, cfg, "MaterialPrice.delete"))
+				})
+			})
 
 			r.Route("/quotations", func(r chi.Router) {
 				r.Get("/", WrapCRMHTTPHandler(logger, quotation.listAll, cfg, "Quotation.list"))
@@ -383,6 +406,14 @@ func setUpRoutes(
 
 			r.Route("/work-activities", func(r chi.Router) {
 				r.Get("/board", WrapCRMHTTPHandler(logger, workActivity.getBoard, cfg, "WorkActivity.board"))
+				r.Patch(
+					"/board/columns/reorder",
+					WrapCRMHTTPHandler(logger, workActivity.reorderColumns, cfg, "WorkActivity.reorderColumns"),
+				)
+				r.Patch(
+					"/board/{reference}/move",
+					WrapCRMHTTPHandler(logger, workActivity.move, cfg, "WorkActivity.move"),
+				)
 				r.Get("/", WrapCRMHTTPHandler(logger, workActivity.listAll, cfg, "WorkActivity.list"))
 				r.Post(
 					"/",
@@ -451,6 +482,16 @@ func setUpRoutes(
 					r.Get("/", WrapCRMHTTPHandler(logger, bid.list, cfg, "Bid.list"))
 					r.Patch("/", WrapCRMHTTPHandler(logger, bid.update, cfg, "Bid.update"))
 					r.Delete("/", WrapCRMHTTPHandler(logger, bid.delete, cfg, "Bid.delete"))
+				})
+			})
+
+			r.Route("/projects", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, project.listAll, cfg, "Project.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, project.create, cfg, "Project.create"))
+				r.Route("/{reference}", func(r chi.Router) {
+					r.Get("/", WrapCRMHTTPHandler(logger, project.list, cfg, "Project.get"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, project.update, cfg, "Project.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, project.delete, cfg, "Project.delete"))
 				})
 			})
 

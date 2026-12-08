@@ -98,7 +98,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 					zap.Error(err))
 			}
 
-			logger.Info("database connection established successfully")
+			logger.Info("database connection established successfully", zap.Int("port", cfg.HTTP.Port))
 
 			userRepo := postgres.NewUserRepository(db)
 
@@ -110,6 +110,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				Material:           postgres.NewMaterialRepository(db),
 				Supplier:           postgres.NewSupplierRepository(db),
 				Personnel:          postgres.NewPersonnelRepository(db),
+				Department:         postgres.NewDepartmentRepository(db),
 				Quotation:          postgres.NewQuotationRepository(db),
 				QuotationLine:      postgres.NewQuotationLineRepository(db),
 				WorkActivity:       postgres.NewWorkActivityRepository(db),
@@ -121,6 +122,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				Requisition:        postgres.NewRequisitionRepository(db),
 				PurchaseOrder:      postgres.NewPurchaseOrderRepository(db),
 				Bid:                postgres.NewBidRepository(db),
+				Project:            postgres.NewProjectRepository(db),
 				Subcontract:        postgres.NewSubcontractRepository(db),
 				Payroll:            postgres.NewPayrollRepository(db),
 				DashboardMetrics:   postgres.NewDashboardMetricsRepository(db),
@@ -168,7 +170,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				}
 			}()
 
-			logger.Info("crm server started successfully on port", zap.Int("port", cfg.HTTP.Port))
+			logger.Info("crm server started successfully on port %d", zap.Int("port", cfg.HTTP.Port))
 
 			<-sig
 

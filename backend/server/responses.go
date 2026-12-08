@@ -145,6 +145,17 @@ type personnelListResponse struct {
 	APIStatus
 }
 
+type departmentResponse struct {
+	Department *crm.Department `json:"department"`
+	APIStatus
+}
+
+type departmentListResponse struct {
+	Departments []*crm.Department `json:"departments"`
+	Meta        meta              `json:"meta"`
+	APIStatus
+}
+
 type quotationResponse struct {
 	Quotation *crm.Quotation `json:"quotation"`
 	APIStatus
@@ -164,6 +175,17 @@ type workActivityResponse struct {
 type workActivityListResponse struct {
 	WorkActivities []*crm.WorkActivity `json:"work_activities"`
 	Meta           meta                `json:"meta"`
+	APIStatus
+}
+
+type projectResponse struct {
+	Project *crm.Project `json:"project"`
+	APIStatus
+}
+
+type projectListResponse struct {
+	Projects []*crm.Project `json:"projects"`
+	Meta     meta           `json:"meta"`
 	APIStatus
 }
 
@@ -255,5 +277,10 @@ type payrollResponse struct {
 type payrollListResponse struct {
 	Payroll []*crm.Payroll `json:"payroll"`
 	Meta    meta           `json:"meta"`
+	APIStatus
+}
+
+type materialPriceResponse struct {
+	MaterialPrices *materialPrice `json:"data"`
 	APIStatus
 }

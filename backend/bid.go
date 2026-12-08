@@ -8,6 +8,11 @@ import (
 	"github.com/uptrace/bun"
 )
 
+const (
+	ErrBidNotFound = CRMError("bid not found")
+	ErrBidExists   = CRMError("bid already exists")
+)
+
 // ENUM(DRAFT, OPEN, CLOSED, EVALUATION, AWARDED, CANCELLED)
 type BidStatus string
 
@@ -15,7 +20,6 @@ type Bid struct {
 	ID                 uuid.UUID  `json:"id"                  bun:"type:uuid,default:uuid_generate_v4(),pk"`
 	TenantID           string     `json:"tenant_id"           bun:"tenant_id,notnull,type:varchar(36)"`
 	ProjectID          uuid.UUID  `json:"project_id"          bun:"project_id,type:uuid"`
-	Number             string     `json:"number"              bun:"number,notnull,type:varchar(50)"`
 	Title              string     `json:"title"               bun:"title,notnull,type:varchar(255)"`
 	Description        string     `json:"description"         bun:"description,type:text"`
 	Status             BidStatus  `json:"status"              bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
@@ -35,10 +39,10 @@ type Bid struct {
 }
 
 type FindBidOptions struct {
-	ID        uuid.UUID
-	TenantID  string
-	ProjectID uuid.UUID
-	Status    BidStatus
+	ID        uuid.UUID `json:"id,omitempty"`
+	TenantID  string    `json:"tenant_id,omitempty"`
+	ProjectID uuid.UUID `json:"project_id,omitempty"`
+	Status    BidStatus `json:"status,omitempty"`
 	Paginator Paginator
 }
 
@@ -49,8 +53,3 @@ type BidRepository interface {
 	Update(context.Context, *Bid) (*Bid, error)
 	Delete(context.Context, uuid.UUID) error
 }
-
-const (
-	ErrBidNotFound = CRMError("bid not found")
-	ErrBidExists   = CRMError("bid already exists")
-)

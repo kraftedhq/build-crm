@@ -34,8 +34,10 @@ type Customer struct {
 }
 
 type FindCustomerOptions struct {
-	ID        uuid.UUID `json:"id"`
-	Email     string    `json:"email"`
+	ID        uuid.UUID      `json:"id"`
+	Email     string         `json:"email"`
+	Search    string         `json:"search"`
+	Status    CustomerStatus `json:"status"`
 	Paginator Paginator
 }
 

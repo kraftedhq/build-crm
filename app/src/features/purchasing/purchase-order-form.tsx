@@ -81,7 +81,6 @@ export function PurchaseOrderFormPage({ id }: { id?: string }) {
           <Input id="supplier_id" name="supplier_id" defaultValue={item?.supplier_id ?? ""} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="requisition_id">Requisition ID</Label>
           <Input id="requisition_id" name="requisition_id" defaultValue={item?.requisition_id ?? ""} />
         </div>
         <div className="space-y-1.5">

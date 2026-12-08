@@ -12,18 +12,26 @@ import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger
+} from "@/components/ui/sheet";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { personnelSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import { PERSONNEL_GENDER_OPTIONS, type Personnel, type PersonnelPayload } from "@/types";
+import { PERSONNEL_GENDER_OPTIONS, PERSONNEL_STATUS_OPTIONS, type Personnel, type PersonnelPayload } from "@/types";
 
 export function PersonnelPage() {
   const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel", {
-    responseKey: "personnel"
+    queryKey: "personnel"
   });
   const queryClient = useQueryClient();
   const deletePerson = useMutation({
@@ -75,13 +83,18 @@ export function PersonnelPage() {
             { header: "Name", accessor: "name", cell: (person) => person.name },
             { header: "Job title", accessor: "job_title", cell: (person) => person.job_title || "—" },
             { header: "Phone", accessor: "phone", cell: (person) => person.phone || "—" },
-            { header: "Gender", accessor: "gender", cell: (person) => person.gender || "—" },
+            {
+              header: "Gender",
+              accessor: "gender",
+              cell: (person) =>
+                PERSONNEL_GENDER_OPTIONS.find((option) => option.value === person.gender)?.label ?? person.gender ?? "—"
+            },
             {
               header: "Status",
               accessor: "status",
               cell: (person) => (
                 <span className={person.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
-                  {person.status === "ACTIVE" ? "Active" : "Inactive"}
+                  {PERSONNEL_STATUS_OPTIONS.find((option) => option.value === person.status)?.label ?? person.status}
                 </span>
               )
             },
@@ -122,7 +135,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
   const { data, isLoading, isError } = useGetRequest<Personnel>(
     number ? `personnel/${number}` : "",
     `personnel-${number}`,
-    { number, enabled: editing, responseKey: "personnel" }
+    { number, enabled: editing, queryKey: "personnel" }
   );
   const createPerson = usePostRequest({ url: "personnel", queryKey: "personnel" });
   const updatePerson = usePatchRequest<PersonnelPayload>({ url: `personnel/${number}`, queryKey: "personnel" });
@@ -153,7 +166,7 @@ export function PersonnelFormPage({ number }: { number?: string }) {
         job_title: data.data.job_title ?? "",
         department: data.data.department ?? "",
         address: data.data.address ?? "",
-        status: data.data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+        status: data.data.status ?? "ACTIVE",
         notes: data.data.notes ?? "",
         gender: data.data.gender ?? ""
       });
@@ -317,8 +330,11 @@ export function PersonnelFormPage({ number }: { number?: string }) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="ACTIVE">Active</SelectItem>
-                        <SelectItem value="INACTIVE">Inactive</SelectItem>
+                        {PERSONNEL_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   )}
@@ -383,7 +399,7 @@ function PersonnelDetailsSheet({ person }: { person: Personnel }) {
   const { data, isLoading, isError } = useGetRequest<Personnel>(
     open ? `personnel/${person.id}` : "",
     `personnel-${person.id}`,
-    { id: person.id, enabled: open, responseKey: "personnel" }
+    { id: person.id, enabled: open, queryKey: "personnel" }
   );
   const details = data?.data;
 
@@ -405,56 +421,64 @@ function PersonnelDetailsSheet({ person }: { person: Personnel }) {
         ) : isError || !details ? (
           <p className="text-destructive p-4 text-sm">Could not load this personnel record.</p>
         ) : (
-          <div className="space-y-5 p-4">
-            <dl className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground text-sm">Name</dt>
-                <dd className="mt-1 text-sm font-medium">{details.name}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Status</dt>
-                <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "Active" : "Inactive"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Email</dt>
-                <dd className="mt-1 text-sm font-medium break-all">{details.email || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Phone</dt>
-                <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Job title</dt>
-                <dd className="mt-1 text-sm font-medium">{details.job_title || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Department</dt>
-                <dd className="mt-1 text-sm font-medium">{details.department || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Role</dt>
-                <dd className="mt-1 text-sm font-medium">{details.role || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Gender</dt>
-                <dd className="mt-1 text-sm font-medium">{details.gender || "—"}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground text-sm">Address</dt>
-                <dd className="mt-1 text-sm font-medium">{details.address || "—"}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground text-sm">Notes</dt>
-                <dd className="mt-1 text-sm font-medium whitespace-pre-wrap">{details.notes || "—"}</dd>
-              </div>
-            </dl>
-            <Button asChild variant="outline">
-              <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
-                <Pencil aria-hidden="true" />
-                Edit personnel
-              </Link>
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-1 flex-col space-y-5 p-4">
+              <dl className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground text-sm">Name</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Status</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "Active" : "Inactive"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Email</dt>
+                  <dd className="mt-1 text-sm font-medium break-all">{details.email || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Phone</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Job title</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.job_title || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Department</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.department || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Role</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.role || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Gender</dt>
+                  <dd className="mt-1 text-sm font-medium">
+                    {PERSONNEL_GENDER_OPTIONS.find((option) => option.value === details.gender)?.label ??
+                      details.gender ??
+                      "—"}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-muted-foreground text-sm">Address</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.address || "—"}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-muted-foreground text-sm">Notes</dt>
+                  <dd className="mt-1 text-sm font-medium whitespace-pre-wrap">{details.notes || "—"}</dd>
+                </div>
+              </dl>
+            </div>
+            <SheetFooter>
+              <Button asChild variant="default">
+                <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
+                  <Pencil aria-hidden="true" />
+                  Edit personnel
+                </Link>
+              </Button>
+            </SheetFooter>
+          </>
         )}
       </SheetContent>
     </Sheet>

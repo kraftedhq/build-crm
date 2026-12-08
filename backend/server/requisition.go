@@ -85,6 +85,7 @@ func (h *requisitionHandler) create(
 ) (render.Renderer, Status) {
 	req := new(requisitionRequest)
 	if err := render.Bind(r, req); err != nil {
+		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
 
@@ -110,6 +111,7 @@ func (h *requisitionHandler) create(
 
 	created, err := h.repo.Create(ctx, item)
 	if err != nil {
+		logger.Error("could not create requisition", zap.Error(err))
 		return newAPIStatus(http.StatusInternalServerError, "could not create requisition"), StatusFailed
 	}
 

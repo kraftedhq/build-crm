@@ -108,7 +108,6 @@ export function PayrollForm({ id }: { id?: string }) {
                 id="personnel_id"
                 endpoint="personnel"
                 queryKey="personnel"
-                responseKey="personnel"
                 optionLabelKey="name"
                 value={field.value}
                 selectedOption={

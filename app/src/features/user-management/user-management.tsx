@@ -289,36 +289,40 @@ function UserDetailsSheet({ user }: { user: ManagedUser }) {
         ) : isError || !details ? (
           <p className="text-destructive p-4 text-sm">Could not load this user.</p>
         ) : (
-          <div className="space-y-5 p-4">
-            <dl className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground text-sm">Name</dt>
-                <dd className="mt-1 text-sm font-medium">{details.name}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Status</dt>
-                <dd className="mt-1 text-sm font-medium">{statusLabel(details.status)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Email</dt>
-                <dd className="mt-1 text-sm font-medium break-all">{details.email}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Telephone</dt>
-                <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-sm">Role</dt>
-                <dd className="mt-1 text-sm font-medium">{roleLabel(details.role)}</dd>
-              </div>
-            </dl>
-            <Button asChild variant="outline">
-              <Link to="/dashboard/settings/users/edit/$id" params={{ id: user.id }}>
-                <Pencil aria-hidden="true" />
-                Edit user
-              </Link>
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-1 flex-col space-y-5 p-4">
+              <dl className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground text-sm">Name</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Status</dt>
+                  <dd className="mt-1 text-sm font-medium">{statusLabel(details.status)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Email</dt>
+                  <dd className="mt-1 text-sm font-medium break-all">{details.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Telephone</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Role</dt>
+                  <dd className="mt-1 text-sm font-medium">{roleLabel(details.role)}</dd>
+                </div>
+              </dl>
+            </div>
+            <SheetFooter>
+              <Button asChild variant="default">
+                <Link to="/dashboard/settings/users/edit/$id" params={{ id: user.id }}>
+                  <Pencil aria-hidden="true" />
+                  Edit user
+                </Link>
+              </Button>
+            </SheetFooter>
+          </>
         )}
       </SheetContent>
     </Sheet>

@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
@@ -51,7 +51,7 @@ export function SupplierForm({ number }: { number?: string }) {
   const { data, isLoading, isError } = useGetRequest<Supplier>(
     number ? `suppliers/${number}` : "",
     `supplier-${number}`,
-    { number, enabled: isEditing }
+    { number, enabled: isEditing, queryKey: "supplier" }
   );
   const createSupplier = usePostRequest({ url: "suppliers", queryKey: "suppliers" });
   const updateSupplier = usePatchRequest<SupplierPayload>({ url: `suppliers/${number}`, queryKey: "suppliers" });
@@ -98,7 +98,7 @@ export function SupplierForm({ number }: { number?: string }) {
         await createSupplier.mutateAsync(payload);
         notifySuccess("Supplier created");
       }
-      await navigate({ to: "/dashboard/suppliers" });
+      form.reset();
     } catch {
       notifyError(`Supplier could not be ${isEditing ? "updated" : "created"}`);
     }
@@ -118,59 +118,80 @@ export function SupplierForm({ number }: { number?: string }) {
       title={isEditing ? "Edit supplier" : "Add supplier"}
       description="Supplier contact, address and account details"
       className="max-w-3xl space-y-5">
-      <form key={number ?? "new-supplier"} className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
-        {fields.map(({ name, label, required, type }) => (
-          <div key={name} className="space-y-1.5">
-            <Label htmlFor={name}>
-              {label}
-              {required && <span className="text-destructive"> *</span>}
-            </Label>
-            <Input
-              id={name}
-              type={type ?? "text"}
-              aria-invalid={Boolean(form.formState.errors[name])}
-              {...form.register(name)}
+      <Form {...form}>
+        <form
+          key={number ?? "new-supplier"}
+          noValidate
+          onSubmit={form.handleSubmit(submit)}
+          className="grid gap-4 sm:grid-cols-2">
+          {fields.map(({ name, label, required, type }) => (
+            <FormField
+              key={name}
+              control={form.control}
+              name={name}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    {label}
+                    {required && <span className="text-destructive"> *</span>}
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type={type ?? "text"} />
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )}
             />
-            {form.formState.errors[name] && (
-              <p role="alert" className="text-destructive text-xs">
-                {form.formState.errors[name]?.message}
-              </p>
-            )}
-          </div>
-        ))}
-        <div className="space-y-1.5">
-          <Label htmlFor="status">Status</Label>
-          <Controller
-            name="status"
+          ))}
+
+          <FormField
             control={form.control}
+            name="status"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVE">Active</SelectItem>
-                  <SelectItem value="INACTIVE">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormItem className="space-y-1.5">
+                <FormLabel>Status</FormLabel>
+                <FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage className="text-xs" />
+              </FormItem>
             )}
           />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Textarea id="notes" {...form.register("notes")} />
-        </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button
-            type="submit"
-            disabled={form.formState.isSubmitting || createSupplier.isPending || updateSupplier.isPending}>
-            {isEditing ? "Save changes" : "Create supplier"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/suppliers" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
+
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+                <FormMessage className="text-xs" />
+              </FormItem>
+            )}
+          />
+
+          <div className="flex gap-2 sm:col-span-2">
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting || createSupplier.isPending || updateSupplier.isPending}>
+              {isEditing ? "Save changes" : "Create supplier"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void navigate({ to: "/dashboard/suppliers" })}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Form>
     </FeatureLayout>
   );
 }

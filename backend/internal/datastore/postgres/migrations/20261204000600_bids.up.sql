@@ -2,7 +2,6 @@ CREATE TABLE bids (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     tenant_id VARCHAR(36) NOT NULL,
     project_id UUID,
-    number VARCHAR(50) NOT NULL,
     title VARCHAR(255) NOT NULL,
     description TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',

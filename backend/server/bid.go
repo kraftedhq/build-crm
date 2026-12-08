@@ -17,28 +17,80 @@ type bidHandler struct{ repo crm.BidRepository }
 type bidRequest struct {
 	GenericRequest
 	TenantID           string        `json:"tenant_id"`
-	ProjectID          uuid.UUID     `json:"project_id"`
-	Number             string        `json:"number"`
+	ProjectID          string        `json:"project_id"`
 	Title              string        `json:"title"`
 	Description        string        `json:"description"`
 	Status             crm.BidStatus `json:"status"`
-	PublishedAt        *time.Time    `json:"published_at"`
-	SubmissionDeadline *time.Time    `json:"submission_deadline"`
-	OpeningDate        *time.Time    `json:"opening_date"`
-	AwardedTo          *uuid.UUID    `json:"awarded_to"`
+	PublishedAt        string        `json:"published_at"`
+	SubmissionDeadline string        `json:"submission_deadline"`
+	OpeningDate        string        `json:"opening_date"`
+	AwardedTo          string        `json:"awarded_to"`
 	CurrencyCode       string        `json:"currency_code"`
 	EstimatedValue     float64       `json:"estimated_value"`
 	Documents          []string      `json:"documents"`
 	Notes              string        `json:"notes"`
 	CreatedBy          string        `json:"created_by"`
+
+	projectID          uuid.UUID
+	awardedTo          *uuid.UUID
+	publishedAt        *time.Time
+	submissionDeadline *time.Time
+	openingDate        *time.Time
+}
+
+func parseBidDate(value string) (*time.Time, error) {
+	if value == "" {
+		return nil, nil
+	}
+
+	parsed, err := parseWorkActivityDate(value)
+	if err != nil {
+		return nil, crm.CRMError("date must be YYYY-MM-DD or RFC3339")
+	}
+
+	return &parsed, nil
 }
 
 func (r *bidRequest) Validate() error {
-	r.Number = sanitizeText(r.Number)
 	r.Title = sanitizeText(r.Title)
 	r.Description = sanitizeText(r.Description)
 	r.CurrencyCode = sanitizeText(r.CurrencyCode)
 	r.Notes = sanitizeText(r.Notes)
+	r.ProjectID = sanitizeText(r.ProjectID)
+	r.AwardedTo = sanitizeText(r.AwardedTo)
+
+	var err error
+	if r.publishedAt, err = parseBidDate(r.PublishedAt); err != nil {
+		return err
+	}
+
+	if r.submissionDeadline, err = parseBidDate(r.SubmissionDeadline); err != nil {
+		return err
+	}
+
+	if r.openingDate, err = parseBidDate(r.OpeningDate); err != nil {
+		return err
+	}
+
+	r.projectID = uuid.Nil
+	if r.ProjectID != "" {
+		projectID, err := uuid.Parse(r.ProjectID)
+		if err != nil {
+			return crm.CRMError("project id must be a valid UUID")
+		}
+
+		r.projectID = projectID
+	}
+
+	r.awardedTo = nil
+	if r.AwardedTo != "" {
+		awardedTo, err := uuid.Parse(r.AwardedTo)
+		if err != nil {
+			return crm.CRMError("awarded to supplier id must be a valid UUID")
+		}
+
+		r.awardedTo = &awardedTo
+	}
 
 	r.CreatedBy = sanitizeText(r.CreatedBy)
 	if err := validateRequired("bid title", r.Title); err != nil {
@@ -93,24 +145,25 @@ func (h *bidHandler) create(
 ) (render.Renderer, Status) {
 	req := new(bidRequest)
 	if err := render.Bind(r, req); err != nil {
+		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
 
 	if err := req.Validate(); err != nil {
+		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
 	item := &crm.Bid{
 		TenantID:           req.TenantID,
-		ProjectID:          req.ProjectID,
-		Number:             req.Number,
+		ProjectID:          req.projectID,
 		Title:              req.Title,
 		Description:        req.Description,
 		Status:             req.Status,
-		PublishedAt:        req.PublishedAt,
-		SubmissionDeadline: req.SubmissionDeadline,
-		OpeningDate:        req.OpeningDate,
-		AwardedTo:          req.AwardedTo,
+		PublishedAt:        req.publishedAt,
+		SubmissionDeadline: req.submissionDeadline,
+		OpeningDate:        req.openingDate,
+		AwardedTo:          req.awardedTo,
 		CurrencyCode:       req.CurrencyCode,
 		EstimatedValue:     req.EstimatedValue,
 		Documents:          req.Documents,
@@ -170,15 +223,14 @@ func (h *bidHandler) update(
 	item := &crm.Bid{
 		ID:                 id,
 		TenantID:           req.TenantID,
-		ProjectID:          req.ProjectID,
-		Number:             req.Number,
+		ProjectID:          req.projectID,
 		Title:              req.Title,
 		Description:        req.Description,
 		Status:             req.Status,
-		PublishedAt:        req.PublishedAt,
-		SubmissionDeadline: req.SubmissionDeadline,
-		OpeningDate:        req.OpeningDate,
-		AwardedTo:          req.AwardedTo,
+		PublishedAt:        req.publishedAt,
+		SubmissionDeadline: req.submissionDeadline,
+		OpeningDate:        req.openingDate,
+		AwardedTo:          req.awardedTo,
 		CurrencyCode:       req.CurrencyCode,
 		EstimatedValue:     req.EstimatedValue,
 		Documents:          req.Documents,

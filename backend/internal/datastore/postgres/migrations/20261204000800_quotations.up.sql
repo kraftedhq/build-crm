@@ -29,8 +29,7 @@ CREATE TABLE quotations (
     city VARCHAR,
     province VARCHAR,
     postal_code VARCHAR,
-    building_type VARCHAR,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMPTZ
 );

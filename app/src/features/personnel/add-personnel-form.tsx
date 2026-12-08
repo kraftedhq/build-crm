@@ -1,20 +1,29 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { Controller, useForm } from "react-hook-form";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { personnelSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import { PERSONNEL_GENDER_OPTIONS, type Personnel, type PersonnelPayload } from "@/types";
+import {
+  type Department,
+  PERSONNEL_GENDER_OPTIONS,
+  PERSONNEL_STATUS_OPTIONS,
+  type Personnel,
+  type PersonnelPayload
+} from "@/types";
+
+type PersonnelFormInput = z.input<typeof personnelSchema>;
+type PersonnelFormOutput = z.output<typeof personnelSchema>;
 
 export function AddPersonnelForm({ number }: { number?: string }) {
   const editing = Boolean(number);
@@ -23,12 +32,12 @@ export function AddPersonnelForm({ number }: { number?: string }) {
   const { data, isLoading, isError } = useGetRequest<Personnel>(
     number ? `personnel/${number}` : "",
     `personnel-${number}`,
-    { number, enabled: editing, responseKey: "personnel" }
+    { number, enabled: editing, queryKey: "personnel" }
   );
   const createPerson = usePostRequest({ url: "personnel", queryKey: "personnel" });
   const updatePerson = usePatchRequest<PersonnelPayload>({ url: `personnel/${number}`, queryKey: "personnel" });
 
-  const form = useForm<z.input<typeof personnelSchema>, unknown, z.output<typeof personnelSchema>>({
+  const form = useForm<PersonnelFormInput, unknown, PersonnelFormOutput>({
     resolver: zodResolver(personnelSchema),
     defaultValues: {
       name: "",
@@ -55,7 +64,7 @@ export function AddPersonnelForm({ number }: { number?: string }) {
         job_title: data.data.job_title ?? "",
         department: data.data.department ?? "",
         address: data.data.address ?? "",
-        status: data.data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+        status: data.data.status ?? "ACTIVE",
         notes: data.data.notes ?? ""
       });
   }, [data, form]);
@@ -81,6 +90,15 @@ export function AddPersonnelForm({ number }: { number?: string }) {
     }
   }
 
+  const {
+    data: departmentData,
+    isLoading: departmentsLoading,
+    isError: departmentsError
+  } = useGetRequest<Department[]>("departments?per_page=100", "personnel-department-options", {
+    queryKey: "departments"
+  });
+  const departments = departmentData?.data ?? [];
+
   if (editing && isLoading) return <p className="text-muted-foreground text-sm">Loading personnel...</p>;
   if (editing && (isError || !data?.data))
     return <p className="text-destructive text-sm">Could not load this personnel record.</p>;
@@ -95,172 +113,208 @@ export function AddPersonnelForm({ number }: { number?: string }) {
           : "Create a personnel record for work activity assignments."
       }
       className="max-w-5xl space-y-5">
-      <form key={number ?? "new-personnel"} noValidate onSubmit={form.handleSubmit(submit)}>
-        <div className="6 grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="name">
-              Name <span className="text-destructive">*</span>
-            </Label>
-            <Controller
+      <Form {...form}>
+        <form key={number ?? "new-personnel"} noValidate onSubmit={form.handleSubmit(submit)}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField<PersonnelFormInput, "name", PersonnelFormOutput>
+              control={form.control}
               name="name"
-              control={form.control}
               render={({ field }) => (
-                <Input
-                  id="name"
-                  {...field}
-                  placeholder="Enter full name"
-                  aria-invalid={Boolean(form.formState.errors.name)}
-                  aria-describedby={form.formState.errors.name ? "name-error" : undefined}
-                  maxLength={255}
-                />
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    Name <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter full name" maxLength={255} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-            {form.formState.errors.name && (
-              <p id="name-error" role="alert" className="text-destructive text-xs">
-                {form.formState.errors.name.message}
-              </p>
-            )}
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "email", PersonnelFormOutput>
+              control={form.control}
               name="email"
-              control={form.control}
               render={({ field }) => (
-                <Input
-                  id="email"
-                  {...field}
-                  type="email"
-                  placeholder="name@company.com"
-                  aria-invalid={Boolean(form.formState.errors.email)}
-                  aria-describedby={form.formState.errors.email ? "email-error" : undefined}
-                />
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="email" placeholder="name@company.com" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-            {form.formState.errors.email && (
-              <p id="email-error" role="alert" className="text-destructive text-xs">
-                {form.formState.errors.email.message}
-              </p>
-            )}
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="phone">Phone</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "phone", PersonnelFormOutput>
+              control={form.control}
               name="phone"
-              control={form.control}
-              render={({ field }) => <Input id="phone" {...field} placeholder="Enter phone number" />}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Phone</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter phone number" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="gender">Gender</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "gender", PersonnelFormOutput>
+              control={form.control}
               name="gender"
-              control={form.control}
               render={({ field }) => (
-                <Select value={field.value || ""} onValueChange={field.onChange}>
-                  <SelectTrigger id="gender" className="w-full">
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PERSONNEL_GENDER_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Gender</FormLabel>
+                  <FormControl>
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PERSONNEL_GENDER_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
-        </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="job_title">Job title</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "job_title", PersonnelFormOutput>
+              control={form.control}
               name="job_title"
-              control={form.control}
-              render={({ field }) => <Input id="job_title" {...field} placeholder="Enter job title" />}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Job title</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter job title" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="department">Department</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "department", PersonnelFormOutput>
+              control={form.control}
               name="department"
-              control={form.control}
-              render={({ field }) => <Input id="department" {...field} placeholder="Enter department" />}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    Department{" "}
+                    <Link className="text-primary text-xs underline" to="/dashboard/departments/create-new">
+                      Add department
+                    </Link>
+                  </FormLabel>
+                  <FormControl>
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {!departmentsLoading &&
+                          !departmentsError &&
+                          departments.map((dept) => (
+                            <SelectItem key={dept.id} value={dept.name}>
+                              {dept.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                  {departmentsLoading && <p className="text-muted-foreground text-xs">Loading departments...</p>}
+                  {departmentsError && <p className="text-destructive text-xs">Could not load departments.</p>}
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="role">Role</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "role", PersonnelFormOutput>
+              control={form.control}
               name="role"
-              control={form.control}
-              render={({ field }) => <Input id="role" {...field} placeholder="Enter system role" />}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Role</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter system role" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="status">Status</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "status", PersonnelFormOutput>
+              control={form.control}
               name="status"
-              control={form.control}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="status" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ACTIVE">Active</SelectItem>
-                    <SelectItem value="INACTIVE">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Status</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PERSONNEL_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
-        </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="address">Address</Label>
-            <Controller
+            <FormField<PersonnelFormInput, "address", PersonnelFormOutput>
+              control={form.control}
               name="address"
-              control={form.control}
-              render={({ field }) => <Input id="address" {...field} placeholder="Enter address" />}
-            />
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Controller
-              name="notes"
-              control={form.control}
               render={({ field }) => (
-                <textarea
-                  id="notes"
-                  {...field}
-                  placeholder="Add any relevant information"
-                  className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-28 w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
-                />
+                <FormItem className="space-y-1.5 sm:col-span-2">
+                  <FormLabel>Address</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Enter address" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
-        </div>
 
-        <div className="bg-muted/20 flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/personnel" })}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {editing ? "Save changes" : "Create personnel"}
-          </Button>
-        </div>
-      </form>
+            <FormField<PersonnelFormInput, "notes", PersonnelFormOutput>
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5 sm:col-span-2">
+                  <FormLabel>Notes</FormLabel>
+                  <FormControl>
+                    <textarea
+                      {...field}
+                      placeholder="Add any relevant information"
+                      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-28 w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:col-span-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/personnel" })}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {editing ? "Save changes" : "Create personnel"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Form>
     </FeatureLayout>
   );
 }

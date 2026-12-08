@@ -1,0 +1,49 @@
+package postgres
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/kraftedhq/build-crm/crm"
+	"github.com/uptrace/bun"
+)
+
+type codeSequenceRepo struct{ inner *bun.DB }
+
+func NewCodeSequenceRepository(db *bun.DB) crm.CodeSequenceRepository {
+	return &codeSequenceRepo{inner: db}
+}
+
+func (r *codeSequenceRepo) NextCode(ctx context.Context, entity string) (string, error) {
+	ctx, cancel := withContext(ctx)
+	defer cancel()
+
+	sequence := new(crm.CodeSequence)
+
+	err := r.inner.NewRaw(`
+		INSERT INTO code_sequences (entity, prefix, current_value, padding)
+		VALUES (?, ?, 1, 4)
+		ON CONFLICT (entity) DO UPDATE SET
+			current_value = code_sequences.current_value + 1,
+			updated_at = CURRENT_TIMESTAMP
+		RETURNING entity, prefix, current_value, padding, updated_at
+	`, entity, strings.ToUpper(entity)).Scan(ctx, sequence)
+	if err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("%s-%0*d", sequence.Prefix, sequence.Padding, sequence.CurrentValue), nil
+}
+
+func (r *codeSequenceRepo) NextAgentCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "agent")
+}
+
+func (r *codeSequenceRepo) NextPropertyCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "property")
+}
+
+func (r *codeSequenceRepo) NextWorkActivityCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "work_activity")
+}

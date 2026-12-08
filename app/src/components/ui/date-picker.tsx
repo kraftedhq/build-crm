@@ -72,7 +72,7 @@ export function DatePickerSimple({
               id={controlId}
               aria-invalid={ariaInvalid}
               aria-describedby={ariaDescribedBy}
-              className="w-full justify-start text-sm font-normal">
+              className="h-9 w-full justify-start px-3 py-0 text-sm font-normal hover:bg-white hover:text-black">
               {date ? date.toLocaleDateString() : placeholder}
             </Button>
           }

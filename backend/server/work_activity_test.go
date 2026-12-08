@@ -30,9 +30,10 @@ func TestWorkActivityBoardGroupsActivitiesByStage(t *testing.T) {
 	}
 
 	activity := &crm.WorkActivity{
-		ID:    uuid.New(),
-		Title: "Pour foundation",
-		Stage: crm.WorkActivityStageINPROGRESS,
+		ID:     uuid.New(),
+		Title:  "Pour foundation",
+		Number: "ERP-1",
+		Stage:  crm.WorkActivityStageINPROGRESS,
 	}
 
 	columnRepo.EXPECT().ListAll(gomock.Any()).Return(columns, int64(len(columns)), nil)
@@ -65,7 +66,7 @@ func TestWorkActivityBoardGroupsActivitiesByStage(t *testing.T) {
 			continue
 		}
 
-		if len(column.Activities) != 1 || column.Activities[0].Number != activity.ID.String() {
+		if len(column.Activities) != 1 || column.Activities[0].Number != activity.Number {
 			t.Fatalf("expected activity in in-progress column, got %#v", column.Activities)
 		}
 

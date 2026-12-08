@@ -104,15 +104,15 @@ export function RemoteSearchSelect({
             searchInputRef.current?.focus();
           }}>
           <div className="flex items-center gap-2 border-b border-gray-300 px-3">
-            <Search className="text-muted-foreground size-4 shrink-0" />
             <input
               ref={searchInputRef}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search..."
               aria-label="Search options"
-              className="placeholder:text-muted-foreground h-10 w-full rounded border border-gray-300 bg-transparent text-sm outline-none focus:outline-0"
+              className="placeholder:text-muted-foreground h-10 w-full border-0 bg-transparent text-sm ring-0 outline-none focus:border-0 focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0"
             />
+            <Search className="text-muted-foreground size-4 shrink-0" />
           </div>
           <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="max-h-60 overflow-y-auto p-1">
             {search.trim().length < 2 ? (

@@ -12,14 +12,15 @@ import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
 import { getInitials, notifyError, notifySuccess } from "@/lib/utils";
 import { patchApi, postApi, toApiError } from "@/services/api-service";
-import type { Personnel, WorkActivity, WorkActivityColumn } from "@/types";
+import type { Personnel, Project, WorkActivity, WorkActivityColumn } from "@/types";
 
 const activityDragType = "application/x-work-activity";
 const columnDragType = "application/x-work-activity-column";
+const noProject = "__no_project__";
+const unassigned = "__unassigned__";
 
 const cardShadow = "shadow-[0_1px_1px_rgba(9,30,66,0.25),0_0_1px_rgba(9,30,66,0.31)]";
 
-// Jira-style epic label colours. Same epic name always gets the same colour.
 const epicStyles = [
   "bg-blue-600 text-white",
   "bg-emerald-700 text-white",
@@ -35,23 +36,38 @@ function epicStyle(name: string) {
 
 const isDoneStage = (stage: string) => /done|complete/i.test(stage);
 
-function columnId(column: WorkActivityColumn) {
-  return column.id || column.number || "";
+/** Stable identity used for drag & drop between columns (client side only). */
+function columnKey(column: WorkActivityColumn) {
+  return column.id || column.number || column.stage || column.name;
+}
+
+/** What the API expects in `column_numbers`. */
+function columnNumber(column: WorkActivityColumn) {
+  return column.number || column.id || "";
 }
 
 export function WorkActivitiesBoard() {
   const [title, setTitle] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-  const [assignedPerson, setAssignedPerson] = useState("");
+  const [assignedPerson, setAssignedPerson] = useState(unassigned);
+  const [projectId, setProjectId] = useState(noProject);
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useGetRequest<WorkActivityColumn[]>(
     "work-activities/board",
     "work-activities-board"
   );
   const columns = data?.data ?? [];
-  const { data: personnelData, isLoading: personnelLoading } = useGetRequest<Personnel[]>("personnel", "personnel");
+  const { data: personnelData, isLoading: personnelLoading } = useGetRequest<Personnel[]>(
+    "personnel?per_page=100",
+    "personnel",
+    { queryKey: "personnel" }
+  );
+  const { data: projectsData, isLoading: projectsLoading } = useGetRequest<Project[]>("projects", "projects", {
+    queryKey: "projects"
+  });
+  const projectNames = new Map((projectsData?.data ?? []).map((project) => [project.id, project.name]));
   const activePersonnel = (personnelData?.data ?? []).filter((person) => person.status === "ACTIVE");
-  const selectedAssignee = activePersonnel.find((person) => person.id === assignedPerson) ?? activePersonnel[0];
+  const selectedAssignee = activePersonnel.find((person) => person.id === assignedPerson);
 
   const refreshBoard = async () => {
     await Promise.all([
@@ -64,18 +80,24 @@ export function WorkActivitiesBoard() {
     mutationFn: (payload: { id: string; stage: string; position: number }) =>
       patchApi(`work-activities/board/${payload.id}/move`, { stage: payload.stage, position: payload.position }),
     onSuccess: refreshBoard,
-    onError: () => notifyError("Activity could not be moved")
+    onError: async (error) => {
+      notifyError("Activity could not be moved", toApiError(error).message);
+      await refreshBoard();
+    }
   });
 
   const reorderColumns = useMutation({
     mutationFn: (columnNumbers: string[]) =>
       patchApi("work-activities/board/columns/reorder", { column_numbers: columnNumbers }),
     onSuccess: refreshBoard,
-    onError: () => notifyError("Board columns could not be reordered")
+    onError: async (error) => {
+      notifyError("Board columns could not be reordered", toApiError(error).message);
+      await refreshBoard();
+    }
   });
 
   const createActivity = useMutation({
-    mutationFn: (payload: { title: string; assigned_person: string; stage: string }) =>
+    mutationFn: (payload: { title: string; assigned_person: string; project_id?: string; stage: string }) =>
       postApi("work-activities", {
         ...payload,
         in_charge: payload.assigned_person,
@@ -98,10 +120,14 @@ export function WorkActivitiesBoard() {
   });
 
   function addActivity(stage: string, value = title) {
-    const assignee = assignedPerson || activePersonnel[0]?.id || "";
     const activityTitle = value.trim();
     if (createActivity.isPending || !stage || !activityTitle) return;
-    createActivity.mutate({ title: activityTitle, assigned_person: assignee, stage });
+    createActivity.mutate({
+      title: activityTitle,
+      assigned_person: assignedPerson === unassigned ? "" : assignedPerson,
+      project_id: projectId === noProject ? undefined : projectId,
+      stage
+    });
   }
 
   function submitActivity(event: SubmitEvent<HTMLFormElement>, stage: string) {
@@ -119,28 +145,40 @@ export function WorkActivitiesBoard() {
 
     const sourceColumn = columns.find((column) => column.activities.some((activity) => activity.id === id));
     if (!sourceColumn) return;
+
     const targetActivities = targetColumn.activities.filter((activity) => activity.id !== id);
     const position = before
       ? targetActivities.findIndex((activity) => activity.id === before.id)
       : targetActivities.length;
-    void moveActivity.mutate({ id, stage: targetColumn.stage, position: Math.max(position, 0) });
+
+    moveActivity.mutate({ id, stage: targetColumn.stage, position: Math.max(position, 0) });
   }
 
   function dropColumn(id: string, targetColumn: WorkActivityColumn) {
     const reordered = [...columns];
-    const from = reordered.findIndex((column) => columnId(column) === id);
-    const to = reordered.findIndex((column) => columnId(column) === columnId(targetColumn));
+    const from = reordered.findIndex((column) => columnKey(column) === id);
+    const to = reordered.findIndex((column) => columnKey(column) === columnKey(targetColumn));
     if (from < 0 || to < 0 || from === to) return;
+
     const [column] = reordered.splice(from, 1);
     reordered.splice(to, 0, column);
-    const columnNumbers = reordered.map(columnId).filter(Boolean);
-    if (columnNumbers.length !== reordered.length) return;
-    void reorderColumns.mutate(columnNumbers);
+
+    const columnNumbers = reordered.map(columnNumber).filter(Boolean);
+    if (columnNumbers.length !== reordered.length) {
+      notifyError("Board columns could not be reordered", "A column is missing its number.");
+      return;
+    }
+    reorderColumns.mutate(columnNumbers);
   }
 
-  if (isLoading) return <p className="text-muted-foreground py-10 text-center text-sm">Loading board...</p>;
-  if (isError)
+  // Only show the loading state on the very first load. Unmounting the DndProvider
+  // during a refetch would cancel drags and re-create the HTML5 backend.
+  if (isLoading && columns.length === 0) {
+    return <p className="text-muted-foreground py-10 text-center text-sm">Loading board...</p>;
+  }
+  if (isError && columns.length === 0) {
     return <p className="text-destructive py-10 text-center text-sm">Could not load the work activities board.</p>;
+  }
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -149,7 +187,7 @@ export function WorkActivitiesBoard() {
           <div className="flex min-h-104 items-stretch gap-2.5">
             {columns.map((column) => (
               <BoardColumn
-                key={columnId(column)}
+                key={columnKey(column)}
                 column={column}
                 onDropActivity={(id, before) => dropActivity(id, column, before)}
                 onDropColumn={(id) => dropColumn(id, column)}>
@@ -159,6 +197,7 @@ export function WorkActivitiesBoard() {
                     <ActivityCard
                       key={activity.id}
                       activity={activity}
+                      projectName={activity.project_id ? projectNames.get(activity.project_id) : undefined}
                       onDrop={(id) => dropActivity(id, column, activity)}
                     />
                   ))}
@@ -170,7 +209,7 @@ export function WorkActivitiesBoard() {
                   {column.stage === "PLANNED" &&
                     (isAdding ? (
                       <form
-                        className={`bg-background flex items-start gap-2 rounded-[3px] p-1.5 ${cardShadow}`}
+                        className={`bg-background flex flex-col gap-1.5 rounded-[3px] p-1.5 ${cardShadow}`}
                         onSubmit={(event) => submitActivity(event, column.stage)}>
                         <Textarea
                           autoFocus
@@ -194,26 +233,46 @@ export function WorkActivitiesBoard() {
                           disabled={createActivity.isPending}
                           className="placeholder:text-muted-foreground focus-visible:ring-primary min-h-12 min-w-0 flex-1 resize-none rounded-sm border-0 bg-transparent px-2 py-1.5 text-sm shadow-none outline-none focus-visible:ring-2"
                         />
-                        <div className="flex flex-col items-center gap-1">
-                          <Select
-                            value={selectedAssignee?.id ?? ""}
-                            onValueChange={setAssignedPerson}
-                            disabled={personnelLoading}>
+                        <div className="flex min-w-0 items-center gap-1">
+                          <Select value={projectId} onValueChange={setProjectId} disabled={projectsLoading}>
                             <SelectTrigger
-                              aria-label={selectedAssignee ? `In charge: ${selectedAssignee.name}` : "Select in-charge"}
-                              title={selectedAssignee ? `In charge: ${selectedAssignee.name}` : "Select in-charge"}
-                              className="size-8 min-w-8 rounded-full border-0 p-0 shadow-none [&>svg:last-child]:hidden">
-                              <SelectValue placeholder={<UserRound className="size-4" aria-hidden="true" />}>
+                              aria-label="Project"
+                              title="Project"
+                              className="h-8 min-w-0 flex-1 px-2 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={noProject}>No project specified</SelectItem>
+                              {(projectsData?.data ?? []).map((project) => (
+                                <SelectItem key={project.id} value={project.id}>
+                                  {project.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Select value={assignedPerson} onValueChange={setAssignedPerson} disabled={personnelLoading}>
+                            <SelectTrigger
+                              aria-label={selectedAssignee ? `Assigned to ${selectedAssignee.name}` : "Unassigned"}
+                              title={selectedAssignee ? `Assigned to ${selectedAssignee.name}` : "Unassigned"}
+                              className="h-8 min-w-24 gap-1 rounded-sm border-0 px-2 shadow-none [&>svg:last-child]:hidden">
+                              <SelectValue>
                                 {selectedAssignee ? (
-                                  <Avatar size="sm">
-                                    <AvatarFallback>{getInitials(selectedAssignee.name)}</AvatarFallback>
-                                  </Avatar>
+                                  <span className="flex min-w-0 items-center gap-1.5">
+                                    <Avatar size="sm">
+                                      <AvatarFallback>{getInitials(selectedAssignee.name)}</AvatarFallback>
+                                    </Avatar>
+                                    <span className="max-w-20 truncate text-xs">{selectedAssignee.name}</span>
+                                  </span>
                                 ) : (
-                                  <UserRound className="size-4" aria-hidden="true" />
+                                  <span className="flex items-center gap-1.5 text-xs">
+                                    <UserRound className="size-4" aria-hidden="true" />
+                                    Unassigned
+                                  </span>
                                 )}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value={unassigned}>Unassigned</SelectItem>
                               {activePersonnel.map((person) => (
                                 <SelectItem key={person.id} value={person.id}>
                                   <span className="flex items-center gap-2">
@@ -256,7 +315,15 @@ export function WorkActivitiesBoard() {
   );
 }
 
-function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (id: string) => void }) {
+function ActivityCard({
+  activity,
+  projectName,
+  onDrop
+}: {
+  activity: WorkActivity;
+  projectName?: string;
+  onDrop: (id: string) => void;
+}) {
   const estimate = new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD" }).format(
     activity.estimate || 0
   );
@@ -283,19 +350,27 @@ function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (i
     [onDrop]
   );
 
-  drag(ref);
-  drop(ref);
+  drag(drop(ref));
 
   return (
     <article
       ref={ref}
       className={`bg-background hover:bg-muted/50 cursor-grab space-y-2.5 rounded-[3px] p-3 transition-colors active:cursor-grabbing ${cardShadow} ${isDragging ? "opacity-40" : ""} ${isOver ? "ring-primary ring-1" : ""}`}>
+      {/* draggable={false}: stops the browser from natively dragging the link instead of the card */}
       <Link
         to="/dashboard/work-activities/edit/$id"
         params={{ id: activity.id }}
+        draggable={false}
         className="text-foreground hover:text-primary block text-sm leading-snug">
         {activity.title}
       </Link>
+      {projectName ? (
+        <span className="inline-block max-w-full truncate rounded-[3px] bg-violet-600 px-1 py-px text-[10px] font-bold text-white uppercase">
+          {projectName}
+        </span>
+      ) : (
+        <p className="text-muted-foreground truncate text-xs">No project specified</p>
+      )}
 
       {(activity.epic || activity.estimate > 0) && (
         <div className="flex flex-wrap gap-1">
@@ -318,7 +393,7 @@ function ActivityCard({ activity, onDrop }: { activity: WorkActivity; onDrop: (i
           <span className="flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-emerald-500 text-white">
             <Bookmark className="size-2.5 fill-current" aria-hidden="true" />
           </span>
-          <span className="truncate uppercase">{activity.number ?? activity.id}</span>
+          <span className="truncate uppercase">{activity.number || "Unnumbered"}</span>
         </div>
         <Avatar size="sm" title={assignee} aria-label={`Assigned to ${assignee}`}>
           <AvatarFallback>{getInitials(assignee)}</AvatarFallback>
@@ -340,23 +415,28 @@ function BoardColumn({
   onDropColumn: (id: string) => void;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [, drop] = useDrop({
-    accept: [activityDragType, columnDragType],
-    drop(item: { type: string; id: string }, monitor) {
-      if (monitor.didDrop()) return;
-      if (item.type === activityDragType) {
-        onDropActivity(item.id);
-      } else if (item.type === columnDragType) {
-        onDropColumn(item.id);
-      }
-    }
-  });
+  const [{ isOver }, drop] = useDrop(
+    () => ({
+      accept: [activityDragType, columnDragType],
+      drop(item: { type: string; id: string }, monitor) {
+        // A nested target (an activity card) already handled this drop.
+        if (monitor.didDrop()) return;
+        if (item.type === activityDragType) {
+          onDropActivity(item.id);
+        } else if (item.type === columnDragType) {
+          onDropColumn(item.id);
+        }
+      },
+      collect: (monitor) => ({ isOver: monitor.isOver({ shallow: true }) })
+    }),
+    [onDropActivity, onDropColumn]
+  );
   drop(ref);
 
   return (
     <section
       ref={ref}
-      className="bg-muted/60 min-w-[min(16rem,85vw)] flex-1 basis-0 rounded-md p-1"
+      className={`bg-muted/60 min-w-[min(16rem,85vw)] flex-1 basis-0 rounded-md p-1 transition-shadow ${isOver ? "ring-primary/40 ring-2" : ""}`}
       aria-label={`${column.name} column`}>
       {children}
     </section>
@@ -365,23 +445,26 @@ function BoardColumn({
 
 function DraggableColumnHeader({ column }: { column: WorkActivityColumn }) {
   const ref = useRef<HTMLElement>(null);
-  const [{ isDragging }, drag] = useDrag({
-    type: columnDragType,
-    item: { type: columnDragType, id: columnId(column) },
-    collect: (monitor) => ({
-      isDragging: monitor.isDragging()
-    })
-  });
+  const [{ isDragging }, drag] = useDrag(
+    () => ({
+      type: columnDragType,
+      item: { type: columnDragType, id: columnKey(column) },
+      collect: (monitor) => ({
+        isDragging: monitor.isDragging()
+      })
+    }),
+    [column.id, column.number, column.stage, column.name]
+  );
   drag(ref);
 
   return (
     <header
       ref={ref}
-      className="group flex h-10 items-center justify-between gap-2 px-2.5"
+      className="group flex h-10 cursor-grab items-center justify-between gap-2 px-2.5 active:cursor-grabbing"
       style={{ opacity: isDragging ? 0.5 : 1 }}>
       <div className="text-muted-foreground flex min-w-0 items-center gap-2">
         <GripVertical
-          className="size-3.5 shrink-0 cursor-grab opacity-0 transition-opacity group-hover:opacity-100"
+          className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
           aria-label="Drag to reorder column"
         />
         <h2 className="truncate text-xs font-semibold uppercase">{column.name}</h2>
@@ -390,6 +473,7 @@ function DraggableColumnHeader({ column }: { column: WorkActivityColumn }) {
       </div>
       <Link
         to="/dashboard/work-activities/create-new"
+        draggable={false}
         aria-label={`Add activity to ${column.name}`}
         className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-6 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100">
         <Plus className="size-4" aria-hidden="true" />

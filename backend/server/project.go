@@ -23,6 +23,7 @@ type projectRequest struct {
 	StartDate   string  `json:"start_date"`
 	EndDate     string  `json:"end_date"`
 	Budget      float64 `json:"budget"`
+	Status      string  `json:"status"`
 	CreatedBy   string  `json:"created_by"`
 
 	customerID *uuid.UUID
@@ -35,6 +36,7 @@ func (r *projectRequest) Validate() error {
 	r.Description = sanitizeText(r.Description)
 	r.Address = sanitizeText(r.Address)
 	r.CreatedBy = sanitizeText(r.CreatedBy)
+	r.Status = sanitizeText(r.Status)
 	r.CustomerID = sanitizeText(r.CustomerID)
 
 	if err := validateRequired("project name", r.Name); err != nil {
@@ -78,6 +80,21 @@ func (r *projectRequest) Validate() error {
 
 	if r.startDate != nil && r.endDate != nil && r.endDate.Before(*r.startDate) {
 		return crm.CRMError("end date cannot be before start date")
+	}
+
+	if r.Status != "" {
+		validStatus := false
+
+		for _, status := range []string{"PLANNED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"} {
+			if r.Status == status {
+				validStatus = true
+				break
+			}
+		}
+
+		if !validStatus {
+			return crm.CRMError("invalid project status")
+		}
 	}
 
 	return nil
@@ -139,7 +156,7 @@ func (r *projectRequest) project() *crm.Project {
 	return &crm.Project{
 		CustomerID: r.customerID, Name: r.Name, Description: r.Description,
 		Address: r.Address, StartDate: r.startDate, EndDate: r.endDate,
-		Budget: r.Budget, CreatedBy: r.CreatedBy,
+		Budget: r.Budget, Status: r.Status, CreatedBy: r.CreatedBy,
 	}
 }
 

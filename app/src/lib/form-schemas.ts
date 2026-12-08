@@ -26,7 +26,8 @@ export const projectSchema = z.object({
   address: optionalText,
   start_date: optionalText,
   end_date: optionalText,
-  budget: z.number({ error: "Enter a valid budget." }).nonnegative("Budget cannot be negative.")
+  budget: z.number({ error: "Enter a valid budget." }).nonnegative("Budget cannot be negative."),
+  status: z.enum(["PLANNED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"]).optional()
 });
 
 export const supplierSchema = z.object({

@@ -14,8 +14,10 @@ type WorkActivityStage string
 type WorkActivity struct {
 	ID                  uuid.UUID         `json:"id"                        bun:"type:uuid,default:uuid_generate_v4(),pk"`
 	Title               string            `json:"title"                     bun:"title,notnull,type:varchar(255)"`
+	Number              string            `json:"number"                    bun:"number,notnull,type:varchar(50),unique"`
 	Stage               WorkActivityStage `json:"stage"                     bun:"stage,notnull,type:varchar(50),default:'PLANNED'"`
 	Position            int               `json:"position"                  bun:"position,notnull,default:0"`
+	ProjectID           *uuid.UUID        `json:"project_id,omitempty"      bun:"project_id,type:uuid"`
 	CustomerID          uuid.UUID         `json:"customer_id"               bun:"customer_id,type:uuid,nullzero"`
 	Address             string            `json:"address"                   bun:"address,type:varchar(500)"`
 	Description         string            `json:"description"               bun:"description,type:text"`

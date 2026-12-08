@@ -10,10 +10,13 @@ import (
 	"github.com/uptrace/bun"
 )
 
-type workActivityRepo struct{ inner *bun.DB }
+type workActivityRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
 func NewWorkActivityRepository(db *bun.DB) crm.WorkActivityRepository {
-	return &workActivityRepo{inner: db}
+	return &workActivityRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *workActivityRepo) Create(
@@ -23,7 +26,14 @@ func (r *workActivityRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(activity).Returning("*").Exec(ctx)
+	number, err := r.codeSequence.NextWorkActivityCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	activity.Number = number
+
+	_, err = r.inner.NewInsert().Model(activity).Returning("*").Exec(ctx)
 	if err != nil {
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrWorkActivityExists

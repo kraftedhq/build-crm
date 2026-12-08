@@ -35,7 +35,6 @@ type workActivityBoardColumn struct {
 
 type workActivityBoardActivity struct {
 	*crm.WorkActivity
-	Number string `json:"number"`
 }
 
 var defaultWorkActivityColumns = []struct {
@@ -53,6 +52,7 @@ type workActivityRequest struct {
 	Title               string                `json:"title"`
 	Stage               crm.WorkActivityStage `json:"stage"`
 	Position            int                   `json:"position"`
+	ProjectID           string                `json:"project_id"`
 	CustomerID          uuid.UUID             `json:"customer_id"`
 	CustomerNumber      string                `json:"customer_number"`
 	Address             string                `json:"address"`
@@ -67,6 +67,7 @@ type workActivityRequest struct {
 	EstimatedCompletion string                `json:"estimated_completion_date"`
 	startDate           time.Time
 	estimatedCompletion time.Time
+	projectID           *uuid.UUID
 }
 
 type workActivityMoveRequest struct {
@@ -127,6 +128,17 @@ func (r *workActivityRequest) Validate() error {
 	r.PeopleInvolved = sanitizeText(r.PeopleInvolved)
 	r.ToolsNeeded = sanitizeText(r.ToolsNeeded)
 	r.InCharge = sanitizeText(r.InCharge)
+	r.ProjectID = strings.TrimSpace(r.ProjectID)
+
+	r.projectID = nil
+	if r.ProjectID != "" {
+		projectID, err := uuid.Parse(r.ProjectID)
+		if err != nil {
+			return errors.New("invalid project id")
+		}
+
+		r.projectID = &projectID
+	}
 
 	if err := validateRequired("work activity title", r.Title); err != nil {
 		return err
@@ -270,7 +282,6 @@ func (h *workActivityHandler) getBoard(
 
 		boardColumns[index].Activities = append(boardColumns[index].Activities, workActivityBoardActivity{
 			WorkActivity: activity,
-			Number:       activity.ID.String(),
 		})
 	}
 
@@ -444,6 +455,7 @@ func (h *workActivityHandler) create(
 		Title:               req.Title,
 		Stage:               req.Stage,
 		Position:            req.Position,
+		ProjectID:           req.projectID,
 		CustomerID:          req.CustomerID,
 		Address:             req.Address,
 		Description:         req.Description,
@@ -544,6 +556,7 @@ func (h *workActivityHandler) update(
 		Title:               req.Title,
 		Stage:               req.Stage,
 		Position:            req.Position,
+		ProjectID:           req.projectID,
 		CustomerID:          req.CustomerID,
 		Address:             req.Address,
 		Description:         req.Description,

@@ -44,7 +44,9 @@ export interface Project {
   updated_at?: string;
 }
 
-export type ProjectPayload = Omit<Project, "id" | "status" | "created_at" | "updated_at">;
+export type ProjectPayload = Omit<Project, "id" | "status" | "created_at" | "updated_at"> & {
+  status?: ProjectStatus;
+};
 
 export interface CustomerQuotation {
   generated_quotation_number: string;
@@ -260,6 +262,7 @@ export interface WorkActivity {
   title: string;
   stage: WorkActivityStage;
   position?: number;
+  project_id?: string | null;
   customer_number: string;
   address: string;
   epic?: string;

@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RemoteSearchSelect } from "@/components/ui/remote-search-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
@@ -20,6 +21,14 @@ import type { Customer, Project, ProjectPayload } from "@/types";
 
 type ProjectFormInput = z.input<typeof projectSchema>;
 type ProjectFormOutput = z.output<typeof projectSchema>;
+
+const PROJECT_STATUSES = [
+  ["PLANNED", "Planned"],
+  ["IN_PROGRESS", "In progress"],
+  ["ON_HOLD", "On hold"],
+  ["COMPLETED", "Completed"],
+  ["CANCELLED", "Cancelled"]
+] as const;
 
 export function ProjectFormPage({ id }: { id?: string }) {
   const editing = Boolean(id);
@@ -40,7 +49,8 @@ export function ProjectFormPage({ id }: { id?: string }) {
       address: "",
       start_date: "",
       end_date: "",
-      budget: 0
+      budget: 0,
+      status: "PLANNED"
     }
   });
   const selectedCustomerId = useWatch({ control: form.control, name: "customer_id" });
@@ -60,7 +70,8 @@ export function ProjectFormPage({ id }: { id?: string }) {
       address: project.address ?? "",
       start_date: project.start_date?.slice(0, 10) ?? "",
       end_date: project.end_date?.slice(0, 10) ?? "",
-      budget: project.budget ?? 0
+      budget: project.budget ?? 0,
+      status: project.status
     });
   }, [data, form]);
 
@@ -224,6 +235,32 @@ export function ProjectFormPage({ id }: { id?: string }) {
               </FormItem>
             )}
           />
+          {editing && (
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Status</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={form.formState.isSubmitting}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select project status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PROJECT_STATUSES.map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" disabled={form.formState.isSubmitting || create.isPending || update.isPending}>
               {editing ? "Save changes" : "Create project"}

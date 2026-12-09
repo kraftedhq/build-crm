@@ -27,4 +27,5 @@ type CodeSequenceRepository interface {
 	NextQuotationCode(context.Context) (string, error)
 	NextRequisitionCode(context.Context) (string, error)
 	NextProjectCode(context.Context) (string, error)
+	NextContractCode(context.Context) (string, error)
 }

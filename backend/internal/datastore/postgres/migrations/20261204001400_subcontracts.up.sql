@@ -1,6 +1,5 @@
 CREATE TABLE subcontracts (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    tenant_id VARCHAR(36) NOT NULL,
     project_id UUID,
     supplier_id UUID REFERENCES suppliers (id),
     number VARCHAR(50) NOT NULL,

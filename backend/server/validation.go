@@ -8,10 +8,17 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 )
 
-var strictHTMLPolicy = bluemonday.StrictPolicy()
+var (
+	strictHTMLPolicy = bluemonday.StrictPolicy()
+	richHTMLPolicy   = bluemonday.UGCPolicy()
+)
 
 func sanitizeText(value string) string {
 	return strings.TrimSpace(strictHTMLPolicy.Sanitize(value))
+}
+
+func sanitizeRichText(value string) string {
+	return strings.TrimSpace(richHTMLPolicy.Sanitize(value))
 }
 
 func validateRequired(fieldName, value string) error {

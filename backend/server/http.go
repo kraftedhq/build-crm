@@ -200,7 +200,9 @@ func setUpRoutes(
 	bid := &bidHandler{
 		repo: resources.Bid,
 	}
-	project := &projectHandler{repo: resources.Project}
+	project := &projectHandler{
+		repo: resources.Project,
+	}
 	contract := &contractHandler{
 		repo: resources.Contract,
 	}

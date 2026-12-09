@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/render"
@@ -13,40 +14,50 @@ import (
 	"go.uber.org/zap"
 )
 
-type (
-	contractHandler struct{ repo crm.ContractRepository }
-	contractRequest struct {
-		GenericRequest
-		TenantID         string             `json:"tenant_id"`
-		ProjectID        uuid.UUID          `json:"project_id"`
-		SupplierID       uuid.UUID          `json:"supplier_id"`
-		Number           string             `json:"number"`
-		Title            string             `json:"title"`
-		Description      string             `json:"description"`
-		Status           crm.ContractStatus `json:"status"`
-		CurrencyCode     string             `json:"currency_code"`
-		ContractDate     *time.Time         `json:"contract_date"`
-		StartDate        *time.Time         `json:"start_date"`
-		EndDate          *time.Time         `json:"end_date"`
-		ContractValue    float64            `json:"contract_value"`
-		RetentionPercent float64            `json:"retention_percent"`
-		PaymentTerms     string             `json:"payment_terms"`
-		ScopeOfWork      string             `json:"scope_of_work"`
-		Notes            string             `json:"notes"`
-		CreatedBy        string             `json:"created_by"`
-	}
-)
+type contractHandler struct{ repo crm.ContractRepository }
+
+type contractRequest struct {
+	GenericRequest
+	CustomerID       string             `json:"customer_id"`
+	ProjectID        string             `json:"project_id"`
+	SupplierID       string             `json:"supplier_id"`
+	Number           string             `json:"number"`
+	Title            string             `json:"title"`
+	Description      string             `json:"description"`
+	Status           crm.ContractStatus `json:"status"`
+	CurrencyCode     string             `json:"currency_code"`
+	ContractDate     string             `json:"contract_date"`
+	StartDate        string             `json:"start_date"`
+	EndDate          string             `json:"end_date"`
+	ContractValue    float64            `json:"contract_value"`
+	RetentionPercent float64            `json:"retention_percent"`
+	PaymentTerms     string             `json:"payment_terms"`
+	ScopeOfWork      string             `json:"scope_of_work"`
+	Notes            string             `json:"notes"`
+	CreatedBy        string             `json:"created_by"`
+	contractDate     *time.Time
+	startDate        *time.Time
+	endDate          *time.Time
+
+	contractCustomerID uuid.UUID
+	contractProjectID  uuid.UUID
+	contractSupplierID uuid.UUID
+}
 
 func (r *contractRequest) Validate() error {
 	r.Number = sanitizeText(r.Number)
 	r.Title = sanitizeText(r.Title)
-	r.Description = sanitizeText(r.Description)
+	r.Description = sanitizeRichText(r.Description)
 	r.CurrencyCode = sanitizeText(r.CurrencyCode)
-	r.PaymentTerms = sanitizeText(r.PaymentTerms)
-	r.ScopeOfWork = sanitizeText(r.ScopeOfWork)
-	r.Notes = sanitizeText(r.Notes)
+	r.PaymentTerms = sanitizeRichText(r.PaymentTerms)
+	r.ScopeOfWork = sanitizeRichText(r.ScopeOfWork)
+	r.Notes = sanitizeRichText(r.Notes)
 
 	r.CreatedBy = sanitizeText(r.CreatedBy)
+	r.CustomerID = sanitizeText(r.CustomerID)
+	r.ProjectID = sanitizeText(r.ProjectID)
+
+	r.SupplierID = sanitizeText(r.SupplierID)
 	if err := validateRequired("contract title", r.Title); err != nil {
 		return err
 	}
@@ -59,12 +70,81 @@ func (r *contractRequest) Validate() error {
 		r.CurrencyCode = "USD"
 	}
 
+	if err := r.parseRelationships(); err != nil {
+		return err
+	}
+
 	if r.ContractValue < 0 || r.RetentionPercent < 0 {
 		return errors.New("contract value and retention cannot be negative")
 	}
 
-	if r.StartDate != nil && r.EndDate != nil && r.EndDate.Before(*r.StartDate) {
+	if err := r.parseDates(); err != nil {
+		return err
+	}
+
+	if r.startDate != nil && r.endDate != nil && r.endDate.Before(*r.startDate) {
 		return errors.New("contract end date cannot be before start date")
+	}
+
+	return nil
+}
+
+func (r *contractRequest) parseDates() error {
+	parseDate := func(value string) (*time.Time, error) {
+		if value == "" {
+			return nil, nil
+		}
+
+		parsed, err := parseWorkActivityDate(value)
+		if err != nil {
+			return nil, crm.CRMError("contract dates must use YYYY-MM-DD or RFC3339 format")
+		}
+
+		return &parsed, nil
+	}
+
+	var err error
+	if r.contractDate, err = parseDate(r.ContractDate); err != nil {
+		return err
+	}
+
+	if r.startDate, err = parseDate(r.StartDate); err != nil {
+		return err
+	}
+
+	if r.endDate, err = parseDate(r.EndDate); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (r *contractRequest) parseRelationships() error {
+	parseID := func(field, label string) (uuid.UUID, error) {
+		value := strings.TrimSpace(field)
+		if value == "" {
+			return uuid.Nil, nil
+		}
+
+		id, err := uuid.Parse(value)
+		if err != nil {
+			return uuid.Nil, crm.CRMError(label + " must be a valid UUID")
+		}
+
+		return id, nil
+	}
+
+	var err error
+	if r.contractCustomerID, err = parseID(r.CustomerID, "customer id"); err != nil {
+		return err
+	}
+
+	if r.contractProjectID, err = parseID(r.ProjectID, "project id"); err != nil {
+		return err
+	}
+
+	if r.contractSupplierID, err = parseID(r.SupplierID, "supplier id"); err != nil {
+		return err
 	}
 
 	return nil
@@ -103,31 +183,34 @@ func (h *contractHandler) create(
 ) (render.Renderer, Status) {
 	req := new(contractRequest)
 	if err := render.Bind(r, req); err != nil {
+		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
 
 	if err := req.Validate(); err != nil {
+		logger.Error("invalid contract data", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
+	user := getUserFromContext(ctx)
 	item := &crm.Contract{
-		TenantID:         req.TenantID,
-		ProjectID:        req.ProjectID,
-		SupplierID:       req.SupplierID,
+		CustomerID:       req.contractCustomerID,
+		ProjectID:        req.contractProjectID,
+		SupplierID:       req.contractSupplierID,
 		Number:           req.Number,
 		Title:            req.Title,
 		Description:      req.Description,
 		Status:           req.Status,
 		CurrencyCode:     req.CurrencyCode,
-		ContractDate:     req.ContractDate,
-		StartDate:        req.StartDate,
-		EndDate:          req.EndDate,
+		ContractDate:     req.contractDate,
+		StartDate:        req.startDate,
+		EndDate:          req.endDate,
 		ContractValue:    req.ContractValue,
 		RetentionPercent: req.RetentionPercent,
 		PaymentTerms:     req.PaymentTerms,
 		ScopeOfWork:      req.ScopeOfWork,
 		Notes:            req.Notes,
-		CreatedBy:        req.CreatedBy,
+		CreatedBy:        user.ID.String(),
 	}
 
 	created, err := h.repo.Create(ctx, item)
@@ -185,25 +268,26 @@ func (h *contractHandler) update(
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
+	user := getUserFromContext(ctx)
 	item := &crm.Contract{
 		ID:               id,
-		TenantID:         req.TenantID,
-		ProjectID:        req.ProjectID,
-		SupplierID:       req.SupplierID,
+		CustomerID:       req.contractCustomerID,
+		ProjectID:        req.contractProjectID,
+		SupplierID:       req.contractSupplierID,
 		Number:           req.Number,
 		Title:            req.Title,
 		Description:      req.Description,
 		Status:           req.Status,
 		CurrencyCode:     req.CurrencyCode,
-		ContractDate:     req.ContractDate,
-		StartDate:        req.StartDate,
-		EndDate:          req.EndDate,
+		ContractDate:     req.contractDate,
+		StartDate:        req.startDate,
+		EndDate:          req.endDate,
 		ContractValue:    req.ContractValue,
 		RetentionPercent: req.RetentionPercent,
 		PaymentTerms:     req.PaymentTerms,
 		ScopeOfWork:      req.ScopeOfWork,
 		Notes:            req.Notes,
-		CreatedBy:        req.CreatedBy,
+		CreatedBy:        user.ID.String(),
 	}
 
 	updated, err := h.repo.Update(ctx, item)

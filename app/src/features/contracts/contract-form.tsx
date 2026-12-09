@@ -5,16 +5,25 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
+import { DatePickerSimple } from "@/components/ui/date-picker";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { contractSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import type { Contract, ContractPayload } from "@/types";
+import type { Contract, ContractPayload, Customer, Project, Supplier } from "@/types";
+
+const CURRENCIES = [
+  { code: "USD", name: "US Dollar" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "British Pound" },
+  { code: "JPY", name: "Japanese Yen" },
+  { code: "CAD", name: "Canadian Dollar" }
+] as const;
 
 type ContractFormInput = z.input<typeof contractSchema>;
 type ContractFormOutput = z.output<typeof contractSchema>;
@@ -30,10 +39,20 @@ export function ContractFormPage({ id }: { id?: string }) {
   const update = usePatchRequest<ContractPayload>({ url: `contracts/${id}`, queryKey: "contracts" });
   const item = data?.data;
 
+  const { data: projectsData } = useGetRequest<Project[]>("projects?per_page=100", "contract-project-options", {
+    queryKey: "projects"
+  });
+  const { data: suppliersData } = useGetRequest<Supplier[]>("suppliers?per_page=100", "contract-supplier-options", {
+    queryKey: "suppliers"
+  });
+  const { data: customersData } = useGetRequest<Customer[]>("customers?per_page=100", "contract-customer-options", {
+    queryKey: "customers"
+  });
+
   const form = useForm<ContractFormInput, unknown, ContractFormOutput>({
     resolver: zodResolver(contractSchema),
     defaultValues: {
-      tenant_id: "",
+      customer_id: "",
       project_id: "",
       supplier_id: "",
       number: "",
@@ -48,15 +67,14 @@ export function ContractFormPage({ id }: { id?: string }) {
       retention_percent: 0,
       payment_terms: "",
       scope_of_work: "",
-      notes: "",
-      created_by: ""
+      notes: ""
     }
   });
 
   useEffect(() => {
     if (!item) return;
     form.reset({
-      tenant_id: item.tenant_id,
+      customer_id: item.customer_id ?? "",
       project_id: item.project_id ?? "",
       supplier_id: item.supplier_id ?? "",
       number: item.number,
@@ -71,8 +89,7 @@ export function ContractFormPage({ id }: { id?: string }) {
       retention_percent: item.retention_percent,
       payment_terms: item.payment_terms ?? "",
       scope_of_work: item.scope_of_work ?? "",
-      notes: item.notes ?? "",
-      created_by: item.created_by
+      notes: item.notes ?? ""
     });
   }, [form, item]);
 
@@ -80,6 +97,7 @@ export function ContractFormPage({ id }: { id?: string }) {
     const payload: ContractPayload = {
       ...values,
       id: item?.id ?? id ?? "",
+      customer_id: values.customer_id || undefined,
       project_id: values.project_id || undefined,
       supplier_id: values.supplier_id || undefined,
       contract_date: values.contract_date || undefined,
@@ -91,6 +109,7 @@ export function ContractFormPage({ id }: { id?: string }) {
       else await create.mutateAsync(payload);
       notifySuccess(`Contract ${editing ? "updated" : "created"}`);
       await navigate({ to: "/dashboard/contracts" });
+      form.reset();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Contract could not be saved");
     }
@@ -110,19 +129,6 @@ export function ContractFormPage({ id }: { id?: string }) {
         <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
-            name="number"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Contract number *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="title"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
@@ -134,27 +140,37 @@ export function ContractFormPage({ id }: { id?: string }) {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="tenant_id"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Tenant ID *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
           <FormField
             control={form.control}
             name="project_id"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Project ID</FormLabel>
+                <FormLabel>Project</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Select
+                    value={field.value || "none"}
+                    onValueChange={(value) => {
+                      if (value === "none") {
+                        field.onChange("");
+                        return;
+                      }
+                      field.onChange(value);
+                      const project = projectsData?.data?.find((option) => option.id === value);
+                      if (project?.customer_id) form.setValue("customer_id", project.customer_id);
+                    }}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No project</SelectItem>
+                      {(projectsData?.data ?? []).map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -165,9 +181,50 @@ export function ContractFormPage({ id }: { id?: string }) {
             name="supplier_id"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Supplier ID</FormLabel>
+                <FormLabel>Supplier</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Select
+                    value={field.value || "none"}
+                    onValueChange={(value) => field.onChange(value === "none" ? "" : value)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a supplier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No supplier</SelectItem>
+                      {(suppliersData?.data ?? []).map((supplier) => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="customer_id"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Customer</FormLabel>
+                <FormControl>
+                  <Select
+                    value={field.value || "none"}
+                    onValueChange={(value) => field.onChange(value === "none" ? "" : value)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a customer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No customer</SelectItem>
+                      {(customersData?.data ?? []).map((customer) => (
+                        <SelectItem key={customer.id} value={customer.id}>
+                          {`${customer.first_name} ${customer.other_name}`.trim()}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -180,7 +237,18 @@ export function ContractFormPage({ id }: { id?: string }) {
               <FormItem className="space-y-1.5">
                 <FormLabel>Currency *</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a currency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CURRENCIES.map((currency) => (
+                        <SelectItem key={currency.code} value={currency.code}>
+                          {currency.code} - {currency.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -191,9 +259,14 @@ export function ContractFormPage({ id }: { id?: string }) {
             name="contract_date"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Contract date</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" />
+                  <DatePickerSimple
+                    label="Contract date"
+                    placeholder="Select contract date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -204,9 +277,14 @@ export function ContractFormPage({ id }: { id?: string }) {
             name="start_date"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Start date</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" />
+                  <DatePickerSimple
+                    label="Start date"
+                    placeholder="Select start date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -217,9 +295,14 @@ export function ContractFormPage({ id }: { id?: string }) {
             name="end_date"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>End date</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" />
+                  <DatePickerSimple
+                    label="End date"
+                    placeholder="Select end date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -266,43 +349,33 @@ export function ContractFormPage({ id }: { id?: string }) {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="created_by"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Created by *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Status</FormLabel>
-                <FormControl>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"].map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {status}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
+          {editing ? (
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Status</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"].map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {status}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
           <FormField
             control={form.control}
             name="payment_terms"
@@ -310,7 +383,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               <FormItem className="space-y-1.5 sm:col-span-2">
                 <FormLabel>Payment terms</FormLabel>
                 <FormControl>
-                  <Textarea {...field} />
+                  <RichTextEditor value={field.value} onChange={field.onChange} placeholder="Enter payment terms" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -323,7 +396,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               <FormItem className="space-y-1.5 sm:col-span-2">
                 <FormLabel>Scope of work</FormLabel>
                 <FormControl>
-                  <Textarea {...field} />
+                  <RichTextEditor value={field.value} onChange={field.onChange} placeholder="Enter scope of work" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -336,7 +409,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               <FormItem className="space-y-1.5 sm:col-span-2">
                 <FormLabel>Description</FormLabel>
                 <FormControl>
-                  <Textarea {...field} />
+                  <RichTextEditor value={field.value} onChange={field.onChange} placeholder="Enter description" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -349,7 +422,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               <FormItem className="space-y-1.5 sm:col-span-2">
                 <FormLabel>Notes</FormLabel>
                 <FormControl>
-                  <Textarea {...field} />
+                  <RichTextEditor value={field.value} onChange={field.onChange} placeholder="Enter notes" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

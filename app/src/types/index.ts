@@ -458,9 +458,12 @@ export type ContractStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "COMPLETED" | "T
 
 export interface Contract {
   id: string;
-  tenant_id: string;
+  customer_id?: string;
   project_id?: string;
   supplier_id?: string;
+  customer?: Customer;
+  project?: Project;
+  supplier?: Supplier;
   number: string;
   title: string;
   description: string;
@@ -474,12 +477,13 @@ export interface Contract {
   payment_terms?: string;
   scope_of_work?: string;
   notes?: string;
-  created_by: string;
   created_at?: string;
   updated_at?: string;
 }
 
-export type ContractPayload = Omit<Contract, "created_at" | "updated_at">;
+export type ContractPayload = Omit<Contract, "number" | "created_at" | "updated_at"> & {
+  number?: string;
+};
 
 export type PayrollStatus = "DRAFT" | "APPROVED" | "PAID" | "CANCELLED";
 

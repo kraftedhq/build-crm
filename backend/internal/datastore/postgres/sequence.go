@@ -55,3 +55,7 @@ func (r *codeSequenceRepo) NextRequisitionCode(ctx context.Context) (string, err
 func (r *codeSequenceRepo) NextProjectCode(ctx context.Context) (string, error) {
 	return r.NextCode(ctx, "project")
 }
+
+func (r *codeSequenceRepo) NextContractCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "contract")
+}

@@ -209,10 +209,10 @@ export const bidSchema = z.object({
 });
 
 export const contractSchema = z.object({
-  tenant_id: z.string().trim().min(1, "Tenant ID is required."),
+  customer_id: optionalText,
   project_id: optionalText,
   supplier_id: optionalText,
-  number: z.string().trim().min(1, "Contract number is required."),
+  number: z.string().trim().optional().default(""),
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"]),
@@ -227,8 +227,7 @@ export const contractSchema = z.object({
     .max(100, "Retention cannot exceed 100%"),
   payment_terms: optionalText,
   scope_of_work: optionalText,
-  notes: optionalText,
-  created_by: z.string().trim().min(1, "Created by is required.")
+  notes: optionalText
 });
 
 export const inviteUserSchema = z.object({

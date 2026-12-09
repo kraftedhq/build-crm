@@ -18,9 +18,6 @@ type ContractStatus string
 
 type Contract struct {
 	ID               uuid.UUID      `json:"id"                bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	TenantID         string         `json:"tenant_id"         bun:"tenant_id,notnull,type:varchar(36)"`
-	ProjectID        uuid.UUID      `json:"project_id"        bun:"project_id,type:uuid"`
-	SupplierID       uuid.UUID      `json:"supplier_id"       bun:"supplier_id,type:uuid"`
 	Number           string         `json:"number"            bun:"number,notnull,type:varchar(50)"`
 	Title            string         `json:"title"             bun:"title,notnull,type:varchar(255)"`
 	Description      string         `json:"description"       bun:"description,type:text"`
@@ -33,6 +30,12 @@ type Contract struct {
 	RetentionPercent float64        `json:"retention_percent" bun:"retention_percent,type:numeric(5,2),notnull,default:0"`
 	PaymentTerms     string         `json:"payment_terms"     bun:"payment_terms,type:text"`
 	ScopeOfWork      string         `json:"scope_of_work"     bun:"scope_of_work,type:text"`
+	CustomerID       uuid.UUID      `json:"customer_id"       bun:"customer_id,type:uuid,nullzero"`
+	Customer         *Customer      `json:"customer"          bun:"rel:belongs-to,join:customer_id=id"`
+	ProjectID        uuid.UUID      `json:"project_id"        bun:"project_id,type:uuid,nullzero"`
+	Project          *Project       `json:"project"           bun:"rel:belongs-to,join:project_id=id"`
+	SupplierID       uuid.UUID      `json:"supplier_id"       bun:"supplier_id,type:uuid,nullzero"`
+	Supplier         *Supplier      `json:"supplier"          bun:"rel:belongs-to,join:supplier_id=id"`
 	Notes            string         `json:"notes"             bun:"notes,type:text"`
 	CreatedBy        string         `json:"created_by"        bun:"created_by,notnull,type:varchar(36)"`
 	CreatedAt        time.Time      `json:"created_at"        bun:"default:current_timestamp,notnull"`
@@ -42,11 +45,11 @@ type Contract struct {
 }
 
 type FindContractOptions struct {
-	ID         uuid.UUID
-	TenantID   string
-	ProjectID  uuid.UUID
-	SupplierID uuid.UUID
-	Status     ContractStatus
+	ID         uuid.UUID      `json:"id"`
+	TenantID   string         `json:"tenant_id"`
+	ProjectID  uuid.UUID      `json:"project_id"`
+	SupplierID uuid.UUID      `json:"supplier_id"`
+	Status     ContractStatus `json:"status"`
 	Paginator  Paginator
 }
 

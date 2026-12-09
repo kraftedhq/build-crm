@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,9 @@ import { deleteApi } from "@/services/api-service";
 import type { Contract } from "@/types";
 
 export function ContractsPage() {
-  const { data, isLoading, isError } = useGetRequest<Contract[]>("contracts", "contracts");
+  const { data, isLoading, isError } = useGetRequest<Contract[]>("contracts", "contracts", {
+    queryKey: "contracts"
+  });
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => deleteApi(`contracts/${id}`),
@@ -57,9 +59,18 @@ export function ContractsPage() {
         errorMessage="Could not load contracts."
         emptyMessage="No contracts found."
         columns={[
-          { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
+          { header: "NO.", accessor: "number", cell: (item) => item.number },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
-          { header: "Supplier", accessor: "supplier_id", cell: (item) => item.supplier_id || "—" },
+          {
+            header: "Customer",
+            accessor: "customer",
+            cell: (item) => {
+              const customer = item.customer;
+              return customer ? `${customer.first_name} ${customer.other_name}`.trim() : "—";
+            }
+          },
+          { header: "Project", accessor: "project", cell: (item) => item.project?.name || "—" },
+          { header: "Supplier", accessor: "supplier", cell: (item) => item.supplier?.name || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
           { header: "Value", accessor: "contract_value", cell: (item) => item.contract_value?.toString() ?? "0" },
           {
@@ -67,8 +78,13 @@ export function ContractsPage() {
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${item.title}`}>
                   <Link to="/dashboard/contracts/$id" params={{ id: item.id }}>
+                    <Eye aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.title}`}>
+                  <Link to="/dashboard/contracts/edit/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
                 </Button>

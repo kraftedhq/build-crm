@@ -11,18 +11,27 @@ import (
 )
 
 type contractRepo struct {
-	inner *bun.DB
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
 }
 
 func NewContractRepository(db *bun.DB) crm.ContractRepository {
 	return &contractRepo{
-		inner: db,
+		inner:        db,
+		codeSequence: NewCodeSequenceRepository(db),
 	}
 }
 
 func (r *contractRepo) Create(ctx context.Context, item *crm.Contract) (*crm.Contract, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
+
+	number, err := r.codeSequence.NextContractCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	item.Number = number
 
 	if _, err := r.inner.NewInsert().Model(item).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
@@ -41,9 +50,12 @@ func (r *contractRepo) List(ctx context.Context, opts *crm.FindContractOptions) 
 
 	item := new(crm.Contract)
 
-	q := r.inner.NewSelect().Model(item)
+	q := r.inner.NewSelect().Model(item).
+		Relation("Customer").
+		Relation("Project").
+		Relation("Supplier")
 	if opts.ID != uuid.Nil {
-		q = q.Where("id = ?", opts.ID)
+		q = q.Where("contract.id = ?", opts.ID)
 	}
 
 	if opts.TenantID != "" {
@@ -83,7 +95,10 @@ func (r *contractRepo) ListAll(
 	var items []*crm.Contract
 
 	countQ := r.inner.NewSelect().Model((*crm.Contract)(nil)).Where("deleted_at IS NULL")
-	q := r.inner.NewSelect().Model(&items)
+	q := r.inner.NewSelect().Model(&items).
+		Relation("Customer").
+		Relation("Project").
+		Relation("Supplier")
 
 	if opts.TenantID != "" {
 		countQ = countQ.Where("tenant_id = ?", opts.TenantID)
@@ -129,21 +144,21 @@ func (r *contractRepo) Update(ctx context.Context, item *crm.Contract) (*crm.Con
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
-		Where("id = ?", item.ID).
-		OmitZero().
+		Column("number", "title", "description", "status", "currency_code", "contract_date", "start_date", "end_date", "contract_value", "retention_percent", "payment_terms", "scope_of_work", "customer_id", "project_id", "supplier_id", "notes").
+		Where("contract.id = ?", item.ID).
 		Returning("*").
 		Exec(ctx); err != nil {
 		return nil, err
 	}
 
-	return item, nil
+	return r.List(ctx, &crm.FindContractOptions{ID: item.ID})
 }
 
 func (r *contractRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewDelete().Model((*crm.Contract)(nil)).Where("id = ?", id).Exec(ctx)
+	_, err := r.inner.NewDelete().Model((*crm.Contract)(nil)).Where("contract.id = ?", id).Exec(ctx)
 
 	return err
 }

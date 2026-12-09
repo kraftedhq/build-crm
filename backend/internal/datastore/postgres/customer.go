@@ -11,18 +11,26 @@ import (
 )
 
 type customerRepo struct {
-	inner *bun.DB
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
 }
 
 func NewCustomerRepository(db *bun.DB) crm.CustomerRepository {
-	return &customerRepo{inner: db}
+	return &customerRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *customerRepo) Create(ctx context.Context, customer *crm.Customer) (*crm.Customer, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(customer).Returning("*").Exec(ctx)
+	number, err := r.codeSequence.NextCustomerCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	customer.GeneratedCustomerNumber = number
+
+	_, err = r.inner.NewInsert().Model(customer).Returning("*").Exec(ctx)
 	if err != nil {
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrCustomerExists
@@ -96,6 +104,8 @@ func (r *customerRepo) ListAll(
 		countQuery = countQuery.Where("status = ?", opts.Status)
 		query = query.Where("status = ?", opts.Status)
 	}
+
+	query = query.Order("created_at DESC")
 
 	total, err := countQuery.Count(ctx)
 	if err != nil {

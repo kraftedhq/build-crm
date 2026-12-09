@@ -19,7 +19,7 @@ interface DashboardMetrics {
   bids: number;
   requisitions: number;
   purchase_orders: number;
-  subcontracts: number;
+  contracts: number;
   payroll: number;
   inventory_items: number;
   stock_in: number;
@@ -45,7 +45,7 @@ const metricCards: Array<{ key: keyof DashboardMetrics; label: string; to: strin
   { key: "bids", label: "Bids", to: "/dashboard/bidding" },
   { key: "requisitions", label: "Requisitions", to: "/dashboard/requisitions" },
   { key: "purchase_orders", label: "Purchase Orders", to: "/dashboard/purchasing" },
-  { key: "subcontracts", label: "Subcontracts", to: "/dashboard/subcontracts" },
+  { key: "contracts", label: "Contracts", to: "/dashboard/contracts" },
   { key: "payroll", label: "Payroll Records", to: "/dashboard/payroll" },
   { key: "inventory_items", label: "Inventory Items", to: "/dashboard/inventory/warehouse" },
   { key: "stock_in", label: "Stock In", to: "/dashboard/inventory/stock-movement" },
@@ -89,7 +89,7 @@ export function Dashboard() {
       {pathname === "/dashboard" || pathname === "/dashboard/" ? (
         <>
           <div className="mb-6">
-            <h1 className="text-xl font-bold">Dashboard Snapshots</h1>
+            <h1 className="text-xl font-bold">Overview</h1>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4 2xl:gap-7.5">

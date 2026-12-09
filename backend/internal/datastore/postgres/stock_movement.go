@@ -57,7 +57,7 @@ func (r *stockMovementRepo) ListAll(ctx context.Context) ([]*crm.StockMovement, 
 
 	if err := r.inner.NewSelect().
 		Model(&movements).
-		Order("movement_date DESC").
+		Order("created_at DESC").
 		Scan(ctx); err != nil {
 		return nil, 0, err
 	}

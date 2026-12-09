@@ -52,10 +52,19 @@ export function ProjectsPage() {
           errorMessage="Could not load projects."
           emptyMessage="No projects yet. Create a project to start tracking its schedule and budget."
           columns={[
+            { header: "Number", accessor: "number", cell: (project) => project.number || "—" },
             { header: "Project", accessor: "name", cell: (project) => project.name },
             { header: "Status", accessor: "status", cell: (project) => project.status.replaceAll("_", " ") },
             { header: "Start", accessor: "start_date", cell: (project) => project.start_date?.slice(0, 10) || "—" },
             { header: "End", accessor: "end_date", cell: (project) => project.end_date?.slice(0, 10) || "—" },
+            {
+              header: "Customer",
+              accessor: "customer_details",
+              cell: (project) => {
+                const customer = project.customer_details;
+                return customer ? `${customer.first_name} ${customer.other_name}`.trim() : "—";
+              }
+            },
             {
               header: "Budget",
               accessor: "budget",

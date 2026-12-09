@@ -19,7 +19,7 @@ type DashboardMetrics struct {
 	Bids                      int64 `json:"bids"`
 	Requisitions              int64 `json:"requisitions"`
 	PurchaseOrders            int64 `json:"purchase_orders"`
-	Subcontracts              int64 `json:"subcontracts"`
+	Contracts                 int64 `json:"contracts"`
 	Payroll                   int64 `json:"payroll"`
 	InventoryItems            int64 `json:"inventory_items"`
 	StockIn                   int64 `json:"stock_in"`

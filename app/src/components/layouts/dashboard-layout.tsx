@@ -14,7 +14,7 @@ const DefaultLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
         <main>
-          <div className="mx-auto max-h-screen max-w-screen-2xl p-4 md:p-6 2xl:p-10">{children}</div>
+          <div className="mx-auto max-h-screen max-w-screen-2xl p-5">{children}</div>
         </main>
       </SidebarInset>
     </SidebarProvider>

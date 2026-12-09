@@ -19,6 +19,16 @@ repos:
         entry: make -C backend lint
         language: system
         pass_filenames: false
+      - id: app-build
+        name: app build
+        entry: npm --prefix app run build
+        language: system
+        pass_filenames: false
+      - id: backend-build
+        name: backend build
+        entry: make -C backend build
+        language: system
+        pass_filenames: false
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: v8.0.0
     hooks:

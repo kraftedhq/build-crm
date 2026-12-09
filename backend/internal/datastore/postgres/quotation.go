@@ -4,19 +4,19 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
-	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
 	"github.com/uptrace/bun"
 )
 
-type quotationRepo struct{ inner *bun.DB }
+type quotationRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
 func NewQuotationRepository(db *bun.DB) crm.QuotationRepository {
-	return &quotationRepo{inner: db}
+	return &quotationRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *quotationRepo) Create(
@@ -32,12 +32,14 @@ func (r *quotationRepo) Create(
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	quotationNumber, err := generateQuotationNumber(ctx, tx, quotation.TenantID, quotation.QuotationNumber)
-	if err != nil {
-		return nil, err
-	}
+	if quotation.QuotationNumber == "" {
+		quotationNumber, err := r.codeSequence.NextQuotationCode(ctx)
+		if err != nil {
+			return nil, err
+		}
 
-	quotation.QuotationNumber = quotationNumber
+		quotation.QuotationNumber = quotationNumber
+	}
 
 	_, err = tx.NewInsert().Model(quotation).Returning("*").Exec(ctx)
 	if err != nil {
@@ -138,6 +140,8 @@ func (r *quotationRepo) ListAll(
 		countQuery = countQuery.Where("quotation.status = ?", opts.Status)
 		query = query.Where("quotation.status = ?", opts.Status)
 	}
+
+	query = query.Order("quotation.created_at DESC")
 
 	total, err := countQuery.Count(ctx)
 	if err != nil {
@@ -317,7 +321,7 @@ func (r *quotationPartyRepo) ListAll(
 	if err := r.inner.NewSelect().
 		Model(&parties).
 		Where("quotation_id = ?", quotationID).
-		Order("created_at ASC").
+		Order("created_at DESC").
 		Scan(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -332,98 +336,4 @@ func (r *quotationPartyRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	_, err := r.inner.NewDelete().Model((*crm.QuotationParty)(nil)).Where("id = ?", id).Exec(ctx)
 
 	return err
-}
-
-type quotationSequenceRepo struct{ inner *bun.DB }
-
-func NewQuotationSequenceRepository(db *bun.DB) crm.QuotationSequenceRepository {
-	return &quotationSequenceRepo{inner: db}
-}
-
-func (r *quotationSequenceRepo) Create(
-	ctx context.Context,
-	sequence *crm.QuotationSequence,
-) (*crm.QuotationSequence, error) {
-	ctx, cancel := withContext(ctx)
-	defer cancel()
-
-	_, err := r.inner.NewInsert().Model(sequence).Returning("*").Exec(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return sequence, nil
-}
-
-func (r *quotationSequenceRepo) List(
-	ctx context.Context,
-	tenantID, prefix string,
-	year int,
-) (*crm.QuotationSequence, error) {
-	ctx, cancel := withContext(ctx)
-	defer cancel()
-
-	sequence := new(crm.QuotationSequence)
-	if err := r.inner.NewSelect().
-		Model(sequence).
-		Where("tenant_id = ?", tenantID).
-		Where("prefix = ?", prefix).
-		Where("year = ?", year).
-		Scan(ctx); err != nil {
-		return nil, err
-	}
-
-	return sequence, nil
-}
-
-func (r *quotationSequenceRepo) Update(
-	ctx context.Context,
-	sequence *crm.QuotationSequence,
-) (*crm.QuotationSequence, error) {
-	ctx, cancel := withContext(ctx)
-	defer cancel()
-
-	_, err := r.inner.NewUpdate().
-		Model(sequence).
-		Where("id = ?", sequence.ID).
-		OmitZero().
-		Returning("*").
-		Exec(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return sequence, nil
-}
-
-func generateQuotationNumber(ctx context.Context, tx bun.Tx, tenantID, requestedNumber string) (string, error) {
-	if requestedNumber != "" {
-		return requestedNumber, nil
-	}
-
-	currentYear := time.Now().UTC().Year()
-	sequence := new(crm.QuotationSequence)
-
-	err := tx.NewRaw(`
-		INSERT INTO quotation_sequences
-			(tenant_id, prefix, year, start_number, padding, include_year, reset_period, last_number)
-		VALUES (?, 'QT', ?, 1, 6, FALSE, 'YEARLY', 1)
-		ON CONFLICT (tenant_id, prefix, year)
-		DO UPDATE SET
-			last_number = GREATEST(quotation_sequences.last_number + 1, quotation_sequences.start_number),
-			updated_at = CURRENT_TIMESTAMP
-		RETURNING *
-	`, tenantID, currentYear).Scan(ctx, sequence)
-	if err != nil {
-		return "", err
-	}
-
-	parts := []string{sequence.Prefix}
-	if sequence.IncludeYear {
-		parts = append(parts, fmt.Sprintf("%d", currentYear))
-	}
-
-	parts = append(parts, fmt.Sprintf("%0*d", sequence.Padding, sequence.LastNumber))
-
-	return strings.Join(parts, "-"), nil
 }

@@ -39,7 +39,7 @@ func (r *dashboardMetricsRepo) GetDashboardMetrics(
 			(SELECT COUNT(*) FROM bids WHERE deleted_at IS NULL) AS bids,
 			(SELECT COUNT(*) FROM requisitions WHERE deleted_at IS NULL) AS requisitions,
 			(SELECT COUNT(*) FROM purchase_orders WHERE deleted_at IS NULL) AS purchase_orders,
-			(SELECT COUNT(*) FROM subcontracts WHERE deleted_at IS NULL) AS subcontracts,
+			(SELECT COUNT(*) FROM contracts WHERE deleted_at IS NULL) AS contracts,
 			(SELECT COUNT(*) FROM payroll WHERE deleted_at IS NULL) AS payroll,
 			(SELECT COUNT(*) FROM inventory_items WHERE deleted_at IS NULL) AS inventory_items,
 			(SELECT COUNT(*) FROM stock_movements WHERE deleted_at IS NULL AND movement_type = 'IN') AS stock_in,

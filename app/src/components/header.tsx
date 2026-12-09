@@ -3,7 +3,7 @@ import DropdownUser from "./user-dropdown";
 const Header = (props: { sidebarOpen: string | boolean | undefined; setSidebarOpen: (arg0: boolean) => void }) => {
   return (
     <header className="sticky top-0 z-999 flex w-full bg-white">
-      <div className="border-sidebar-border/70 flex h-20 flex-grow items-center justify-between border-b px-4 md:px-6 lg:justify-end 2xl:px-11">
+      <div className="border-sidebar-border/70 flex h-16 flex-grow items-center justify-between border-b px-4 md:px-6 lg:justify-end 2xl:px-11">
         <div className="flex justify-between gap-2 sm:gap-4 md:items-center lg:hidden">
           {/* <!-- Hamburger Toggle BTN --> */}
           <button

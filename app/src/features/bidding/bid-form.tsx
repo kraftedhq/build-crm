@@ -27,7 +27,7 @@ export function BidFormPage({ id }: { id?: string }) {
     enabled: editing
   });
   const create = usePostRequest({ url: "bidding", queryKey: "bids" });
-  const update = usePatchRequest<BidPayload & { number: string }>({ url: `bidding/${id}`, queryKey: "bids" });
+  const update = usePatchRequest<BidPayload>({ url: `bidding/${id}`, queryKey: "bids" });
   const item = data?.data;
 
   const form = useForm<BidFormInput, unknown, BidFormOutput>({
@@ -72,10 +72,9 @@ export function BidFormPage({ id }: { id?: string }) {
   }, [item, form]);
 
   async function submit(payload: BidFormOutput) {
-    const bidPayload: BidPayload & { number: string } = {
+    const bidPayload: BidPayload = {
       ...payload,
       id: editing ? (item?.id ?? id ?? "") : "",
-      number: payload.number || item?.id || "",
       published_at: payload.published_at || undefined,
       submission_deadline: payload.submission_deadline || undefined,
       opening_date: payload.opening_date || undefined

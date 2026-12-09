@@ -14,30 +14,30 @@ import (
 )
 
 type (
-	subcontractHandler struct{ repo crm.SubcontractRepository }
-	subcontractRequest struct {
+	contractHandler struct{ repo crm.ContractRepository }
+	contractRequest struct {
 		GenericRequest
-		TenantID         string                `json:"tenant_id"`
-		ProjectID        uuid.UUID             `json:"project_id"`
-		SupplierID       uuid.UUID             `json:"supplier_id"`
-		Number           string                `json:"number"`
-		Title            string                `json:"title"`
-		Description      string                `json:"description"`
-		Status           crm.SubcontractStatus `json:"status"`
-		CurrencyCode     string                `json:"currency_code"`
-		ContractDate     *time.Time            `json:"contract_date"`
-		StartDate        *time.Time            `json:"start_date"`
-		EndDate          *time.Time            `json:"end_date"`
-		ContractValue    float64               `json:"contract_value"`
-		RetentionPercent float64               `json:"retention_percent"`
-		PaymentTerms     string                `json:"payment_terms"`
-		ScopeOfWork      string                `json:"scope_of_work"`
-		Notes            string                `json:"notes"`
-		CreatedBy        string                `json:"created_by"`
+		TenantID         string             `json:"tenant_id"`
+		ProjectID        uuid.UUID          `json:"project_id"`
+		SupplierID       uuid.UUID          `json:"supplier_id"`
+		Number           string             `json:"number"`
+		Title            string             `json:"title"`
+		Description      string             `json:"description"`
+		Status           crm.ContractStatus `json:"status"`
+		CurrencyCode     string             `json:"currency_code"`
+		ContractDate     *time.Time         `json:"contract_date"`
+		StartDate        *time.Time         `json:"start_date"`
+		EndDate          *time.Time         `json:"end_date"`
+		ContractValue    float64            `json:"contract_value"`
+		RetentionPercent float64            `json:"retention_percent"`
+		PaymentTerms     string             `json:"payment_terms"`
+		ScopeOfWork      string             `json:"scope_of_work"`
+		Notes            string             `json:"notes"`
+		CreatedBy        string             `json:"created_by"`
 	}
 )
 
-func (r *subcontractRequest) Validate() error {
+func (r *contractRequest) Validate() error {
 	r.Number = sanitizeText(r.Number)
 	r.Title = sanitizeText(r.Title)
 	r.Description = sanitizeText(r.Description)
@@ -47,12 +47,12 @@ func (r *subcontractRequest) Validate() error {
 	r.Notes = sanitizeText(r.Notes)
 
 	r.CreatedBy = sanitizeText(r.CreatedBy)
-	if err := validateRequired("subcontract title", r.Title); err != nil {
+	if err := validateRequired("contract title", r.Title); err != nil {
 		return err
 	}
 
 	if !r.Status.IsValid() {
-		return crm.ErrInvalidSubcontractStatus
+		return crm.ErrInvalidContractStatus
 	}
 
 	if r.CurrencyCode == "" {
@@ -60,17 +60,17 @@ func (r *subcontractRequest) Validate() error {
 	}
 
 	if r.ContractValue < 0 || r.RetentionPercent < 0 {
-		return errors.New("subcontract value and retention cannot be negative")
+		return errors.New("contract value and retention cannot be negative")
 	}
 
 	if r.StartDate != nil && r.EndDate != nil && r.EndDate.Before(*r.StartDate) {
-		return errors.New("subcontract end date cannot be before start date")
+		return errors.New("contract end date cannot be before start date")
 	}
 
 	return nil
 }
 
-func (h *subcontractHandler) listAll(
+func (h *contractHandler) listAll(
 	ctx context.Context,
 	span trace.Span,
 	logger *zap.Logger,
@@ -81,27 +81,27 @@ func (h *subcontractHandler) listAll(
 
 	items, total, err := h.repo.ListAll(
 		ctx,
-		&crm.FindSubcontractOptions{TenantID: r.URL.Query().Get("tenant_id"), Paginator: p},
+		&crm.FindContractOptions{TenantID: r.URL.Query().Get("tenant_id"), Paginator: p},
 	)
 	if err != nil {
-		return newAPIStatus(http.StatusInternalServerError, "could not fetch subcontracts"), StatusFailed
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch contracts"), StatusFailed
 	}
 
-	return subcontractListResponse{
-		Subcontracts: items,
-		Meta:         pagingMeta(p, total),
-		APIStatus:    newAPIStatus(http.StatusOK, "subcontracts fetched"),
+	return contractListResponse{
+		Contracts: items,
+		Meta:      pagingMeta(p, total),
+		APIStatus: newAPIStatus(http.StatusOK, "contracts fetched"),
 	}, StatusSuccess
 }
 
-func (h *subcontractHandler) create(
+func (h *contractHandler) create(
 	ctx context.Context,
 	span trace.Span,
 	logger *zap.Logger,
 	w http.ResponseWriter,
 	r *http.Request,
 ) (render.Renderer, Status) {
-	req := new(subcontractRequest)
+	req := new(contractRequest)
 	if err := render.Bind(r, req); err != nil {
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
@@ -110,7 +110,7 @@ func (h *subcontractHandler) create(
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
-	item := &crm.Subcontract{
+	item := &crm.Contract{
 		TenantID:         req.TenantID,
 		ProjectID:        req.ProjectID,
 		SupplierID:       req.SupplierID,
@@ -132,16 +132,16 @@ func (h *subcontractHandler) create(
 
 	created, err := h.repo.Create(ctx, item)
 	if err != nil {
-		return newAPIStatus(http.StatusInternalServerError, "could not create subcontract"), StatusFailed
+		return newAPIStatus(http.StatusInternalServerError, "could not create contract"), StatusFailed
 	}
 
-	return subcontractResponse{
-		Subcontract: created,
-		APIStatus:   newAPIStatus(http.StatusCreated, "subcontract created"),
+	return contractResponse{
+		Contract:  created,
+		APIStatus: newAPIStatus(http.StatusCreated, "contract created"),
 	}, StatusSuccess
 }
 
-func (h *subcontractHandler) list(
+func (h *contractHandler) list(
 	ctx context.Context,
 	span trace.Span,
 	logger *zap.Logger,
@@ -150,21 +150,21 @@ func (h *subcontractHandler) list(
 ) (render.Renderer, Status) {
 	id, err := parseResourceID(r)
 	if err != nil {
-		return newAPIStatus(http.StatusBadRequest, "invalid subcontract id"), StatusFailed
+		return newAPIStatus(http.StatusBadRequest, "invalid contract id"), StatusFailed
 	}
 
-	item, err := h.repo.List(ctx, &crm.FindSubcontractOptions{ID: id})
+	item, err := h.repo.List(ctx, &crm.FindContractOptions{ID: id})
 	if err != nil {
-		return newAPIStatus(http.StatusNotFound, "subcontract not found"), StatusFailed
+		return newAPIStatus(http.StatusNotFound, "contract not found"), StatusFailed
 	}
 
-	return subcontractResponse{
-		Subcontract: item,
-		APIStatus:   newAPIStatus(http.StatusOK, "subcontract fetched"),
+	return contractResponse{
+		Contract:  item,
+		APIStatus: newAPIStatus(http.StatusOK, "contract fetched"),
 	}, StatusSuccess
 }
 
-func (h *subcontractHandler) update(
+func (h *contractHandler) update(
 	ctx context.Context,
 	span trace.Span,
 	logger *zap.Logger,
@@ -173,10 +173,10 @@ func (h *subcontractHandler) update(
 ) (render.Renderer, Status) {
 	id, err := parseResourceID(r)
 	if err != nil {
-		return newAPIStatus(http.StatusBadRequest, "invalid subcontract id"), StatusFailed
+		return newAPIStatus(http.StatusBadRequest, "invalid contract id"), StatusFailed
 	}
 
-	req := new(subcontractRequest)
+	req := new(contractRequest)
 	if err := render.Bind(r, req); err != nil {
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
@@ -185,7 +185,7 @@ func (h *subcontractHandler) update(
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
-	item := &crm.Subcontract{
+	item := &crm.Contract{
 		ID:               id,
 		TenantID:         req.TenantID,
 		ProjectID:        req.ProjectID,
@@ -208,16 +208,16 @@ func (h *subcontractHandler) update(
 
 	updated, err := h.repo.Update(ctx, item)
 	if err != nil {
-		return newAPIStatus(http.StatusInternalServerError, "could not update subcontract"), StatusFailed
+		return newAPIStatus(http.StatusInternalServerError, "could not update contract"), StatusFailed
 	}
 
-	return subcontractResponse{
-		Subcontract: updated,
-		APIStatus:   newAPIStatus(http.StatusOK, "subcontract updated"),
+	return contractResponse{
+		Contract:  updated,
+		APIStatus: newAPIStatus(http.StatusOK, "contract updated"),
 	}, StatusSuccess
 }
 
-func (h *subcontractHandler) delete(
+func (h *contractHandler) delete(
 	ctx context.Context,
 	span trace.Span,
 	logger *zap.Logger,
@@ -226,12 +226,12 @@ func (h *subcontractHandler) delete(
 ) (render.Renderer, Status) {
 	id, err := parseResourceID(r)
 	if err != nil {
-		return newAPIStatus(http.StatusBadRequest, "invalid subcontract id"), StatusFailed
+		return newAPIStatus(http.StatusBadRequest, "invalid contract id"), StatusFailed
 	}
 
 	if err := h.repo.Delete(ctx, id); err != nil {
-		return newAPIStatus(http.StatusInternalServerError, "could not delete subcontract"), StatusFailed
+		return newAPIStatus(http.StatusInternalServerError, "could not delete contract"), StatusFailed
 	}
 
-	return deletedAPIResponse{APIStatus: newAPIStatus(http.StatusOK, "subcontract deleted")}, StatusSuccess
+	return deletedAPIResponse{APIStatus: newAPIStatus(http.StatusOK, "contract deleted")}, StatusSuccess
 }

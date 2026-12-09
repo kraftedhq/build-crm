@@ -1,0 +1,5 @@
+ALTER TABLE subcontracts RENAME TO contracts;
+
+ALTER INDEX idx_subcontracts_supplier_id RENAME TO idx_contracts_supplier_id;
+ALTER INDEX idx_subcontracts_tenant_status RENAME TO idx_contracts_tenant_status;
+ALTER INDEX idx_subcontracts_deleted_at RENAME TO idx_contracts_deleted_at;

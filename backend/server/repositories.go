@@ -29,7 +29,7 @@ type ResourceRepositories struct {
 	PurchaseOrder      crm.PurchaseOrderRepository
 	Bid                crm.BidRepository
 	Project            crm.ProjectRepository
-	Subcontract        crm.SubcontractRepository
+	Contract           crm.ContractRepository
 	Payroll            crm.PayrollRepository
 	DashboardMetrics   crm.DashboardMetricsRepository
 }

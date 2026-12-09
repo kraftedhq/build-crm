@@ -91,6 +91,8 @@ func (r *payrollRepo) ListAll(ctx context.Context, opts *crm.FindPayrollOptions)
 		q = q.Where("status = ?", opts.Status)
 	}
 
+	q = q.Order("created_at DESC")
+
 	total, err := countQ.Count(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -99,8 +101,6 @@ func (r *payrollRepo) ListAll(ctx context.Context, opts *crm.FindPayrollOptions)
 	if opts.Paginator.PerPage > 0 {
 		q = q.Limit(int(opts.Paginator.PerPage)).Offset(int(opts.Paginator.Offset()))
 	}
-
-	q = q.OrderExpr("period_start DESC")
 
 	if err := q.Scan(ctx); err != nil {
 		return nil, 0, err

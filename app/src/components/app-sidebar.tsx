@@ -36,7 +36,8 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
-  SidebarMenuItem
+  SidebarMenuItem,
+  SidebarTrigger
 } from "@/components/ui/sidebar";
 import { configProperties } from "@/config";
 import { getCookie } from "@/lib/auth-headers";
@@ -63,7 +64,7 @@ const sidebarSections: SidebarSection[] = [
     links: [
       { to: "/dashboard/projects", label: "Projects", icon: Briefcase01Icon },
       { to: "/dashboard/bidding", label: "Bidding", icon: GavelIcon },
-      { to: "/dashboard/subcontracts", label: "Subcontracts", icon: FileStackIcon },
+      { to: "/dashboard/contracts", label: "Contracts", icon: FileStackIcon },
       { to: "/dashboard/work-activities", label: "Work Activities", icon: Wrench01Icon },
       {
         to: "",
@@ -138,9 +139,12 @@ const AppSidebar = () => {
     !link.allowedRoles || (userRole !== null && link.allowedRoles.includes(userRole));
 
   return (
-    <Sidebar>
-      <SidebarHeader className="border-sidebar-border/70 h-20 shrink-0 justify-center border-b px-5">
-        <Link to="/dashboard" className="group flex items-center gap-3" aria-label={`${configProperties.appName} home`}>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="border-sidebar-border/70 h-16 shrink-0 flex-row items-center justify-between border-b px-3">
+        <Link
+          to="/dashboard"
+          className="group flex min-w-0 items-center gap-3 group-data-[collapsible=icon]:hidden"
+          aria-label={`${configProperties.appName} home`}>
           <img
             src={configProperties.logo.src}
             alt={configProperties.logo.alt}
@@ -155,17 +159,23 @@ const AppSidebar = () => {
             </span>
           </div>
         </Link>
+        <SidebarTrigger
+          className="size-8 shrink-0 group-data-[collapsible=icon]:mx-auto"
+          aria-label="Toggle sidebar width"
+          title="Toggle sidebar width"
+        />
       </SidebarHeader>
 
-      <SidebarContent className="px-3 py-4">
-        <SidebarGroup className="p-0 pb-3">
+      <SidebarContent className="scrollbar-none px-2 py-3 [&::-webkit-scrollbar]:hidden">
+        <SidebarGroup className="p-0 pb-2">
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname === "/dashboard"}
-                  className="text-sidebar-foreground/75 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                  tooltip="Home"
+                  className="text-sidebar-foreground/75 h-9 gap-3 rounded-lg px-3 text-sm font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
                   <Link to="/dashboard">
                     <HugeiconsIcon icon={Home01Icon} size={20} />
                     <span>Home</span>
@@ -181,8 +191,8 @@ const AppSidebar = () => {
           if (!links.length) return null;
 
           return (
-            <SidebarGroup key={section.title} className="border-sidebar-border/70 border-t p-0 py-3">
-              <SidebarGroupLabel className="h-8 px-3 text-[11px] font-bold tracking-[0.12em] text-slate-500">
+            <SidebarGroup key={section.title} className="p-0 py-1.5">
+              <SidebarGroupLabel className="h-7 px-3 text-[11px] font-bold tracking-[0.12em] text-slate-500">
                 <span>{section.title}</span>
               </SidebarGroupLabel>
 
@@ -203,22 +213,24 @@ const AppSidebar = () => {
                           <SidebarMenuButton
                             type="button"
                             isActive={isActiveParent}
+                            tooltip={link.label}
                             onClick={() => setOpenLink(isOpen ? null : link.label)}
                             aria-expanded={isOpen}
-                            className="text-sidebar-foreground/80 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                            aria-label={link.label}
+                            className="text-sidebar-foreground/80 h-9 gap-3 rounded-lg px-3 text-sm font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
                             <HugeiconsIcon
                               icon={link.icon}
                               size={20}
                               className={isActiveParent ? "text-primary" : "text-slate-500"}
                             />
-                            <span className="flex-1 text-left">{link.label}</span>
+                            <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">{link.label}</span>
                             <ChevronDown
-                              className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                              className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 group-data-[collapsible=icon]:hidden ${isOpen ? "rotate-180" : ""}`}
                             />
                           </SidebarMenuButton>
 
                           {isOpen && (
-                            <SidebarMenu className="mt-1 ml-5 border-l border-slate-200 pl-2">
+                            <SidebarMenu className="mt-1 ml-5 border-l border-slate-200 pl-2 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:pl-0">
                               {children.map((child) => {
                                 const isActive = child.end
                                   ? pathname === child.to
@@ -229,14 +241,15 @@ const AppSidebar = () => {
                                     <SidebarMenuButton
                                       asChild
                                       isActive={isActive}
-                                      className="text-sidebar-foreground/75 h-10 gap-3 rounded-lg px-3 text-[14px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                                      tooltip={child.label}
+                                      className="text-sidebar-foreground/75 h-8 gap-3 rounded-lg px-3 text-[13px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
                                       <Link to={child.to}>
                                         <HugeiconsIcon
                                           icon={child.icon}
                                           size={17}
                                           className={isActive ? "text-primary" : "text-slate-400"}
                                         />
-                                        <span>{child.label}</span>
+                                        <span className="group-data-[collapsible=icon]:hidden">{child.label}</span>
                                       </Link>
                                     </SidebarMenuButton>
                                   </SidebarMenuItem>
@@ -257,7 +270,8 @@ const AppSidebar = () => {
                         <SidebarMenuButton
                           asChild
                           isActive={isActive}
-                          className="text-sidebar-foreground/80 h-11 gap-3 rounded-lg px-3 text-[15px] font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
+                          tooltip={link.label}
+                          className="text-sidebar-foreground/80 h-9 gap-3 rounded-lg px-3 text-sm font-medium data-[active=true]:bg-blue-50 data-[active=true]:text-blue-700">
                           <Link to={link.to}>
                             <HugeiconsIcon
                               icon={link.icon}

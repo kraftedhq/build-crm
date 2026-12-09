@@ -2,6 +2,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import useGetRequest from "@/hooks/use-get-request";
+import { formatCurrency } from "@/lib/utils";
 import type { Customer, CustomerQuotation } from "@/types";
 
 const details: Array<{ label: string; key: keyof Customer }> = [
@@ -27,7 +28,10 @@ export function CustomerDetailsPage({ number }: { number: string }) {
     data: quotations,
     isLoading: quotationsLoading,
     isError: quotationsError
-  } = useGetRequest<CustomerQuotation[]>(`quotations/customers/${number}`, `customer-quotations-${number}`, { number });
+  } = useGetRequest<CustomerQuotation[]>(`quotations/customers/${number}`, `customer-quotations-${number}`, {
+    number,
+    queryKey: "quotations"
+  });
   const customer = data?.data;
 
   if (isLoading) return <p className="text-muted-foreground text-sm">Loading customer...</p>;
@@ -69,8 +73,8 @@ export function CustomerDetailsPage({ number }: { number: string }) {
             columns={[
               {
                 header: "Quotation no.",
-                accessor: "generated_quotation_number",
-                cell: (quotation) => quotation.generated_quotation_number
+                accessor: "quotation_number",
+                cell: (quotation) => quotation.generated_quotation_number || "—"
               },
               {
                 header: "Created",
@@ -79,17 +83,9 @@ export function CustomerDetailsPage({ number }: { number: string }) {
               },
               { header: "Status", accessor: "status", cell: (quotation) => quotation.status },
               {
-                header: "Dimensions",
-                cell: (quotation) =>
-                  `${quotation.no_of_bays * quotation.bay_size} m × ${quotation.building_width} ${quotation.building_width_units} × ${quotation.building_height} ${quotation.building_height_units}`
-              },
-              {
                 header: "Total",
-                accessor: "quotation_total",
-                cell: (quotation) =>
-                  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
-                    quotation.quotation_total ?? 0
-                  )
+                accessor: "grand_total",
+                cell: (quotation) => formatCurrency(quotation.quotation_total ?? 0)
               }
             ]}
           />

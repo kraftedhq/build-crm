@@ -105,6 +105,8 @@ func (r *purchaseOrderRepo) ListAll(
 		q = q.Where("status = ?", opts.Status)
 	}
 
+	q = q.Order("created_at DESC")
+
 	total, err := countQ.Count(ctx)
 	if err != nil {
 		return nil, 0, err

@@ -88,6 +88,8 @@ func (r *departmentRepo) ListAll(
 		r.inner.NewSelect().Model(&departments).Relation("Head"),
 		opts,
 	)
+
+	query = query.Order("created_at DESC")
 	if opts.Paginator.PerPage > 0 {
 		query = query.Limit(int(opts.Paginator.PerPage)).Offset(int(opts.Paginator.Offset()))
 	}

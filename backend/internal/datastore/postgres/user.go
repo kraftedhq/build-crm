@@ -53,6 +53,8 @@ func (r *userRepo) ListAll(
 		selectUser = selectUser.Where("email = ?", opts.Email)
 	}
 
+	selectUser = selectUser.Order("created_at DESC")
+
 	totalCount, err := countSelect.Count(ctx)
 	if err != nil {
 		return nil, 0, err

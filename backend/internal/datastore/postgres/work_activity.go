@@ -75,7 +75,15 @@ func (r *workActivityRepo) ListAll(ctx context.Context) ([]*crm.WorkActivity, in
 		return nil, 0, err
 	}
 
-	if err := r.inner.NewSelect().Model(&activities).Order("position ASC").Scan(ctx); err != nil {
+	if err := r.inner.NewSelect().
+		Model(&activities).
+		ColumnExpr("work_activity.*").
+		ColumnExpr("assigned_personnel.name AS assigned_person_name").
+		ColumnExpr("project.name AS project_name").
+		Join("LEFT JOIN personnel AS assigned_personnel ON assigned_personnel.id::text = assigned_person").
+		Join("LEFT JOIN projects AS project ON project.id = project_id").
+		Order("position ASC").
+		Scan(ctx); err != nil {
 		return nil, 0, err
 	}
 

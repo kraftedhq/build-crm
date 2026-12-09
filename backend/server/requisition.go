@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/render"
@@ -17,7 +18,7 @@ type requisitionHandler struct{ repo crm.RequisitionRepository }
 type requisitionRequest struct {
 	GenericRequest
 	TenantID     string                `json:"tenant_id"`
-	ProjectID    uuid.UUID             `json:"project_id"`
+	ProjectID    string                `json:"project_id"`
 	Number       string                `json:"number"`
 	Title        string                `json:"title"`
 	Description  string                `json:"description"`
@@ -25,10 +26,16 @@ type requisitionRequest struct {
 	RequestedBy  string                `json:"requested_by"`
 	ApprovedBy   string                `json:"approved_by"`
 	Department   string                `json:"department"`
-	RequiredDate *time.Time            `json:"required_date"`
-	SubmittedAt  *time.Time            `json:"submitted_at"`
-	ApprovedAt   *time.Time            `json:"approved_at"`
+	RequiredDate string                `json:"required_date"`
+	SubmittedAt  string                `json:"submitted_at"`
+	ApprovedAt   string                `json:"approved_at"`
 	Notes        string                `json:"notes"`
+
+	requiredDate *time.Time
+	submittedAt  *time.Time
+	approvedAt   *time.Time
+
+	projectID uuid.UUID
 }
 
 func (r *requisitionRequest) Validate() error {
@@ -46,6 +53,20 @@ func (r *requisitionRequest) Validate() error {
 
 	if !r.Status.IsValid() {
 		return crm.ErrInvalidRequisitionStatus
+	}
+
+	r.projectID = uuid.Nil
+	if strings.TrimSpace(r.ProjectID) != "" {
+		projectID, err := uuid.Parse(strings.TrimSpace(r.ProjectID))
+		if err != nil {
+			return crm.CRMError("project id must be a valid UUID")
+		}
+
+		r.projectID = projectID
+	}
+
+	if err := r.parseDates(); err != nil {
+		return err
 	}
 
 	return nil
@@ -90,22 +111,24 @@ func (h *requisitionHandler) create(
 	}
 
 	if err := req.Validate(); err != nil {
+		logger.Error("invalid request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
+	requester := getUserFromContext(ctx)
 	item := &crm.Requisition{
 		TenantID:     req.TenantID,
-		ProjectID:    req.ProjectID,
+		ProjectID:    req.projectID,
 		Number:       req.Number,
 		Title:        req.Title,
 		Description:  req.Description,
 		Status:       req.Status,
-		RequestedBy:  req.RequestedBy,
+		RequestedBy:  requester.ID.String(),
 		ApprovedBy:   req.ApprovedBy,
 		Department:   req.Department,
-		RequiredDate: req.RequiredDate,
-		SubmittedAt:  req.SubmittedAt,
-		ApprovedAt:   req.ApprovedAt,
+		RequiredDate: req.requiredDate,
+		SubmittedAt:  req.submittedAt,
+		ApprovedAt:   req.approvedAt,
 		Notes:        req.Notes,
 	}
 
@@ -165,20 +188,29 @@ func (h *requisitionHandler) update(
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
+	if !doesUserExistInContext(ctx) {
+		return newAPIStatus(http.StatusUnauthorized, "authentication required"), StatusFailed
+	}
+
+	existing, err := h.repo.List(ctx, &crm.FindRequisitionOptions{ID: id})
+	if err != nil {
+		return newAPIStatus(http.StatusNotFound, "requisition not found"), StatusFailed
+	}
+
 	item := &crm.Requisition{
 		ID:           id,
 		TenantID:     req.TenantID,
-		ProjectID:    req.ProjectID,
-		Number:       req.Number,
+		ProjectID:    req.projectID,
+		Number:       existing.Number,
 		Title:        req.Title,
 		Description:  req.Description,
 		Status:       req.Status,
-		RequestedBy:  req.RequestedBy,
+		RequestedBy:  existing.RequestedBy,
 		ApprovedBy:   req.ApprovedBy,
 		Department:   req.Department,
-		RequiredDate: req.RequiredDate,
-		SubmittedAt:  req.SubmittedAt,
-		ApprovedAt:   req.ApprovedAt,
+		RequiredDate: req.requiredDate,
+		SubmittedAt:  req.submittedAt,
+		ApprovedAt:   req.approvedAt,
 		Notes:        req.Notes,
 	}
 
@@ -210,4 +242,34 @@ func (h *requisitionHandler) delete(
 	}
 
 	return deletedAPIResponse{APIStatus: newAPIStatus(http.StatusOK, "requisition deleted")}, StatusSuccess
+}
+
+func (r *requisitionRequest) parseDates() error {
+	parseDate := func(value string) (*time.Time, error) {
+		if strings.TrimSpace(value) == "" {
+			return nil, nil
+		}
+
+		parsed, err := parseWorkActivityDate(value)
+		if err != nil {
+			return nil, crm.CRMError("requisition dates must use YYYY-MM-DD or RFC3339 format")
+		}
+
+		return &parsed, nil
+	}
+
+	var err error
+	if r.requiredDate, err = parseDate(r.RequiredDate); err != nil {
+		return err
+	}
+
+	if r.submittedAt, err = parseDate(r.SubmittedAt); err != nil {
+		return err
+	}
+
+	if r.approvedAt, err = parseDate(r.ApprovedAt); err != nil {
+		return err
+	}
+
+	return nil
 }

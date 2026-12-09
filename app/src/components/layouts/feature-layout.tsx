@@ -37,7 +37,7 @@ const featureIcons = {
   quotations: ReceiptTextIcon,
   requisitions: ClipboardListIcon,
   stock: ArrowLeftRightIcon,
-  subcontracts: FileStackIcon,
+  contracts: FileStackIcon,
   suppliers: Building02Icon,
   users: UserShield01Icon,
   warehouses: Factory01Icon

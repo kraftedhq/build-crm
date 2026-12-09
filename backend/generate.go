@@ -9,7 +9,7 @@ package crm
 //
 //
 // Enum generation
-//go:generate go-enum -f=customer.go -f=inventory.go -f=personnel.go -f=quotation.go -f=requisition.go -f=purchase.go -f=bid.go -f=subcontract.go -f=supplier.go -f=user.go -f=work_activity.go -f=payroll.go
+//go:generate go-enum -f=customer.go -f=inventory.go -f=personnel.go -f=quotation.go -f=requisition.go -f=purchase.go -f=bid.go -f=contract.go -f=supplier.go -f=user.go -f=work_activity.go -f=payroll.go
 //
 // Mocks generation
 //go:generate mockgen -source=customer.go -destination=mocks/customer.go -package=crm_mocks
@@ -31,5 +31,5 @@ package crm
 //go:generate mockgen -source=requisition.go -destination=mocks/requisition.go -package=crm_mocks
 //go:generate mockgen -source=purchase.go -destination=mocks/purchase.go -package=crm_mocks
 //go:generate mockgen -source=bid.go -destination=mocks/bid.go -package=crm_mocks
-//go:generate mockgen -source=subcontract.go -destination=mocks/subcontract.go -package=crm_mocks
+//go:generate mockgen -source=contract.go -destination=mocks/contract.go -package=crm_mocks
 //go:generate mockgen -source=payroll.go -destination=mocks/payroll.go -package=crm_mocks

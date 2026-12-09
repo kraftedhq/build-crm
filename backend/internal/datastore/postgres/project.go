@@ -10,13 +10,27 @@ import (
 	"github.com/uptrace/bun"
 )
 
-type projectRepo struct{ inner *bun.DB }
+type projectRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
-func NewProjectRepository(db *bun.DB) crm.ProjectRepository { return &projectRepo{inner: db} }
+func NewProjectRepository(db *bun.DB) crm.ProjectRepository {
+	return &projectRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
+}
 
 func (r *projectRepo) Create(ctx context.Context, item *crm.Project) (*crm.Project, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
+
+	if item.Number == "" {
+		number, err := r.codeSequence.NextProjectCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		item.Number = number
+	}
 
 	if _, err := r.inner.NewInsert().Model(item).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
@@ -35,17 +49,17 @@ func (r *projectRepo) List(ctx context.Context, opts *crm.FindProjectOptions) (*
 
 	item := new(crm.Project)
 
-	q := r.inner.NewSelect().Model(item)
+	q := r.inner.NewSelect().Model(item).Relation("Customer")
 	if opts.ID != uuid.Nil {
-		q = q.Where("id = ?", opts.ID)
+		q = q.Where("project.id = ?", opts.ID)
 	}
 
 	if opts.CustomerID != uuid.Nil {
-		q = q.Where("customer_id = ?", opts.CustomerID)
+		q = q.Where("project.customer_id = ?", opts.CustomerID)
 	}
 
 	if opts.Status != "" {
-		q = q.Where("status = ?", opts.Status)
+		q = q.Where("project.status = ?", opts.Status)
 	}
 
 	if err := q.Scan(ctx); err != nil {
@@ -66,16 +80,16 @@ func (r *projectRepo) ListAll(ctx context.Context, opts *crm.FindProjectOptions)
 	var items []*crm.Project
 
 	countQ := r.inner.NewSelect().Model((*crm.Project)(nil)).Where("deleted_at IS NULL")
-	q := r.inner.NewSelect().Model(&items)
+	q := r.inner.NewSelect().Model(&items).Relation("Customer")
 
 	if opts.CustomerID != uuid.Nil {
 		countQ = countQ.Where("customer_id = ?", opts.CustomerID)
-		q = q.Where("customer_id = ?", opts.CustomerID)
+		q = q.Where("project.customer_id = ?", opts.CustomerID)
 	}
 
 	if opts.Status != "" {
 		countQ = countQ.Where("status = ?", opts.Status)
-		q = q.Where("status = ?", opts.Status)
+		q = q.Where("project.status = ?", opts.Status)
 	}
 
 	total, err := countQ.Count(ctx)
@@ -100,7 +114,7 @@ func (r *projectRepo) Update(ctx context.Context, item *crm.Project) (*crm.Proje
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
-		Where("id = ?", item.ID).
+		Where("project.id = ?", item.ID).
 		OmitZero().
 		Returning("*").
 		Exec(ctx); err != nil {
@@ -114,7 +128,7 @@ func (r *projectRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewDelete().Model((*crm.Project)(nil)).Where("id = ?", id).Exec(ctx)
+	_, err := r.inner.NewDelete().Model((*crm.Project)(nil)).Where("project.id = ?", id).Exec(ctx)
 
 	return err
 }

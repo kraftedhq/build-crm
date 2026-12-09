@@ -142,6 +142,50 @@ func (h *quotationHandler) listAll(
 	}, StatusSuccess
 }
 
+// @Description List quotations for a customer with pagination.
+// @Tags Quotations
+// @Produce json
+// @Security ApiKeyAuth
+// @Param reference path string true "Customer reference"
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} quotationListResponse "Customer quotations fetched"
+// @Failure 400 {object} APIStatus "Invalid customer id"
+// @Failure 401 {object} APIStatus "Unauthorized"
+// @Failure 500 {object} APIStatus "Could not fetch quotations"
+// @Router /v1/quotations/customers/{reference} [get]
+func (h *quotationHandler) listByCustomer(
+	ctx context.Context,
+	span trace.Span,
+	logger *zap.Logger,
+	w http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	customerID, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid customer id"), StatusFailed
+	}
+
+	p := crm.PaginatorFromRequest(r)
+
+	items, total, err := h.repo.ListAll(
+		ctx,
+		&crm.FindQuotationOptions{
+			CustomerID: customerID,
+			Paginator:  p,
+		},
+	)
+	if err != nil {
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch quotations"), StatusFailed
+	}
+
+	return quotationListResponse{
+		Quotations: items,
+		Meta:       pagingMeta(p, total),
+		APIStatus:  newAPIStatus(http.StatusOK, "quotations fetched"),
+	}, StatusSuccess
+}
+
 // @Description Create a quotation.
 // @Tags Quotations
 // @Accept json

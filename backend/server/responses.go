@@ -258,14 +258,14 @@ type bidListResponse struct {
 	APIStatus
 }
 
-type subcontractResponse struct {
-	Subcontract *crm.Subcontract `json:"subcontract"`
+type contractResponse struct {
+	Contract *crm.Contract `json:"contract"`
 	APIStatus
 }
 
-type subcontractListResponse struct {
-	Subcontracts []*crm.Subcontract `json:"subcontracts"`
-	Meta         meta               `json:"meta"`
+type contractListResponse struct {
+	Contracts []*crm.Contract `json:"contracts"`
+	Meta      meta            `json:"meta"`
 	APIStatus
 }
 

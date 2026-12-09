@@ -36,14 +36,22 @@ func (r *codeSequenceRepo) NextCode(ctx context.Context, entity string) (string,
 	return fmt.Sprintf("%s-%0*d", sequence.Prefix, sequence.Padding, sequence.CurrentValue), nil
 }
 
-func (r *codeSequenceRepo) NextAgentCode(ctx context.Context) (string, error) {
-	return r.NextCode(ctx, "agent")
-}
-
-func (r *codeSequenceRepo) NextPropertyCode(ctx context.Context) (string, error) {
-	return r.NextCode(ctx, "property")
+func (r *codeSequenceRepo) NextCustomerCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "customer")
 }
 
 func (r *codeSequenceRepo) NextWorkActivityCode(ctx context.Context) (string, error) {
 	return r.NextCode(ctx, "work_activity")
+}
+
+func (r *codeSequenceRepo) NextQuotationCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "quotation")
+}
+
+func (r *codeSequenceRepo) NextRequisitionCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "requisition")
+}
+
+func (r *codeSequenceRepo) NextProjectCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "project")
 }

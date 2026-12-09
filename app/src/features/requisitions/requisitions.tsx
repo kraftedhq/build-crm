@@ -60,7 +60,7 @@ export function RequisitionsPage() {
         errorMessage="Could not load requisitions."
         emptyMessage="No requisitions found."
         columns={[
-          { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
+          { header: "Requisition no.", accessor: "number", cell: (item) => item.number || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
           { header: "Department", accessor: "department", cell: (item) => item.department || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },

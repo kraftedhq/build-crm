@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { format, parseISO } from "date-fns";
 import { Columns3, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
@@ -27,7 +28,9 @@ const stageLabel = Object.fromEntries(stages.map(({ value, label }) => [value, l
 export function WorkActivitiesPage() {
   const confirmDialog = useConfirmDialog();
   const [view, setView] = useState<"board" | "list">("board");
-  const { data, isLoading, isError } = useGetRequest<WorkActivity[]>("work-activities", "work-activities");
+  const { data, isLoading, isError } = useGetRequest<WorkActivity[]>("work-activities", "work-activities", {
+    queryKey: "work_activities"
+  });
   const queryClient = useQueryClient();
   const deleteActivity = useMutation({
     mutationFn: (id: string) => deleteApi(`work-activities/${id}`),
@@ -86,30 +89,31 @@ export function WorkActivitiesPage() {
             isError={isError}
             loadingMessage="Loading work activities..."
             errorMessage="Could not load work activities."
-            emptyMessage="No work activities. Create an activity to assign people, tools, and estimates."
+            emptyMessage="No work activities. Create an activity to assign people and tools."
             columns={[
+              { header: "Number", accessor: "number", cell: (activity) => activity.number || "—" },
               { header: "Activity", accessor: "title", cell: (activity) => activity.title },
-              {
-                header: "Schedule",
-                cell: (activity) =>
-                  `${activity.start_date?.slice(0, 10) || "—"} – ${activity.estimated_completion_date?.slice(0, 10) || "—"}`
-              },
               {
                 header: "Stage",
                 accessor: "stage",
                 cell: (activity) => stageLabel[activity.stage] || activity.stage
               },
               {
-                header: "Assigned person",
-                accessor: "assigned_person_name",
-                cell: (activity) => activity.assigned_person_name || activity.assigned_person
+                header: "Project",
+                accessor: "project_name",
+                cell: (activity) => activity.project_name || "No project specified"
               },
               {
-                header: "Estimate",
-                accessor: "estimate",
-                cell: (activity) =>
-                  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(activity.estimate || 0)
+                header: "Assigned person",
+                accessor: "assigned_person_name",
+                cell: (activity) => activity.assigned_person_name || "Unassigned"
               },
+              {
+                header: "Created At",
+                accessor: "created_at",
+                cell: (activity) => format(parseISO(activity.created_at), "MMM d, yyyy")
+              },
+
               {
                 header: <span className="block text-right">Actions</span>,
                 className: "text-right",

@@ -83,16 +83,16 @@ export const biddingConfig: ProcurementConfig = {
   ]
 };
 
-export const subcontractsConfig: ProcurementConfig = {
-  key: "subcontracts",
-  singular: "subcontract",
-  title: "Subcontracts",
-  description: "Subcontract agreements and scope of work",
-  endpoint: "subcontracts",
-  queryKey: "subcontracts",
+export const contractsConfig: ProcurementConfig = {
+  key: "contracts",
+  singular: "contract",
+  title: "Contracts",
+  description: "Contract agreements and scope of work",
+  endpoint: "contracts",
+  queryKey: "contracts",
   statuses: ["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"],
   fields: [
-    { name: "number", label: "Subcontract number", required: true },
+    { name: "number", label: "Contract number", required: true },
     { name: "title", label: "Title", required: true },
     { name: "supplier_id", label: "Supplier ID" },
     { name: "currency_code", label: "Currency", required: true },

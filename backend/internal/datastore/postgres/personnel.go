@@ -102,6 +102,8 @@ func (r *personnelRepo) ListAll(
 		query = query.Where("(name ILIKE ? OR email ILIKE ?)", pattern, pattern)
 	}
 
+	query = query.Order("created_at DESC")
+
 	total, err := countQuery.Count(ctx)
 	if err != nil {
 		return nil, 0, err

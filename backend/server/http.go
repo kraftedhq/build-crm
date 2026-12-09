@@ -201,8 +201,8 @@ func setUpRoutes(
 		repo: resources.Bid,
 	}
 	project := &projectHandler{repo: resources.Project}
-	subcontract := &subcontractHandler{
-		repo: resources.Subcontract,
+	contract := &contractHandler{
+		repo: resources.Contract,
 	}
 	metrics := &metricsHandler{
 		repo: resources.DashboardMetrics,
@@ -391,6 +391,10 @@ func setUpRoutes(
 			r.Route("/quotations", func(r chi.Router) {
 				r.Get("/", WrapCRMHTTPHandler(logger, quotation.listAll, cfg, "Quotation.list"))
 				r.Post("/", WrapCRMHTTPHandler(logger, quotation.create, cfg, "Quotation.create"))
+				r.Get(
+					"/customers/{reference}",
+					WrapCRMHTTPHandler(logger, quotation.listByCustomer, cfg, "Quotation.listByCustomer"),
+				)
 				r.Route("/{reference}", func(r chi.Router) {
 					r.Get("/", WrapCRMHTTPHandler(logger, quotation.list, cfg, "Quotation.list"))
 					r.Patch(
@@ -495,13 +499,13 @@ func setUpRoutes(
 				})
 			})
 
-			r.Route("/subcontracts", func(r chi.Router) {
-				r.Get("/", WrapCRMHTTPHandler(logger, subcontract.listAll, cfg, "Subcontract.list"))
-				r.Post("/", WrapCRMHTTPHandler(logger, subcontract.create, cfg, "Subcontract.create"))
+			r.Route("/contracts", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, contract.listAll, cfg, "Contract.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, contract.create, cfg, "Contract.create"))
 				r.Route("/{reference}", func(r chi.Router) {
-					r.Get("/", WrapCRMHTTPHandler(logger, subcontract.list, cfg, "Subcontract.list"))
-					r.Patch("/", WrapCRMHTTPHandler(logger, subcontract.update, cfg, "Subcontract.update"))
-					r.Delete("/", WrapCRMHTTPHandler(logger, subcontract.delete, cfg, "Subcontract.delete"))
+					r.Get("/", WrapCRMHTTPHandler(logger, contract.list, cfg, "Contract.list"))
+					r.Patch("/", WrapCRMHTTPHandler(logger, contract.update, cfg, "Contract.update"))
+					r.Delete("/", WrapCRMHTTPHandler(logger, contract.delete, cfg, "Contract.delete"))
 				})
 			})
 

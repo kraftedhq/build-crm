@@ -109,6 +109,8 @@ func (r *supplierRepo) ListAll(
 		query = query.Where("status = ?", opts.Status)
 	}
 
+	query = query.Order("created_at DESC")
+
 	total, err := countQuery.Count(ctx)
 	if err != nil {
 		return nil, 0, err

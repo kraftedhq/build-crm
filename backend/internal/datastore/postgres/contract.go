@@ -10,23 +10,23 @@ import (
 	"github.com/uptrace/bun"
 )
 
-type subcontractRepo struct {
+type contractRepo struct {
 	inner *bun.DB
 }
 
-func NewSubcontractRepository(db *bun.DB) crm.SubcontractRepository {
-	return &subcontractRepo{
+func NewContractRepository(db *bun.DB) crm.ContractRepository {
+	return &contractRepo{
 		inner: db,
 	}
 }
 
-func (r *subcontractRepo) Create(ctx context.Context, item *crm.Subcontract) (*crm.Subcontract, error) {
+func (r *contractRepo) Create(ctx context.Context, item *crm.Contract) (*crm.Contract, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
 	if _, err := r.inner.NewInsert().Model(item).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
-			return nil, crm.ErrSubcontractExists
+			return nil, crm.ErrContractExists
 		}
 
 		return nil, err
@@ -35,11 +35,11 @@ func (r *subcontractRepo) Create(ctx context.Context, item *crm.Subcontract) (*c
 	return item, nil
 }
 
-func (r *subcontractRepo) List(ctx context.Context, opts *crm.FindSubcontractOptions) (*crm.Subcontract, error) {
+func (r *contractRepo) List(ctx context.Context, opts *crm.FindContractOptions) (*crm.Contract, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	item := new(crm.Subcontract)
+	item := new(crm.Contract)
 
 	q := r.inner.NewSelect().Model(item)
 	if opts.ID != uuid.Nil {
@@ -64,7 +64,7 @@ func (r *subcontractRepo) List(ctx context.Context, opts *crm.FindSubcontractOpt
 
 	if err := q.Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, crm.ErrSubcontractNotFound
+			return nil, crm.ErrContractNotFound
 		}
 
 		return nil, err
@@ -73,16 +73,16 @@ func (r *subcontractRepo) List(ctx context.Context, opts *crm.FindSubcontractOpt
 	return item, nil
 }
 
-func (r *subcontractRepo) ListAll(
+func (r *contractRepo) ListAll(
 	ctx context.Context,
-	opts *crm.FindSubcontractOptions,
-) ([]*crm.Subcontract, int64, error) {
+	opts *crm.FindContractOptions,
+) ([]*crm.Contract, int64, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	var items []*crm.Subcontract
+	var items []*crm.Contract
 
-	countQ := r.inner.NewSelect().Model((*crm.Subcontract)(nil)).Where("deleted_at IS NULL")
+	countQ := r.inner.NewSelect().Model((*crm.Contract)(nil)).Where("deleted_at IS NULL")
 	q := r.inner.NewSelect().Model(&items)
 
 	if opts.TenantID != "" {
@@ -105,6 +105,8 @@ func (r *subcontractRepo) ListAll(
 		q = q.Where("status = ?", opts.Status)
 	}
 
+	q = q.Order("created_at DESC")
+
 	total, err := countQ.Count(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -121,7 +123,7 @@ func (r *subcontractRepo) ListAll(
 	return items, int64(total), nil
 }
 
-func (r *subcontractRepo) Update(ctx context.Context, item *crm.Subcontract) (*crm.Subcontract, error) {
+func (r *contractRepo) Update(ctx context.Context, item *crm.Contract) (*crm.Contract, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
@@ -137,11 +139,11 @@ func (r *subcontractRepo) Update(ctx context.Context, item *crm.Subcontract) (*c
 	return item, nil
 }
 
-func (r *subcontractRepo) Delete(ctx context.Context, id uuid.UUID) error {
+func (r *contractRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewDelete().Model((*crm.Subcontract)(nil)).Where("id = ?", id).Exec(ctx)
+	_, err := r.inner.NewDelete().Model((*crm.Contract)(nil)).Where("id = ?", id).Exec(ctx)
 
 	return err
 }

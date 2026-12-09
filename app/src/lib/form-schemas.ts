@@ -150,12 +150,11 @@ export const requisitionSchema = z.object({
     .string()
     .optional()
     .transform((value) => value ?? ""),
-  tenant_id: z.string().trim().min(1, "Tenant ID is required."),
+  tenant_id: optionalText,
   project_id: optionalText,
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "PENDING", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"]),
-  requested_by: z.string().trim().min(1, "Requested by is required."),
   approved_by: optionalText,
   department: optionalText,
   required_date: optionalText,
@@ -209,17 +208,11 @@ export const bidSchema = z.object({
   created_by: z.string().trim().min(1, "Created by is required.")
 });
 
-export const subcontractSchema = z.object({
-  tenant_id: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
+export const contractSchema = z.object({
+  tenant_id: z.string().trim().min(1, "Tenant ID is required."),
   project_id: optionalText,
   supplier_id: optionalText,
-  number: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
+  number: z.string().trim().min(1, "Contract number is required."),
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"]),
@@ -228,14 +221,14 @@ export const subcontractSchema = z.object({
   start_date: optionalText,
   end_date: optionalText,
   contract_value: z.number({ error: "Enter a contract value." }).nonnegative("Contract value cannot be negative."),
-  retention_percent: z.number({ error: "Enter retention." }).min(0).max(100),
+  retention_percent: z
+    .number({ error: "Enter retention." })
+    .min(0, "Retention cannot be negative.")
+    .max(100, "Retention cannot exceed 100%"),
   payment_terms: optionalText,
   scope_of_work: optionalText,
   notes: optionalText,
-  created_by: z
-    .string()
-    .optional()
-    .transform((value) => value ?? "")
+  created_by: z.string().trim().min(1, "Created by is required.")
 });
 
 export const inviteUserSchema = z.object({
@@ -337,8 +330,8 @@ const payloadLineSchema = z.object({
   quantity: z.number().nonnegative(),
   unit_price: z.number().nonnegative(),
   discount_type: z.literal("NONE"),
-  discount_value: z.number(),
-  discount_amount: z.number(),
+  discount_value: z.number().nonnegative(),
+  discount_amount: z.number().nonnegative(),
   tax_rate: z.number().nonnegative(),
   tax_amount: z.number().nonnegative(),
   line_subtotal: z.number().nonnegative(),

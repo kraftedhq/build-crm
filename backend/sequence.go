@@ -22,5 +22,9 @@ type CodeSequence struct {
 
 type CodeSequenceRepository interface {
 	NextCode(context.Context, string) (string, error)
+	NextCustomerCode(context.Context) (string, error)
 	NextWorkActivityCode(context.Context) (string, error)
+	NextQuotationCode(context.Context) (string, error)
+	NextRequisitionCode(context.Context) (string, error)
+	NextProjectCode(context.Context) (string, error)
 }

@@ -11,18 +11,29 @@ import (
 )
 
 type requisitionRepo struct {
-	inner *bun.DB
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
 }
 
 func NewRequisitionRepository(db *bun.DB) crm.RequisitionRepository {
 	return &requisitionRepo{
-		inner: db,
+		inner:        db,
+		codeSequence: NewCodeSequenceRepository(db),
 	}
 }
 
 func (r *requisitionRepo) Create(ctx context.Context, item *crm.Requisition) (*crm.Requisition, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
+
+	if item.Number == "" {
+		number, err := r.codeSequence.NextRequisitionCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		item.Number = number
+	}
 
 	if _, err := r.inner.NewInsert().Model(item).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
@@ -96,6 +107,8 @@ func (r *requisitionRepo) ListAll(
 		q = q.Where("status = ?", opts.Status)
 	}
 
+	q = q.Order("created_at DESC")
+
 	total, err := countQ.Count(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -118,8 +131,8 @@ func (r *requisitionRepo) Update(ctx context.Context, item *crm.Requisition) (*c
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
+		Column("tenant_id", "project_id", "number", "title", "description", "status", "requested_by", "approved_by", "department", "required_date", "submitted_at", "approved_at", "notes").
 		Where("id = ?", item.ID).
-		OmitZero().
 		Returning("*").
 		Exec(ctx); err != nil {
 		return nil, err

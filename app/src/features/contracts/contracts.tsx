@@ -8,54 +8,54 @@ import { DataTable } from "@/components/ui/data-table";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import type { Subcontract } from "@/types";
+import type { Contract } from "@/types";
 
-export function SubcontractsPage() {
-  const { data, isLoading, isError } = useGetRequest<Subcontract[]>("subcontracts", "subcontracts");
+export function ContractsPage() {
+  const { data, isLoading, isError } = useGetRequest<Contract[]>("contracts", "contracts");
   const queryClient = useQueryClient();
   const remove = useMutation({
-    mutationFn: (id: string) => deleteApi(`subcontracts/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["subcontracts"] })
+    mutationFn: (id: string) => deleteApi(`contracts/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["contracts"] })
   });
-  const subcontracts = data?.data ?? [];
+  const contracts = data?.data ?? [];
   const confirmDialog = useConfirmDialog();
 
-  async function removeSubcontract(item: Subcontract) {
+  async function removeContract(item: Contract) {
     if (
       !(await confirmDialog({
-        title: "Delete subcontract",
-        description: `Delete subcontract "${item.id || item.title}"?`
+        title: "Delete contract",
+        description: `Delete contract "${item.id || item.title}"?`
       }))
     )
       return;
     try {
       await remove.mutateAsync(item.id);
-      notifySuccess("Subcontract deleted");
+      notifySuccess("Contract deleted");
     } catch {
-      notifyError("Subcontract could not be deleted");
+      notifyError("Contract could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
-      icon="subcontracts"
-      title="Subcontracts"
-      description="Subcontract agreements and scope of work"
+      icon="contracts"
+      title="Contracts"
+      description="Contract agreements and scope of work"
       action={
         <Button asChild>
-          <Link to="/dashboard/subcontracts/create">
+          <Link to="/dashboard/contracts/create">
             <Plus aria-hidden="true" />
-            Create subcontract
+            Create contract
           </Link>
         </Button>
       }>
       <DataTable
-        data={subcontracts}
+        data={contracts}
         isLoading={isLoading}
         isError={isError}
-        loadingMessage="Loading subcontracts..."
-        errorMessage="Could not load subcontracts."
-        emptyMessage="No subcontracts found."
+        loadingMessage="Loading contracts..."
+        errorMessage="Could not load contracts."
+        emptyMessage="No contracts found."
         columns={[
           { header: "ID", accessor: "id", cell: (item) => item.id || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
@@ -68,7 +68,7 @@ export function SubcontractsPage() {
             cell: (item) => (
               <div className="flex justify-end gap-1">
                 <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
-                  <Link to="/dashboard/subcontracts/$id" params={{ id: item.id }}>
+                  <Link to="/dashboard/contracts/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
                 </Button>
@@ -77,7 +77,7 @@ export function SubcontractsPage() {
                   variant="ghost"
                   aria-label={`Delete ${item.id}`}
                   disabled={remove.isPending}
-                  onClick={() => void removeSubcontract(item)}>
+                  onClick={() => void removeContract(item)}>
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>

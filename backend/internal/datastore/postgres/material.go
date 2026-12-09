@@ -91,6 +91,8 @@ func (r *materialRepo) ListAll(
 		query = query.Where("name ILIKE ?", search)
 	}
 
+	query = query.Order("created_at DESC")
+
 	total, err := countQuery.Count(ctx)
 	if err != nil {
 		return nil, 0, err

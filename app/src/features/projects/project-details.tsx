@@ -3,6 +3,7 @@ import { Pencil } from "lucide-react";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import useGetRequest from "@/hooks/use-get-request";
+import { formatCurrency } from "@/lib/utils";
 import type { Project } from "@/types";
 
 const formatDate = (date?: string | null) => (date ? new Date(date).toLocaleDateString() : "—");
@@ -19,12 +20,20 @@ export function ProjectDetailsPage({ id }: { id: string }) {
 
   const details = [
     ["Status", project.status.replaceAll("_", " ")],
-    ["Customer ID", project.customer_id || "—"],
+    [
+      "Customer",
+      project.customer_details
+        ? [project.customer_details.name, project.customer_details.first_name, project.customer_details.other_name]
+            .filter((value, index, values) => value && values.indexOf(value) === index)
+            .join(" ") || "—"
+        : "—"
+    ],
     ["Site address", project.address || "—"],
     ["Start date", formatDate(project.start_date)],
     ["End date", formatDate(project.end_date)],
-    ["Budget", new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(project.budget || 0)],
-    ["Created", formatDate(project.created_at)]
+    ["Budget", formatCurrency(project.budget || 0)],
+    ["Created", formatDate(project.created_at)],
+    ["Project number", project.number || "—"]
   ];
 
   return (

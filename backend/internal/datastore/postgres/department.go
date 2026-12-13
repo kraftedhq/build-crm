@@ -110,35 +110,17 @@ func (r *departmentRepo) setPersonnelCounts(ctx context.Context, departments []*
 		return nil
 	}
 
-	ids := make([]uuid.UUID, 0, len(departments))
 	for _, department := range departments {
-		ids = append(ids, department.ID)
-	}
+		count, err := r.inner.NewSelect().
+			Model((*crm.Personnel)(nil)).
+			Where("personnel.deleted_at IS NULL").
+			Where("(department_id = ? OR department = ?)", department.ID, department.Name).
+			Count(ctx)
+		if err != nil {
+			return err
+		}
 
-	var counts []struct {
-		DepartmentID   uuid.UUID `bun:"department_id"`
-		PersonnelCount int64     `bun:"personnel_count"`
-	}
-
-	err := r.inner.NewSelect().
-		Model((*crm.Personnel)(nil)).
-		Column("department_id").
-		ColumnExpr("COUNT(*) AS personnel_count").
-		Where("department_id IN (?)", bun.In(ids)).
-		Where("personnel.deleted_at IS NULL").
-		Group("department_id").
-		Scan(ctx, &counts)
-	if err != nil {
-		return err
-	}
-
-	countsByDepartment := make(map[uuid.UUID]int64, len(counts))
-	for _, count := range counts {
-		countsByDepartment[count.DepartmentID] = count.PersonnelCount
-	}
-
-	for _, department := range departments {
-		department.PersonnelCount = countsByDepartment[department.ID]
+		department.PersonnelCount = int64(count)
 	}
 
 	return nil

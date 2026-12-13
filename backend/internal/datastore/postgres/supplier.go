@@ -9,18 +9,29 @@ import (
 	"github.com/uptrace/bun"
 )
 
-type supplierRepo struct{ inner *bun.DB }
+type supplierRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
 func NewSupplierRepository(db *bun.DB) crm.SupplierRepository {
-	return &supplierRepo{inner: db}
+	return &supplierRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *supplierRepo) Create(ctx context.Context, supplier *crm.Supplier) (*crm.Supplier, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(supplier).Returning("*").Exec(ctx)
-	if err != nil {
+	if supplier.Number == "" {
+		number, err := r.codeSequence.NextSupplierCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		supplier.Number = number
+	}
+
+	if _, err := r.inner.NewInsert().Model(supplier).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrSupplierExists
 		}
@@ -102,6 +113,11 @@ func (r *supplierRepo) ListAll(
 	if opts.PhoneNumber != "" {
 		countQuery = countQuery.Where("phone_number = ?", opts.PhoneNumber)
 		query = query.Where("phone_number = ?", opts.PhoneNumber)
+	}
+
+	if opts.Number != "" {
+		countQuery = countQuery.Where("number = ?", opts.Number)
+		query = query.Where("number = ?", opts.Number)
 	}
 
 	if opts.Status != "" {

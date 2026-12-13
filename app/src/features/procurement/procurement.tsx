@@ -177,10 +177,10 @@ export function ProcurementList({ config }: { config: ProcurementConfig }) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
+            <SelectItem value="ALL">ALL STATUSES</SelectItem>
             {config.statuses.map((item) => (
               <SelectItem key={item} value={item}>
-                {item.replaceAll("_", " ")}
+                {item.replaceAll("_", " ").toUpperCase()}
               </SelectItem>
             ))}
           </SelectContent>

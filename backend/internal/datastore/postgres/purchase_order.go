@@ -11,18 +11,29 @@ import (
 )
 
 type purchaseOrderRepo struct {
-	inner *bun.DB
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
 }
 
 func NewPurchaseOrderRepository(db *bun.DB) crm.PurchaseOrderRepository {
 	return &purchaseOrderRepo{
-		inner: db,
+		inner:        db,
+		codeSequence: NewCodeSequenceRepository(db),
 	}
 }
 
 func (r *purchaseOrderRepo) Create(ctx context.Context, item *crm.PurchaseOrder) (*crm.PurchaseOrder, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
+
+	if item.Number == "" {
+		number, err := r.codeSequence.NextPurchaseOrderCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		item.Number = number
+	}
 
 	if _, err := r.inner.NewInsert().Model(item).Returning("*").Exec(ctx); err != nil {
 		if crm.IsDuplicateUniqueError(err) {
@@ -41,13 +52,12 @@ func (r *purchaseOrderRepo) List(ctx context.Context, opts *crm.FindPurchaseOrde
 
 	item := new(crm.PurchaseOrder)
 
-	q := r.inner.NewSelect().Model(item)
+	q := r.inner.NewSelect().Model(item).
+		Relation("Project").
+		Relation("Requisition").
+		Relation("Supplier")
 	if opts.ID != uuid.Nil {
-		q = q.Where("id = ?", opts.ID)
-	}
-
-	if opts.TenantID != "" {
-		q = q.Where("tenant_id = ?", opts.TenantID)
+		q = q.Where("purchase_order.id = ?", opts.ID)
 	}
 
 	if opts.ProjectID != uuid.Nil {
@@ -83,12 +93,10 @@ func (r *purchaseOrderRepo) ListAll(
 	var items []*crm.PurchaseOrder
 
 	countQ := r.inner.NewSelect().Model((*crm.PurchaseOrder)(nil)).Where("deleted_at IS NULL")
-	q := r.inner.NewSelect().Model(&items)
-
-	if opts.TenantID != "" {
-		countQ = countQ.Where("tenant_id = ?", opts.TenantID)
-		q = q.Where("tenant_id = ?", opts.TenantID)
-	}
+	q := r.inner.NewSelect().Model(&items).
+		Relation("Project").
+		Relation("Requisition").
+		Relation("Supplier")
 
 	if opts.ProjectID != uuid.Nil {
 		countQ = countQ.Where("project_id = ?", opts.ProjectID)

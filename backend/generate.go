@@ -29,7 +29,7 @@ package crm
 //go:generate mockgen -source=internal/pkg/jwttoken/jwt.go -destination=internal/pkg/jwttoken/mocks/token.go -package=crm_mocks
 //go:generate mockgen -source=internal/pkg/queues/queue.go -destination=mocks/queue.go -package=crm_mocks
 //go:generate mockgen -source=requisition.go -destination=mocks/requisition.go -package=crm_mocks
-//go:generate mockgen -source=purchase.go -destination=mocks/purchase.go -package=crm_mocks
+//go:generate mockgen -source=purchase_order.go -destination=mocks/purchase_order.go -package=crm_mocks
 //go:generate mockgen -source=bid.go -destination=mocks/bid.go -package=crm_mocks
 //go:generate mockgen -source=contract.go -destination=mocks/contract.go -package=crm_mocks
 //go:generate mockgen -source=payroll.go -destination=mocks/payroll.go -package=crm_mocks

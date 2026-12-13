@@ -69,7 +69,6 @@ export const personnelSchema = z.object({
     .optional()
     .transform((value) => value ?? ""),
   phone: optionalText,
-  role: optionalText,
   job_title: optionalText,
   department: optionalText,
   address: optionalText,
@@ -150,7 +149,6 @@ export const requisitionSchema = z.object({
     .string()
     .optional()
     .transform((value) => value ?? ""),
-  tenant_id: optionalText,
   project_id: optionalText,
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
@@ -164,31 +162,19 @@ export const requisitionSchema = z.object({
 });
 
 export const purchaseOrderSchema = z.object({
-  tenant_id: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
   project_id: optionalText,
   requisition_id: optionalText,
   supplier_id: optionalText,
-  number: z
-    .string()
-    .optional()
-    .transform((value) => value ?? ""),
+  number: z.string().trim().optional().default(""),
   status: z.enum(["DRAFT", "SENT", "ACKNOWLEDGED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED", "CLOSED"]),
-  currency_code: z.string().trim().min(1, "Currency is required."),
   order_date: optionalText,
   expected_date: optionalText,
-  subtotal: z.number({ error: "Enter subtotal." }).nonnegative("Subtotal cannot be negative."),
-  tax_total: z.number({ error: "Enter tax total." }).nonnegative("Tax cannot be negative."),
-  grand_total: z.number({ error: "Enter grand total." }).nonnegative("Grand total cannot be negative."),
+  subtotal: z.coerce.number({ error: "Enter subtotal." }).nonnegative("Subtotal cannot be negative."),
+  tax_total: z.coerce.number({ error: "Enter tax total." }).nonnegative("Tax cannot be negative."),
+  grand_total: z.coerce.number({ error: "Enter grand total." }).nonnegative("Grand total cannot be negative."),
   payment_terms: optionalText,
   delivery_address: optionalText,
-  notes: optionalText,
-  created_by: z
-    .string()
-    .optional()
-    .transform((value) => value ?? "")
+  notes: optionalText
 });
 
 export const bidSchema = z.object({
@@ -216,7 +202,6 @@ export const contractSchema = z.object({
   title: z.string().trim().min(1, "Title is required."),
   description: optionalText,
   status: z.enum(["DRAFT", "ACTIVE", "SUSPENDED", "COMPLETED", "TERMINATED", "CANCELLED"]),
-  currency_code: z.string().trim().min(1, "Currency is required."),
   contract_date: optionalText,
   start_date: optionalText,
   end_date: optionalText,
@@ -261,7 +246,6 @@ export const payrollSchema = z
     period_start: z.string().trim().min(1, "Start date is required."),
     period_end: z.string().trim().min(1, "End date is required."),
     status: z.enum(["DRAFT", "APPROVED", "PAID", "CANCELLED"]),
-    currency_code: z.string().trim().min(3, "Enter a currency code.").max(3),
     basic_salary: z.number({ error: "Enter basic salary." }).nonnegative("Salary cannot be negative."),
     allowances: z.number({ error: "Enter allowances." }).nonnegative("Allowances cannot be negative."),
     deductions: z.number({ error: "Enter deductions." }).nonnegative("Deductions cannot be negative."),

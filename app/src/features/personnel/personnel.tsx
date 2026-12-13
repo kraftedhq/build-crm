@@ -21,6 +21,7 @@ import {
   SheetTitle,
   SheetTrigger
 } from "@/components/ui/sheet";
+import { PersonnelTitleModal } from "@/features/personnel/personnel-title-modal";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -82,6 +83,7 @@ export function PersonnelPage() {
           columns={[
             { header: "Name", accessor: "name", cell: (person) => person.name },
             { header: "Job title", accessor: "job_title", cell: (person) => person.job_title || "—" },
+            { header: "Department", accessor: "department", cell: (person) => person.department || "—" },
             { header: "Phone", accessor: "phone", cell: (person) => person.phone || "—" },
             {
               header: "Gender",
@@ -146,7 +148,6 @@ export function PersonnelFormPage({ number }: { number?: string }) {
       name: "",
       email: "",
       phone: "",
-      role: "",
       job_title: "",
       department: "",
       address: "",
@@ -162,7 +163,6 @@ export function PersonnelFormPage({ number }: { number?: string }) {
         name: data.data.name ?? "",
         email: data.data.email ?? "",
         phone: data.data.phone ?? "",
-        role: data.data.role ?? "",
         job_title: data.data.job_title ?? "",
         department: data.data.department ?? "",
         address: data.data.address ?? "",
@@ -296,15 +296,16 @@ export function PersonnelFormPage({ number }: { number?: string }) {
           <section className="border-t">
             <div className="border-b px-5 py-4 sm:px-6">
               <h2 className="text-sm font-semibold">Employment</h2>
-              <p className="text-muted-foreground mt-1 text-xs">Role and organizational details.</p>
+              <p className="text-muted-foreground mt-1 text-xs">Job title and organizational details.</p>
             </div>
             <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
               <div className="space-y-1.5">
-                <Label htmlFor="job_title">Job title</Label>
                 <Controller
                   name="job_title"
                   control={form.control}
-                  render={({ field }) => <Input id="job_title" {...field} />}
+                  render={({ field }) => (
+                    <PersonnelTitleModal id="job_title" value={field.value} onValueChange={field.onChange} />
+                  )}
                 />
               </div>
               <div className="space-y-1.5">
@@ -314,10 +315,6 @@ export function PersonnelFormPage({ number }: { number?: string }) {
                   control={form.control}
                   render={({ field }) => <Input id="department" {...field} />}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="role">Role</Label>
-                <Controller name="role" control={form.control} render={({ field }) => <Input id="role" {...field} />} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="status">Status</Label>
@@ -430,7 +427,7 @@ function PersonnelDetailsSheet({ person }: { person: Personnel }) {
                 </div>
                 <div>
                   <dt className="text-muted-foreground text-sm">Status</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "Active" : "Inactive"}</dd>
+                  <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "ACTIVE" : "INACTIVE"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground text-sm">Email</dt>
@@ -447,10 +444,6 @@ function PersonnelDetailsSheet({ person }: { person: Personnel }) {
                 <div>
                   <dt className="text-muted-foreground text-sm">Department</dt>
                   <dd className="mt-1 text-sm font-medium">{details.department || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Role</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.role || "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground text-sm">Gender</dt>

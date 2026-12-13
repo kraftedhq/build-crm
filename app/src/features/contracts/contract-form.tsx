@@ -14,16 +14,8 @@ import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { contractSchema } from "@/lib/form-schemas";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import type { Contract, ContractPayload, Customer, Project, Supplier } from "@/types";
-
-const CURRENCIES = [
-  { code: "USD", name: "US Dollar" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British Pound" },
-  { code: "JPY", name: "Japanese Yen" },
-  { code: "CAD", name: "Canadian Dollar" }
-] as const;
 
 type ContractFormInput = z.input<typeof contractSchema>;
 type ContractFormOutput = z.output<typeof contractSchema>;
@@ -33,7 +25,8 @@ export function ContractFormPage({ id }: { id?: string }) {
   const navigate = useNavigate();
   const { data, isLoading, isError } = useGetRequest<Contract>(id ? `contracts/${id}` : "", `contract-${id}`, {
     id,
-    enabled: editing
+    enabled: editing,
+    queryKey: "contract"
   });
   const create = usePostRequest({ url: "contracts", queryKey: "contracts" });
   const update = usePatchRequest<ContractPayload>({ url: `contracts/${id}`, queryKey: "contracts" });
@@ -59,7 +52,6 @@ export function ContractFormPage({ id }: { id?: string }) {
       title: "",
       description: "",
       status: "DRAFT",
-      currency_code: "USD",
       contract_date: "",
       start_date: "",
       end_date: "",
@@ -81,7 +73,6 @@ export function ContractFormPage({ id }: { id?: string }) {
       title: item.title,
       description: item.description ?? "",
       status: item.status,
-      currency_code: item.currency_code,
       contract_date: item.contract_date?.slice(0, 10) ?? "",
       start_date: item.start_date?.slice(0, 10) ?? "",
       end_date: item.end_date?.slice(0, 10) ?? "",
@@ -108,8 +99,8 @@ export function ContractFormPage({ id }: { id?: string }) {
       if (id) await update.mutateAsync(payload);
       else await create.mutateAsync(payload);
       notifySuccess(`Contract ${editing ? "updated" : "created"}`);
-      await navigate({ to: "/dashboard/contracts" });
-      form.reset();
+      if (id) await navigate({ to: "/dashboard/contracts/$id", params: { id } });
+      else form.reset();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Contract could not be saved");
     }
@@ -230,30 +221,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="currency_code"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Currency *</FormLabel>
-                <FormControl>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose a currency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CURRENCIES.map((currency) => (
-                        <SelectItem key={currency.code} value={currency.code}>
-                          {currency.code} - {currency.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+
           <FormField
             control={form.control}
             name="contract_date"
@@ -262,7 +230,6 @@ export function ContractFormPage({ id }: { id?: string }) {
                 <FormControl>
                   <DatePickerSimple
                     label="Contract date"
-                    placeholder="Select contract date"
                     value={field.value}
                     onChange={field.onChange}
                     className="w-full"
@@ -280,7 +247,6 @@ export function ContractFormPage({ id }: { id?: string }) {
                 <FormControl>
                   <DatePickerSimple
                     label="Start date"
-                    placeholder="Select start date"
                     value={field.value}
                     onChange={field.onChange}
                     className="w-full"
@@ -296,13 +262,7 @@ export function ContractFormPage({ id }: { id?: string }) {
             render={({ field }) => (
               <FormItem className="space-y-1.5">
                 <FormControl>
-                  <DatePickerSimple
-                    label="End date"
-                    placeholder="Select end date"
-                    value={field.value}
-                    onChange={field.onChange}
-                    className="w-full"
-                  />
+                  <DatePickerSimple label="End date" value={field.value} onChange={field.onChange} className="w-full" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -313,7 +273,7 @@ export function ContractFormPage({ id }: { id?: string }) {
             name="contract_value"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Contract value</FormLabel>
+                <FormLabel>Contract value ({getCurrencySymbol()})</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -443,6 +403,6 @@ export function ContractFormPage({ id }: { id?: string }) {
 }
 
 export function ContractEditPage() {
-  const { id } = useParams({ from: "/dashboard/contracts/$id" });
+  const { id } = useParams({ from: "/dashboard/contracts/edit/$id" });
   return <ContractFormPage id={id} />;
 }

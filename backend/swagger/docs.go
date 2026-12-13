@@ -1475,6 +1475,90 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/personnel-titles/": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List personnel titles.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel Titles"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Personnel titles fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelTitleListResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch personnel titles",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a personnel title.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Personnel Titles"
+                ],
+                "parameters": [
+                    {
+                        "description": "Personnel title",
+                        "name": "title",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelTitleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Personnel title created",
+                        "schema": {
+                            "$ref": "#/definitions/server.personnelTitleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "409": {
+                        "description": "Personnel title already exists",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not create personnel title",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/personnel/": {
             "get": {
                 "security": [
@@ -1849,6 +1933,69 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Could not create quotation",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/quotations/customers/{reference}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "List quotations for a customer with pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Quotations"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Customer reference",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customer quotations fetched",
+                        "schema": {
+                            "$ref": "#/definitions/server.quotationListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid customer id",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not fetch quotations",
                         "schema": {
                             "$ref": "#/definitions/server.APIStatus"
                         }
@@ -2774,6 +2921,125 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/work-activities/board/columns/reorder": {
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Reorder work activity board columns.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "description": "New column order",
+                        "name": "reorder",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityColumnReorderRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity board columns reordered",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not reorder work activity board columns",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/work-activities/board/{reference}/move": {
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Move a work activity to a board column and position.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Work Activities"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Work activity ID",
+                        "name": "reference",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Target stage and position",
+                        "name": "move",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityMoveRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Work activity moved",
+                        "schema": {
+                            "$ref": "#/definitions/server.workActivityResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid move request",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Work activity not found",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    },
+                    "500": {
+                        "description": "Could not move work activity",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIStatus"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/work-activities/{reference}": {
             "get": {
                 "security": [
@@ -2952,6 +3218,9 @@ const docTemplate = `{
                 "first_name": {
                     "type": "string"
                 },
+                "generated_customer_number": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -2995,6 +3264,18 @@ const docTemplate = `{
                 "active_personnel": {
                     "type": "integer"
                 },
+                "bids": {
+                    "type": "integer"
+                },
+                "contracts": {
+                    "type": "integer"
+                },
+                "customers": {
+                    "type": "integer"
+                },
+                "departments": {
+                    "type": "integer"
+                },
                 "deposit_required_quotations": {
                     "type": "integer"
                 },
@@ -3010,6 +3291,12 @@ const docTemplate = `{
                 "low_stock_items": {
                     "type": "integer"
                 },
+                "materials": {
+                    "type": "integer"
+                },
+                "payroll": {
+                    "type": "integer"
+                },
                 "pending_approval_quotations": {
                     "type": "integer"
                 },
@@ -3022,10 +3309,19 @@ const docTemplate = `{
                 "planned_activities": {
                     "type": "integer"
                 },
+                "purchase_orders": {
+                    "type": "integer"
+                },
+                "requisitions": {
+                    "type": "integer"
+                },
                 "stock_in": {
                     "type": "integer"
                 },
                 "stock_out": {
+                    "type": "integer"
+                },
+                "suppliers": {
                     "type": "integer"
                 },
                 "warehouses": {
@@ -3130,9 +3426,6 @@ const docTemplate = `{
                 "phone": {
                     "type": "string"
                 },
-                "role": {
-                    "type": "string"
-                },
                 "status": {
                     "$ref": "#/definitions/crm.PersonnelStatus"
                 },
@@ -3145,12 +3438,32 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "ACTIVE",
-                "INACTIVE"
+                "INACTIVE",
+                "SUSPENDED",
+                "ON_LEAVE",
+                "TERMINATED"
             ],
             "x-enum-varnames": [
                 "PersonnelStatusACTIVE",
-                "PersonnelStatusINACTIVE"
+                "PersonnelStatusINACTIVE",
+                "PersonnelStatusSUSPENDED",
+                "PersonnelStatusONLEAVE",
+                "PersonnelStatusTERMINATED"
             ]
+        },
+        "crm.PersonnelTitle": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
         },
         "crm.Quotation": {
             "type": "object",
@@ -3577,10 +3890,16 @@ const docTemplate = `{
                 "assigned_person": {
                     "type": "string"
                 },
+                "assigned_person_name": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
                 "customer_id": {
+                    "type": "string"
+                },
+                "customer_name": {
                     "type": "string"
                 },
                 "description": {
@@ -3598,7 +3917,13 @@ const docTemplate = `{
                 "in_charge": {
                     "type": "string"
                 },
+                "in_charge_name": {
+                    "type": "string"
+                },
                 "notes": {
+                    "type": "string"
+                },
+                "number": {
                     "type": "string"
                 },
                 "people_involved": {
@@ -3606,6 +3931,12 @@ const docTemplate = `{
                 },
                 "position": {
                     "type": "integer"
+                },
+                "project_id": {
+                    "type": "string"
+                },
+                "project_name": {
+                    "type": "string"
                 },
                 "stage": {
                     "$ref": "#/definitions/crm.WorkActivityStage"
@@ -4278,9 +4609,6 @@ const docTemplate = `{
                 "phone": {
                     "type": "string"
                 },
-                "role": {
-                    "type": "string"
-                },
                 "status": {
                     "$ref": "#/definitions/crm.PersonnelStatus"
                 }
@@ -4297,6 +4625,45 @@ const docTemplate = `{
                 },
                 "personnel": {
                     "$ref": "#/definitions/crm.Personnel"
+                }
+            }
+        },
+        "server.personnelTitleListResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "personnel_titles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/crm.PersonnelTitle"
+                    }
+                }
+            }
+        },
+        "server.personnelTitleRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.personnelTitleResponse": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "personnel_title": {
+                    "$ref": "#/definitions/crm.PersonnelTitle"
                 }
             }
         },
@@ -4789,10 +5156,16 @@ const docTemplate = `{
                 "assigned_person": {
                     "type": "string"
                 },
+                "assigned_person_name": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
                 "customer_id": {
+                    "type": "string"
+                },
+                "customer_name": {
                     "type": "string"
                 },
                 "description": {
@@ -4810,6 +5183,9 @@ const docTemplate = `{
                 "in_charge": {
                     "type": "string"
                 },
+                "in_charge_name": {
+                    "type": "string"
+                },
                 "notes": {
                     "type": "string"
                 },
@@ -4821,6 +5197,12 @@ const docTemplate = `{
                 },
                 "position": {
                     "type": "integer"
+                },
+                "project_id": {
+                    "type": "string"
+                },
+                "project_name": {
+                    "type": "string"
                 },
                 "stage": {
                     "$ref": "#/definitions/crm.WorkActivityStage"
@@ -4848,10 +5230,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/server.workActivityBoardActivity"
                     }
                 },
-                "name": {
+                "id": {
                     "type": "string"
                 },
-                "number": {
+                "name": {
                     "type": "string"
                 },
                 "position": {
@@ -4876,6 +5258,28 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string"
+                }
+            }
+        },
+        "server.workActivityColumnReorderRequest": {
+            "type": "object",
+            "properties": {
+                "column_numbers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "server.workActivityMoveRequest": {
+            "type": "object",
+            "properties": {
+                "position": {
+                    "type": "integer"
+                },
+                "stage": {
+                    "$ref": "#/definitions/crm.WorkActivityStage"
                 }
             }
         },
@@ -4914,6 +5318,9 @@ const docTemplate = `{
                 },
                 "position": {
                     "type": "integer"
+                },
+                "project_id": {
+                    "type": "string"
                 },
                 "stage": {
                     "$ref": "#/definitions/crm.WorkActivityStage"

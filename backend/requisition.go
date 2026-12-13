@@ -18,8 +18,8 @@ type RequisitionStatus string
 
 type Requisition struct {
 	ID            uuid.UUID         `json:"id"            bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	TenantID      string            `json:"tenant_id"     bun:"tenant_id,notnull,type:varchar(36)"`
 	ProjectID     uuid.UUID         `json:"project_id"    bun:"project_id,type:uuid"`
+	Project       *Project          `json:"project"       bun:"rel:belongs-to,join:project_id=id"`
 	Number        string            `json:"number"        bun:"number,notnull,type:varchar(50)"`
 	Title         string            `json:"title"         bun:"title,notnull,type:varchar(255)"`
 	Description   string            `json:"description"   bun:"description,type:text"`
@@ -39,7 +39,6 @@ type Requisition struct {
 
 type FindRequisitionOptions struct {
 	ID        uuid.UUID         `json:"id"`
-	TenantID  string            `json:"tenant_id"`
 	ProjectID uuid.UUID         `json:"project_id"`
 	Status    RequisitionStatus `json:"status"`
 	Paginator Paginator

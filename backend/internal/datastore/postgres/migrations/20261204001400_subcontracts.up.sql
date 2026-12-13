@@ -6,7 +6,6 @@ CREATE TABLE subcontracts (
     title VARCHAR(255) NOT NULL,
     description TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
-    currency_code CHAR(3) NOT NULL DEFAULT 'USD',
     contract_date DATE,
     start_date DATE,
     end_date DATE,

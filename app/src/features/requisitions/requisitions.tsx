@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -60,18 +60,24 @@ export function RequisitionsPage() {
         errorMessage="Could not load requisitions."
         emptyMessage="No requisitions found."
         columns={[
-          { header: "Requisition no.", accessor: "number", cell: (item) => item.number || "—" },
+          { header: "No.", accessor: "number", cell: (item) => item.number || "—" },
           { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
           { header: "Department", accessor: "department", cell: (item) => item.department || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
           { header: "Required", accessor: "required_date", cell: (item) => item.required_date?.slice(0, 10) || "—" },
+          { header: "Project", accessor: "project", cell: (item) => item.project?.name || "—" },
           {
             header: <span className="block text-right">Actions</span>,
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.id}`}>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${item.number || item.title}`}>
                   <Link to="/dashboard/requisitions/$id" params={{ id: item.id }}>
+                    <Eye aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.number || item.title}`}>
+                  <Link to="/dashboard/requisitions/edit/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
                   </Link>
                 </Button>

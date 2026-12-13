@@ -91,9 +91,7 @@ export function SignIn() {
                   <FormItem className="space-y-1">
                     <div className="flex items-center justify-between">
                       <FormLabel className="text-xs">Password</FormLabel>
-                      <Link
-                        to="/reset-password"
-                        className="text-primary-foreground text-[11px] underline-offset-2 hover:underline">
+                      <Link to="/reset-password" className="text-dark text-[11px] underline-offset-2 hover:underline">
                         Forgot password?
                       </Link>
                     </div>

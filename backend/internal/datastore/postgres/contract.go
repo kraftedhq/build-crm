@@ -144,7 +144,7 @@ func (r *contractRepo) Update(ctx context.Context, item *crm.Contract) (*crm.Con
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
-		Column("number", "title", "description", "status", "currency_code", "contract_date", "start_date", "end_date", "contract_value", "retention_percent", "payment_terms", "scope_of_work", "customer_id", "project_id", "supplier_id", "notes").
+		Column("number", "title", "description", "status", "contract_date", "start_date", "end_date", "contract_value", "retention_percent", "payment_terms", "scope_of_work", "customer_id", "project_id", "supplier_id", "notes").
 		Where("contract.id = ?", item.ID).
 		Returning("*").
 		Exec(ctx); err != nil {

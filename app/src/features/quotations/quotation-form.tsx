@@ -5,6 +5,7 @@ import { Calculator, ChevronDown, CirclePlus, HelpCircle, Info, MoreHorizontal, 
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { DatePickerSimple } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import useGetRequest from "@/hooks/use-get-request.tsx";
 import usePostRequest from "@/hooks/use-post-request";
 import {
   discountTypeSchema,
@@ -30,7 +32,7 @@ import {
   type rowKindSchema
 } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import { type QuotationPayload } from "@/types";
+import { type Project, type QuotationPayload } from "@/types";
 
 type RowKind = z.infer<typeof rowKindSchema>;
 
@@ -172,6 +174,7 @@ export function QuotationCreatePage() {
   });
 
   const [selectedCustomer, setSelectedCustomer] = useState<RemoteSelectOption>();
+  const [selectedProject, setSelectedProject] = useState<RemoteSelectOption>();
   const [selectedSalesperson, setSelectedSalesperson] = useState<RemoteSelectOption>();
   const [simplified, setSimplified] = useState(false);
   const [lines, setLines] = useState(() => [createQuotationLine()]);
@@ -331,6 +334,32 @@ export function QuotationCreatePage() {
 
   const cancel = () => navigate({ to: "/dashboard/quotations" });
 
+  // Projects data for customer-filtered project options
+  const { data: projectsData, isLoading: projectsLoading } = useGetRequest<Project[]>(
+    selectedCustomer ? `projects?customer_id=${encodeURIComponent(selectedCustomer.id)}&per_page=100` : "",
+    `quotation-project-options-${selectedCustomer?.id ?? "none"}`,
+    {
+      enabled: !!selectedCustomer,
+      queryKey: "projects"
+    }
+  );
+
+  function selectProject(value: string) {
+    if (value === "none") {
+      setSelectedProject(undefined);
+      return;
+    }
+
+    const project = (projectsData?.data ?? []).find((item) => item.id === value);
+    if (!project) return;
+
+    setSelectedProject({
+      id: project.id,
+      label: project.name,
+      data: project as unknown as Record<string, unknown>
+    });
+  }
+
   return (
     <Form {...form}>
       <form
@@ -377,6 +406,7 @@ export function QuotationCreatePage() {
               onValueChange={(_id, option) => {
                 clearError("customer_id");
                 setSelectedCustomer(option);
+                setSelectedProject(undefined);
               }}
             />
             {selectedCustomer?.data && (
@@ -435,14 +465,17 @@ export function QuotationCreatePage() {
                 control={form.control}
                 name="quote_date"
                 render={({ field }) => (
-                  <FormItem className="grid grid-cols-[160px_1fr] items-start gap-4 space-y-0">
-                    <FormLabel className="pt-2.5 text-sm font-normal">Quote Date*</FormLabel>
-                    <div className="space-y-1">
-                      <FormControl>
-                        <Input {...field} type="date" className="border-gray-300 focus-visible:border-gray-300" />
-                      </FormControl>
-                      <FormMessage />
-                    </div>
+                  <FormItem className="space-y-1.5">
+                    <FormControl>
+                      <DatePickerSimple
+                        label="Quote Date*"
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="w-full"
+                        aria-invalid={!!form.formState.errors.quote_date}
+                      />
+                    </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -450,14 +483,17 @@ export function QuotationCreatePage() {
                 control={form.control}
                 name="expiry_date"
                 render={({ field }) => (
-                  <FormItem className="grid grid-cols-[110px_1fr] items-start gap-4 space-y-0">
-                    <FormLabel className="pt-2.5 text-sm font-normal">Expiry Date</FormLabel>
-                    <div className="space-y-1">
-                      <FormControl>
-                        <Input {...field} type="date" className="border-gray-300 focus-visible:border-gray-300" />
-                      </FormControl>
-                      <FormMessage />
-                    </div>
+                  <FormItem className="space-y-1.5">
+                    <FormControl>
+                      <DatePickerSimple
+                        label="Expiry Date"
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="w-full"
+                        aria-invalid={!!form.formState.errors.expiry_date}
+                      />
+                    </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -485,13 +521,37 @@ export function QuotationCreatePage() {
                     onValueChange={(_id, option) => setSelectedSalesperson(option)}
                   />
                 </Row>
-                <Row label="Project Name" hint="Select a customer to associate a project.">
-                  <Input
-                    name="project_name"
-                    placeholder="Select a project"
-                    className="max-w-md border-gray-300 focus-visible:border-gray-300"
-                    maxLength={255}
-                  />
+                <Row
+                  label="Project Name"
+                  hint={
+                    selectedCustomer
+                      ? "Select a project for this customer."
+                      : "Select a customer to associate a project."
+                  }>
+                  <Select
+                    value={selectedProject?.id ?? "none"}
+                    onValueChange={selectProject}
+                    disabled={!selectedCustomer || projectsLoading}>
+                    <SelectTrigger className="w-full max-w-md border-gray-300">
+                      <SelectValue
+                        placeholder={
+                          !selectedCustomer
+                            ? "Select a customer first"
+                            : projectsLoading
+                              ? "Loading projects..."
+                              : "Select a project"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No project</SelectItem>
+                      {(projectsData?.data ?? []).map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.number ? `${project.name} · ${project.number}` : project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Row>
               </div>
 

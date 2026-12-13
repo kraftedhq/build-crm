@@ -17,7 +17,6 @@ type payrollHandler struct{ repo crm.PayrollRepository }
 
 type payrollRequest struct {
 	GenericRequest
-	TenantID     string            `json:"tenant_id"`
 	PersonnelID  uuid.UUID         `json:"personnel_id"`
 	PeriodStart  time.Time         `json:"period_start"`
 	PeriodEnd    time.Time         `json:"period_end"`
@@ -82,7 +81,6 @@ func (h *payrollHandler) listAll(
 	personnelID, _ := uuid.Parse(r.URL.Query().Get("personnel_id"))
 
 	items, total, err := h.repo.ListAll(ctx, &crm.FindPayrollOptions{
-		TenantID:    r.URL.Query().Get("tenant_id"),
 		PersonnelID: personnelID,
 		Paginator:   p,
 	})
@@ -113,9 +111,24 @@ func (h *payrollHandler) create(
 		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
 	}
 
-	item := payrollFromRequest(req)
+	user := getUserFromContext(ctx)
 
-	created, err := h.repo.Create(ctx, item)
+	item := crm.Payroll{
+		PersonnelID:  req.PersonnelID,
+		PeriodStart:  req.PeriodStart,
+		PeriodEnd:    req.PeriodEnd,
+		Status:       req.Status,
+		CurrencyCode: req.CurrencyCode,
+		BasicSalary:  req.BasicSalary,
+		Allowances:   req.Allowances,
+		Deductions:   req.Deductions,
+		NetPay:       req.BasicSalary + req.Allowances - req.Deductions,
+		PaidAt:       req.PaidAt,
+		Notes:        req.Notes,
+		CreatedBy:    user.ID.String(),
+	}
+
+	created, err := h.repo.Create(ctx, &item)
 	if err != nil {
 		if errors.Is(err, crm.ErrPayrollExists) {
 			return newAPIStatus(http.StatusConflict, err.Error()), StatusFailed
@@ -219,7 +232,6 @@ func payrollFromRequest(req *payrollRequest) *crm.Payroll {
 	}
 
 	return &crm.Payroll{
-		TenantID:     req.TenantID,
 		PersonnelID:  req.PersonnelID,
 		PeriodStart:  req.PeriodStart,
 		PeriodEnd:    req.PeriodEnd,

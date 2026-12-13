@@ -72,7 +72,7 @@ const sidebarSections: SidebarSection[] = [
         icon: DeliveryTruck01Icon,
         children: [
           { to: "/dashboard/requisitions", label: "Requisitions", icon: ClipboardListIcon },
-          { to: "/dashboard/purchasing", label: "Purchasing", icon: ShoppingCart01Icon },
+          { to: "/dashboard/purchase-orders", label: "Purchase Orders", icon: ShoppingCart01Icon },
           { to: "/dashboard/suppliers", label: "Suppliers", icon: Building02Icon }
         ]
       },

@@ -109,9 +109,21 @@ func (h *projectHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
+	customerID := uuid.Nil
+
+	if value := r.URL.Query().Get("customer_id"); value != "" {
+		parsed, err := uuid.Parse(value)
+		if err != nil {
+			return newAPIStatus(http.StatusBadRequest, "customer id must be a valid UUID"), StatusFailed
+		}
+
+		customerID = parsed
+	}
+
 	items, total, err := h.repo.ListAll(ctx, &crm.FindProjectOptions{
-		Status:    r.URL.Query().Get("status"),
-		Paginator: p,
+		Status:     r.URL.Query().Get("status"),
+		CustomerID: customerID,
+		Paginator:  p,
 	})
 	if err != nil {
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch projects"), StatusFailed

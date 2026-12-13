@@ -16,6 +16,7 @@ type ResourceRepositories struct {
 	Material           crm.MaterialRepository
 	Supplier           crm.SupplierRepository
 	Personnel          crm.PersonnelRepository
+	PersonnelTitle     crm.PersonnelTitleRepository
 	Department         crm.DepartmentRepository
 	Quotation          crm.QuotationRepository
 	QuotationLine      crm.QuotationLineRepository

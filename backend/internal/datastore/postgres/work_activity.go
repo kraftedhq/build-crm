@@ -26,6 +26,10 @@ func (r *workActivityRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
+	if err := r.inferCustomerFromProject(ctx, activity); err != nil {
+		return nil, err
+	}
+
 	number, err := r.codeSequence.NextWorkActivityCode(ctx)
 	if err != nil {
 		return nil, err
@@ -45,12 +49,50 @@ func (r *workActivityRepo) Create(
 	return activity, nil
 }
 
+func (r *workActivityRepo) inferCustomerFromProject(ctx context.Context, activity *crm.WorkActivity) error {
+	activity.CustomerID = uuid.Nil
+	if activity.ProjectID == nil {
+		return nil
+	}
+
+	project := new(crm.Project)
+	if err := r.inner.NewSelect().
+		Model(project).
+		Column("customer_id").
+		Where("id = ?", *activity.ProjectID).
+		Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return crm.ErrProjectNotFound
+		}
+
+		return err
+	}
+
+	if project.CustomerID != nil {
+		activity.CustomerID = *project.CustomerID
+	}
+
+	return nil
+}
+
 func (r *workActivityRepo) List(ctx context.Context, id uuid.UUID) (*crm.WorkActivity, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
 	activity := new(crm.WorkActivity)
-	if err := r.inner.NewSelect().Model(activity).Where("id = ?", id).Scan(ctx); err != nil {
+	if err := r.inner.NewSelect().
+		Model(activity).
+		ColumnExpr("work_activity.*").
+		ColumnExpr("project.name AS project_name").
+		ColumnExpr("TRIM(CONCAT(customer.first_name, ' ', customer.other_name)) AS customer_name").
+		ColumnExpr("assigned_personnel.name AS assigned_person_name").
+		ColumnExpr("charge_personnel.name AS in_charge_name").
+		Join("LEFT JOIN projects AS project ON project.id = work_activity.project_id").
+		Join("LEFT JOIN customers AS customer ON customer.id = COALESCE(work_activity.customer_id, project.customer_id)").
+		Join("LEFT JOIN personnel AS assigned_personnel ON assigned_personnel.id::text = work_activity.assigned_person").
+		Join("LEFT JOIN personnel AS charge_personnel ON charge_personnel.id::text = work_activity.in_charge").
+		Where("work_activity.id = ?", id).
+		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, crm.ErrWorkActivityNotFound
 		}
@@ -79,9 +121,13 @@ func (r *workActivityRepo) ListAll(ctx context.Context) ([]*crm.WorkActivity, in
 		Model(&activities).
 		ColumnExpr("work_activity.*").
 		ColumnExpr("assigned_personnel.name AS assigned_person_name").
+		ColumnExpr("charge_personnel.name AS in_charge_name").
 		ColumnExpr("project.name AS project_name").
+		ColumnExpr("TRIM(CONCAT(customer.first_name, ' ', customer.other_name)) AS customer_name").
 		Join("LEFT JOIN personnel AS assigned_personnel ON assigned_personnel.id::text = assigned_person").
+		Join("LEFT JOIN personnel AS charge_personnel ON charge_personnel.id::text = work_activity.in_charge").
 		Join("LEFT JOIN projects AS project ON project.id = project_id").
+		Join("LEFT JOIN customers AS customer ON customer.id = work_activity.customer_id").
 		Order("position ASC").
 		Scan(ctx); err != nil {
 		return nil, 0, err
@@ -97,13 +143,35 @@ func (r *workActivityRepo) Update(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewUpdate().
+	if err := r.inferCustomerFromProject(ctx, activity); err != nil {
+		return nil, err
+	}
+
+	update := r.inner.NewUpdate().
 		Model(activity).
 		Where("id = ?", activity.ID).
-		OmitZero().
+		Set("title = ?", activity.Title).
+		Set("stage = ?", activity.Stage).
 		Set("position = ?", activity.Position).
-		Returning("*").
-		Exec(ctx)
+		Set("project_id = ?", activity.ProjectID).
+		Set("address = ?", activity.Address).
+		Set("description = ?", activity.Description).
+		Set("assigned_person = ?", activity.AssignedPerson).
+		Set("estimate = ?", activity.Estimate).
+		Set("notes = ?", activity.Notes).
+		Set("people_involved = ?", activity.PeopleInvolved).
+		Set("tools_needed = ?", activity.ToolsNeeded).
+		Set("in_charge = ?", activity.InCharge).
+		Set("start_date = ?", activity.StartDate).
+		Set("estimated_completion = ?", activity.EstimatedCompletion)
+
+	if activity.CustomerID != uuid.Nil {
+		update = update.Set("customer_id = ?", activity.CustomerID)
+	} else {
+		update = update.Set("customer_id = NULL")
+	}
+
+	_, err := update.Returning("*").Exec(ctx)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, crm.ErrWorkActivityNotFound

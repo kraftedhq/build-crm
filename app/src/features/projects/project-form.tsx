@@ -16,18 +16,18 @@ import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { projectSchema } from "@/lib/form-schemas";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import type { Customer, Project, ProjectPayload } from "@/types";
 
 type ProjectFormInput = z.input<typeof projectSchema>;
 type ProjectFormOutput = z.output<typeof projectSchema>;
 
 const PROJECT_STATUSES = [
-  ["PLANNED", "Planned"],
-  ["IN_PROGRESS", "In progress"],
-  ["ON_HOLD", "On hold"],
-  ["COMPLETED", "Completed"],
-  ["CANCELLED", "Cancelled"]
+  ["PLANNED", "PLANNED"],
+  ["IN_PROGRESS", "IN PROGRESS"],
+  ["ON_HOLD", "ON HOLD"],
+  ["COMPLETED", "COMPLETED"],
+  ["CANCELLED", "CANCELLED"]
 ] as const;
 
 export function ProjectFormPage({ id }: { id?: string }) {
@@ -175,7 +175,6 @@ export function ProjectFormPage({ id }: { id?: string }) {
                 <FormControl>
                   <DatePickerSimple
                     label="Start date"
-                    placeholder="Select start date"
                     value={field.value}
                     onChange={field.onChange}
                     className="w-full"
@@ -191,13 +190,7 @@ export function ProjectFormPage({ id }: { id?: string }) {
             render={({ field }) => (
               <FormItem className="space-y-1.5">
                 <FormControl>
-                  <DatePickerSimple
-                    label="End date"
-                    placeholder="Select end date"
-                    value={field.value}
-                    onChange={field.onChange}
-                    className="w-full"
-                  />
+                  <DatePickerSimple label="End date" value={field.value} onChange={field.onChange} className="w-full" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -208,7 +201,7 @@ export function ProjectFormPage({ id }: { id?: string }) {
             name="budget"
             render={({ field }) => (
               <FormItem className="space-y-1.5">
-                <FormLabel>Budget</FormLabel>
+                <FormLabel>Budget ({getCurrencySymbol()})</FormLabel>
                 <FormControl>
                   <Input
                     {...field}

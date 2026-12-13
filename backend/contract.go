@@ -22,7 +22,6 @@ type Contract struct {
 	Title            string         `json:"title"             bun:"title,notnull,type:varchar(255)"`
 	Description      string         `json:"description"       bun:"description,type:text"`
 	Status           ContractStatus `json:"status"            bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
-	CurrencyCode     string         `json:"currency_code"     bun:"currency_code,notnull,type:char(3),default:'USD'"`
 	ContractDate     *time.Time     `json:"contract_date"     bun:"contract_date,type:date"`
 	StartDate        *time.Time     `json:"start_date"        bun:"start_date,type:date"`
 	EndDate          *time.Time     `json:"end_date"          bun:"end_date,type:date"`

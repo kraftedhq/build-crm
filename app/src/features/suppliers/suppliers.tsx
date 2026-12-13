@@ -96,9 +96,9 @@ export function Suppliers() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">All statuses</SelectItem>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
+              <SelectItem value="ALL">ALL STATUSES</SelectItem>
+              <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+              <SelectItem value="INACTIVE">INACTIVE</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -113,6 +113,7 @@ export function Suppliers() {
           errorMessage="Could not load suppliers."
           emptyMessage="No suppliers found."
           columns={[
+            { header: "Supplier no.", accessor: "number", cell: (supplier) => supplier.number || "—" },
             { header: "Name", accessor: "name", cell: (supplier) => supplier.name },
             { header: "Contact", accessor: "contact_name", cell: (supplier) => supplier.contact_name || "—" },
             { header: "Email", accessor: "email_address", cell: (supplier) => supplier.email_address || "—" },

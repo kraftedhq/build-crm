@@ -194,7 +194,7 @@ export function ProcurementForm({ config }: { config: ProcurementConfig }) {
                     <SelectContent>
                       {config.statuses.map((item) => (
                         <SelectItem key={item} value={item}>
-                          {item.replaceAll("_", " ")}
+                          {item.replaceAll("_", " ").toUpperCase()}
                         </SelectItem>
                       ))}
                     </SelectContent>

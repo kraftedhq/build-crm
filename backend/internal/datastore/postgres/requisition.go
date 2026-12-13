@@ -52,13 +52,9 @@ func (r *requisitionRepo) List(ctx context.Context, opts *crm.FindRequisitionOpt
 
 	item := new(crm.Requisition)
 
-	q := r.inner.NewSelect().Model(item)
+	q := r.inner.NewSelect().Model(item).Relation("Project")
 	if opts.ID != uuid.Nil {
-		q = q.Where("id = ?", opts.ID)
-	}
-
-	if opts.TenantID != "" {
-		q = q.Where("tenant_id = ?", opts.TenantID)
+		q = q.Where("requisition.id = ?", opts.ID)
 	}
 
 	if opts.ProjectID != uuid.Nil {
@@ -90,12 +86,7 @@ func (r *requisitionRepo) ListAll(
 	var items []*crm.Requisition
 
 	countQ := r.inner.NewSelect().Model((*crm.Requisition)(nil)).Where("deleted_at IS NULL")
-	q := r.inner.NewSelect().Model(&items)
-
-	if opts.TenantID != "" {
-		countQ = countQ.Where("tenant_id = ?", opts.TenantID)
-		q = q.Where("tenant_id = ?", opts.TenantID)
-	}
+	q := r.inner.NewSelect().Model(&items).Relation("Project")
 
 	if opts.ProjectID != uuid.Nil {
 		countQ = countQ.Where("project_id = ?", opts.ProjectID)
@@ -131,7 +122,7 @@ func (r *requisitionRepo) Update(ctx context.Context, item *crm.Requisition) (*c
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
-		Column("tenant_id", "project_id", "number", "title", "description", "status", "requested_by", "approved_by", "department", "required_date", "submitted_at", "approved_at", "notes").
+		Column("project_id", "number", "title", "description", "status", "requested_by", "approved_by", "department", "required_date", "submitted_at", "approved_at", "notes").
 		Where("id = ?", item.ID).
 		Returning("*").
 		Exec(ctx); err != nil {

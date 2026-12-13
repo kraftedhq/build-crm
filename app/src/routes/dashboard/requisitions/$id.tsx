@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { RequisitionEditPage } from "@/features/requisitions/requisition-form";
+import { RequisitionDetailsRoutePage } from "@/features/requisitions/requisition-details";
 
 export const Route = createFileRoute("/dashboard/requisitions/$id")({
-  component: RequisitionEditPage
+  component: RequisitionDetailsRoutePage
 });

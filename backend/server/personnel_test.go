@@ -17,16 +17,21 @@ func TestPersonnelCreatePersistsValidatedPayload(t *testing.T) {
 	controller := gomock.NewController(t)
 	repo := crm_mocks.NewMockPersonnelRepository(controller)
 	created := &crm.Personnel{
-		ID:     uuid.New(),
-		Name:   "Ada Lovelace",
-		Email:  "ada@example.com",
-		Status: crm.PersonnelStatus("ACTIVE"),
+		ID:       uuid.New(),
+		Name:     "Ada Lovelace",
+		Email:    "ada@example.com",
+		JobTitle: "Analyst",
+		Status:   crm.PersonnelStatus("ACTIVE"),
 	}
 
 	repo.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, personnel *crm.Personnel) (*crm.Personnel, error) {
 			if personnel.Name != created.Name || personnel.Email != created.Email {
 				t.Errorf("unexpected personnel passed to repository: %#v", personnel)
+			}
+
+			if personnel.JobTitle != created.JobTitle {
+				t.Errorf("expected job title %q, got %q", created.JobTitle, personnel.JobTitle)
 			}
 
 			if personnel.Status != created.Status {
@@ -43,6 +48,7 @@ func TestPersonnelCreatePersistsValidatedPayload(t *testing.T) {
 		strings.NewReader(`{
   "name": "Ada Lovelace",
   "email": "ada@example.com",
+	"job_title": "Analyst",
   "status": "ACTIVE"
 }`),
 	)

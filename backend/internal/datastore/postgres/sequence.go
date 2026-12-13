@@ -59,3 +59,11 @@ func (r *codeSequenceRepo) NextProjectCode(ctx context.Context) (string, error) 
 func (r *codeSequenceRepo) NextContractCode(ctx context.Context) (string, error) {
 	return r.NextCode(ctx, "contract")
 }
+
+func (r *codeSequenceRepo) NextPurchaseOrderCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "purchase_order")
+}
+
+func (r *codeSequenceRepo) NextSupplierCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "supplier")
+}

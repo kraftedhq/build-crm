@@ -2,23 +2,29 @@ import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { payrollSchema } from "@/lib/form-schemas";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi, getApi } from "@/services/api-service";
-import type { Payroll, PayrollPayload, Personnel } from "@/types";
+import {
+  PAYROLL_AMOUNT_FIELDS,
+  PAYROLL_STATUS_OPTIONS,
+  type Payroll,
+  type PayrollPayload,
+  type Personnel
+} from "@/types";
 
 export function PayrollPage() {
   const confirmDialog = useConfirmDialog();
@@ -68,7 +74,11 @@ export function PayrollPage() {
         errorMessage="Could not load payroll records."
         emptyMessage="No payroll records found."
         columns={[
-          { header: "Personnel", accessor: "personnel_id", cell: (item) => item.personnel_id },
+          {
+            header: "Personnel",
+            accessor: "personnel_id",
+            cell: (item) => item.personnel?.name
+          },
           {
             header: "Period",
             accessor: "period_start",
@@ -78,7 +88,12 @@ export function PayrollPage() {
           {
             header: "Net pay",
             accessor: "net_pay",
-            cell: (item) => `${item.currency_code} ${Number(item.net_pay).toFixed(2)}`
+            cell: (item) => `${getCurrencySymbol()} ${Number(item.net_pay).toFixed(2)}`
+          },
+          {
+            header: "Deductions",
+            accessor: "deductions",
+            cell: (item) => `${getCurrencySymbol()} ${Number(item.deductions).toFixed(2)}`
           },
           { header: "Paid", accessor: "paid_at", cell: (item) => item.paid_at?.slice(0, 10) ?? "—" },
           {
@@ -86,6 +101,11 @@ export function PayrollPage() {
             className: "text-right",
             cell: (item) => (
               <div className="flex justify-end gap-1">
+                <Button asChild size="icon-sm" variant="ghost" aria-label="View payroll details">
+                  <Link to="/dashboard/payroll/$id" params={{ id: item.id }}>
+                    <Eye aria-hidden="true" />
+                  </Link>
+                </Button>
                 <Button asChild size="icon-sm" variant="ghost" aria-label="Edit payroll">
                   <Link to="/dashboard/payroll/edit/$id" params={{ id: item.id }}>
                     <Pencil aria-hidden="true" />
@@ -112,8 +132,10 @@ export function PayrollFormPage({ number }: { number?: string }) {
   const editing = Boolean(number);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: personnelData } = useGetRequest<Personnel[]>("personnel", "personnel");
-  const personnel = personnelData?.data ?? [];
+  const personnelQuery = useGetRequest<Personnel[]>("personnel?per_page=100", "payroll-personnel", {
+    queryKey: "personnel"
+  });
+  const personnel = personnelQuery.data?.data ?? [];
   const createPayroll = usePostRequest({ url: "payrolls", queryKey: "payrolls" });
   const updatePayroll = usePatchRequest<PayrollPayload>({ url: `payrolls/${number}`, queryKey: "payrolls" });
   const payrollQuery = useQuery({
@@ -125,14 +147,13 @@ export function PayrollFormPage({ number }: { number?: string }) {
     }
   });
 
-  const form = useForm<z.input<typeof payrollSchema>, unknown, z.output<typeof payrollSchema>>({
+  const form = useForm<PayrollFormInput, unknown, PayrollFormOutput>({
     resolver: zodResolver(payrollSchema),
     defaultValues: {
       personnel_id: "",
       period_start: "",
       period_end: "",
       status: "DRAFT",
-      currency_code: "USD",
       basic_salary: 0,
       allowances: 0,
       deductions: 0,
@@ -149,7 +170,6 @@ export function PayrollFormPage({ number }: { number?: string }) {
         period_start: item.period_start.slice(0, 10),
         period_end: item.period_end.slice(0, 10),
         status: item.status,
-        currency_code: item.currency_code,
         basic_salary: item.basic_salary,
         allowances: item.allowances,
         deductions: item.deductions,
@@ -161,7 +181,13 @@ export function PayrollFormPage({ number }: { number?: string }) {
 
   async function submit(payload: z.output<typeof payrollSchema>) {
     try {
-      const body = { ...payload, tenant_id: "", created_by: "", paid_at: payload.paid_at || undefined };
+      const body = {
+        ...payload,
+        currency_code: "UGX",
+        tenant_id: "",
+        created_by: "",
+        paid_at: payload.paid_at || undefined
+      };
       if (number) {
         await updatePayroll.mutateAsync(body);
         await queryClient.invalidateQueries({ queryKey: ["payroll", number] });
@@ -182,125 +208,145 @@ export function PayrollFormPage({ number }: { number?: string }) {
 
   return (
     <FeatureLayout icon="payroll" title={editing ? "Edit payroll" : "Create payroll"} className="max-w-3xl space-y-5">
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="personnel_id">Personnel</Label>
-          <Controller
+      <Form {...form}>
+        <form noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
+          <FormField<PayrollFormInput, "personnel_id", PayrollFormOutput>
+            control={form.control}
             name="personnel_id"
-            control={form.control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="personnel_id">
-                  <SelectValue placeholder="Select personnel" />
-                </SelectTrigger>
-                <SelectContent>
-                  {personnel.map((person) => (
-                    <SelectItem key={person.id} value={person.id}>
-                      {person.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Personnel *</FormLabel>
+                <FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="personnel_id">
+                      <SelectValue placeholder="Select personnel" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {personnel.map((person) => (
+                        <SelectItem key={person.id} value={person.id}>
+                          {person.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-          {form.formState.errors.personnel_id && (
-            <p className="text-destructive text-xs">{form.formState.errors.personnel_id.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="period_start">Period start</Label>
-          <Controller
+
+          <FormField<PayrollFormInput, "period_start", PayrollFormOutput>
+            control={form.control}
             name="period_start"
-            control={form.control}
-            render={({ field }) => <Input id="period_start" type="date" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="period_end">Period end</Label>
-          <Controller
-            name="period_end"
-            control={form.control}
-            render={({ field }) => <Input id="period_end" type="date" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="status">Status</Label>
-          <Controller
-            name="status"
-            control={form.control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="APPROVED">Approved</SelectItem>
-                  <SelectItem value="PAID">Paid</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormItem className="space-y-1.5">
+                <FormLabel>Period start</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="currency_code">Currency</Label>
-          <Controller
-            name="currency_code"
+
+          <FormField<PayrollFormInput, "period_end", PayrollFormOutput>
             control={form.control}
-            render={({ field }) => <Input id="currency_code" maxLength={3} {...field} />}
+            name="period_end"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Period end</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        {[
-          { name: "basic_salary" as const, label: "Basic salary" },
-          { name: "allowances" as const, label: "Allowances" },
-          { name: "deductions" as const, label: "Deductions" }
-        ].map((field) => (
-          <div className="space-y-1.5" key={field.name}>
-            <Label htmlFor={field.name}>{field.label}</Label>
-            <Controller
-              name={field.name}
+
+          <FormField<PayrollFormInput, "status", PayrollFormOutput>
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Status</FormLabel>
+                <FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAYROLL_STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {PAYROLL_AMOUNT_FIELDS.map((item) => (
+            <FormField<PayrollFormInput, typeof item.name, PayrollFormOutput>
+              key={item.name}
               control={form.control}
-              render={({ field: input }) => (
-                <Input
-                  id={field.name}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={input.value}
-                  onChange={(event) => input.onChange(Number(event.target.value))}
-                  onBlur={input.onBlur}
-                  name={input.name}
-                />
+              name={item.name}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    {item.label} ({getCurrencySymbol()})
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={field.value}
+                      onChange={(event) => field.onChange(Number(event.target.value))}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
-        ))}
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Controller
-            name="notes"
+          ))}
+
+          <FormField<PayrollFormInput, "notes", PayrollFormOutput>
             control={form.control}
+            name="notes"
             render={({ field }) => (
-              <textarea
-                id="notes"
-                {...field}
-                className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-              />
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <textarea
+                    {...field}
+                    className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-        </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {editing ? "Save changes" : "Create payroll"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void navigate({ to: "/dashboard/payroll" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
+
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {editing ? "Save changes" : "Create payroll"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void navigate({ to: "/dashboard/payroll" })}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Form>
     </FeatureLayout>
   );
 }
 
 export { PayrollEditPage } from "./payroll-form";
+
+type PayrollFormInput = z.input<typeof payrollSchema>;
+type PayrollFormOutput = z.output<typeof payrollSchema>;

@@ -18,13 +18,14 @@ type PurchaseOrderStatus string
 
 type PurchaseOrder struct {
 	ID              uuid.UUID           `json:"id"               bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	TenantID        string              `json:"tenant_id"        bun:"tenant_id,notnull,type:varchar(36)"`
 	ProjectID       uuid.UUID           `json:"project_id"       bun:"project_id,type:uuid"`
+	Project         *Project            `json:"project"          bun:"rel:belongs-to,join:project_id=id"`
 	RequisitionID   *uuid.UUID          `json:"requisition_id"   bun:"requisition_id,type:uuid"`
+	Requisition     *Requisition        `json:"requisition"      bun:"rel:belongs-to,join:requisition_id=id"`
 	SupplierID      uuid.UUID           `json:"supplier_id"      bun:"supplier_id,type:uuid"`
+	Supplier        *Supplier           `json:"supplier"         bun:"rel:belongs-to,join:supplier_id=id"`
 	Number          string              `json:"number"           bun:"number,notnull,type:varchar(50)"`
 	Status          PurchaseOrderStatus `json:"status"           bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
-	CurrencyCode    string              `json:"currency_code"    bun:"currency_code,notnull,type:char(3),default:'USD'"`
 	OrderDate       *time.Time          `json:"order_date"       bun:"order_date,type:date"`
 	ExpectedDate    *time.Time          `json:"expected_date"    bun:"expected_date,type:date"`
 	Subtotal        float64             `json:"subtotal"         bun:"subtotal,type:numeric(18,2),notnull,default:0"`
@@ -60,7 +61,6 @@ type PurchaseOrderLine struct {
 
 type FindPurchaseOrderOptions struct {
 	ID         uuid.UUID
-	TenantID   string
 	ProjectID  uuid.UUID
 	SupplierID uuid.UUID
 	Status     PurchaseOrderStatus

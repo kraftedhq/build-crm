@@ -20,6 +20,7 @@ type WorkActivity struct {
 	ProjectID           *uuid.UUID        `json:"project_id,omitempty"           bun:"project_id,type:uuid"`
 	ProjectName         string            `json:"project_name,omitempty"         bun:"project_name,scanonly"`
 	CustomerID          uuid.UUID         `json:"customer_id"                    bun:"customer_id,type:uuid,nullzero"`
+	CustomerName        string            `json:"customer_name,omitempty"        bun:"customer_name,scanonly"`
 	Address             string            `json:"address"                        bun:"address,type:varchar(500)"`
 	Description         string            `json:"description"                    bun:"description,type:text"`
 	AssignedPerson      string            `json:"assigned_person"                bun:"assigned_person,notnull,type:varchar(36)"`
@@ -29,6 +30,7 @@ type WorkActivity struct {
 	PeopleInvolved      string            `json:"people_involved"                bun:"people_involved,type:text"`
 	ToolsNeeded         string            `json:"tools_needed"                   bun:"tools_needed,type:text"`
 	InCharge            string            `json:"in_charge"                      bun:"in_charge,notnull,type:varchar(36)"`
+	InChargeName        string            `json:"in_charge_name,omitempty"       bun:"in_charge_name,scanonly"`
 	StartDate           time.Time         `json:"start_date"                     bun:"start_date,notnull"`
 	EstimatedCompletion time.Time         `json:"estimated_completion_date"      bun:"estimated_completion,notnull"`
 	CreatedAt           time.Time         `json:"created_at"                     bun:"default:current_timestamp,notnull"`

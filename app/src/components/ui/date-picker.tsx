@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -13,7 +14,6 @@ interface DatePickerSimpleProps {
   defaultValue?: string;
   value?: string;
   onChange?: (value: string) => void;
-  placeholder?: string;
   required?: boolean;
   className?: string;
   "aria-invalid"?: boolean;
@@ -43,7 +43,6 @@ export function DatePickerSimple({
   defaultValue,
   value,
   onChange,
-  placeholder = "Select date",
   required,
   className,
   "aria-invalid": ariaInvalid,
@@ -53,6 +52,10 @@ export function DatePickerSimple({
   const [uncontrolledDate, setUncontrolledDate] = React.useState(() => parseDate(defaultValue));
   const date = value === undefined ? uncontrolledDate : parseDate(value);
   const controlId = id ?? name ?? "date";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const startMonth = new Date(today.getFullYear() - 10, 0);
+  const endMonth = new Date(today.getFullYear() + 10, 11);
 
   function selectDate(selectedDate?: Date) {
     if (value === undefined) setUncontrolledDate(selectedDate);
@@ -72,13 +75,29 @@ export function DatePickerSimple({
               id={controlId}
               aria-invalid={ariaInvalid}
               aria-describedby={ariaDescribedBy}
-              className="h-9 w-full justify-start px-3 py-0 text-sm font-normal hover:bg-white hover:text-black">
-              {date ? date.toLocaleDateString() : placeholder}
+              className="h-9 w-full justify-between px-3 py-0 text-sm font-normal hover:bg-white hover:text-black">
+              <span className="truncate">
+                {(date ?? today).toLocaleDateString(undefined, {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric"
+                })}
+              </span>
+              <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
             </Button>
           }
         />
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-          <Calendar mode="single" selected={date} defaultMonth={date} captionLayout="dropdown" onSelect={selectDate} />
+          <Calendar
+            mode="single"
+            selected={date}
+            defaultMonth={date}
+            captionLayout="dropdown"
+            startMonth={startMonth}
+            endMonth={endMonth}
+            disabled={{ before: today }}
+            onSelect={selectDate}
+          />
         </PopoverContent>
       </Popover>
     </Field>

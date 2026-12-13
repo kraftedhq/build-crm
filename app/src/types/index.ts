@@ -68,19 +68,20 @@ export interface CustomerQuotation {
 }
 
 export const quotationStatuses = [
-  { value: "ALL", label: "All statuses" },
-  { value: "DRAFT", label: "Draft" },
-  { value: "SENT", label: "Sent" },
-  { value: "REVISED", label: "Revised" },
-  { value: "EXPIRED", label: "Expired" },
-  { value: "CANCELLED", label: "Cancelled" },
-  { value: "CONVERTED", label: "Converted" }
+  { value: "ALL", label: "ALL STATUSES" },
+  { value: "DRAFT", label: "DRAFT" },
+  { value: "SENT", label: "SENT" },
+  { value: "REVISED", label: "REVISED" },
+  { value: "EXPIRED", label: "EXPIRED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+  { value: "CONVERTED", label: "CONVERTED" }
 ];
 
 export type SupplierStatus = "ACTIVE" | "INACTIVE";
 
 export interface Supplier {
   id: string;
+  number: string;
   name: string;
   contact_name: string;
   email_address: string;
@@ -270,6 +271,8 @@ export interface WorkActivity {
   project_id?: string | null;
   project_name?: string;
   customer_number: string;
+  customer_id?: string;
+  customer_name?: string;
   address: string;
   epic?: string;
   number?: string;
@@ -304,11 +307,11 @@ export type WorkActivityPayload = Omit<
 export type PersonnelStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED" | "ON_LEAVE" | "TERMINATED";
 
 export const PERSONNEL_STATUS_OPTIONS = [
-  { value: "ACTIVE", label: "Active" },
-  { value: "INACTIVE", label: "Inactive" },
-  { value: "SUSPENDED", label: "Suspended" },
-  { value: "ON_LEAVE", label: "On leave" },
-  { value: "TERMINATED", label: "Terminated" }
+  { value: "ACTIVE", label: "ACTIVE" },
+  { value: "INACTIVE", label: "INACTIVE" },
+  { value: "SUSPENDED", label: "SUSPENDED" },
+  { value: "ON_LEAVE", label: "ON LEAVE" },
+  { value: "TERMINATED", label: "TERMINATED" }
 ] as const;
 
 export const PERSONNEL_GENDER_OPTIONS = [
@@ -335,13 +338,18 @@ export interface Department {
 
 export type DepartmentPayload = Pick<Department, "name" | "description" | "headed_by">;
 
+export interface PersonnelTitle {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
 export interface Personnel {
   id: string;
   name: string;
   email: string;
   phone: string;
   gender: string;
-  role: string;
   job_title: string;
   department: string;
   address: string;
@@ -386,12 +394,14 @@ export type RequisitionStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | 
 
 export interface Requisition {
   id: string;
+  tenant_id?: string;
   number?: string;
-  tenant_id: string;
   project_id?: string;
+  project?: Project;
   title: string;
   description: string;
   status: RequisitionStatus;
+  requested_by?: string;
   approved_by?: string;
   department?: string;
   required_date?: string;
@@ -410,11 +420,14 @@ export type PurchaseOrderStatus =
 export interface PurchaseOrder {
   id: string;
   tenant_id: string;
+  number: string;
   project_id?: string;
+  project?: Project;
   requisition_id?: string;
+  requisition?: Requisition;
   supplier_id?: string;
+  supplier?: Supplier;
   status: PurchaseOrderStatus;
-  currency_code: string;
   order_date?: string;
   expected_date?: string;
   subtotal: number;
@@ -468,7 +481,6 @@ export interface Contract {
   title: string;
   description: string;
   status: ContractStatus;
-  currency_code: string;
   contract_date?: string;
   start_date?: string;
   end_date?: string;
@@ -487,14 +499,27 @@ export type ContractPayload = Omit<Contract, "number" | "created_at" | "updated_
 
 export type PayrollStatus = "DRAFT" | "APPROVED" | "PAID" | "CANCELLED";
 
+export const PAYROLL_AMOUNT_FIELDS = [
+  { name: "basic_salary", label: "Basic salary" },
+  { name: "allowances", label: "Allowances" },
+  { name: "deductions", label: "Deductions" }
+] as const;
+
+export const PAYROLL_STATUS_OPTIONS = [
+  { value: "DRAFT", label: "DRAFT" },
+  { value: "APPROVED", label: "APPROVED" },
+  { value: "PAID", label: "PAID" },
+  { value: "CANCELLED", label: "CANCELLED" }
+] as const;
+
 export interface Payroll {
   id: string;
   tenant_id: string;
   personnel_id: string;
+  personnel?: Personnel;
   period_start: string;
   period_end: string;
   status: PayrollStatus;
-  currency_code: string;
   basic_salary: number;
   allowances: number;
   deductions: number;
@@ -506,4 +531,4 @@ export interface Payroll {
   updated_at?: string;
 }
 
-export type PayrollPayload = Omit<Payroll, "id" | "net_pay" | "created_at" | "updated_at">;
+export type PayrollPayload = Omit<Payroll, "id" | "net_pay" | "created_at" | "updated_at" | "personnel">;

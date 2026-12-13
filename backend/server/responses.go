@@ -145,6 +145,16 @@ type personnelListResponse struct {
 	APIStatus
 }
 
+type personnelTitleResponse struct {
+	PersonnelTitle *crm.PersonnelTitle `json:"personnel_title"`
+	APIStatus
+}
+
+type personnelTitleListResponse struct {
+	PersonnelTitles []*crm.PersonnelTitle `json:"personnel_titles"`
+	APIStatus
+}
+
 type departmentResponse struct {
 	Department *crm.Department `json:"department"`
 	APIStatus

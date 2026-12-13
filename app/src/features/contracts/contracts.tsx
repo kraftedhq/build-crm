@@ -26,7 +26,7 @@ export function ContractsPage() {
     if (
       !(await confirmDialog({
         title: "Delete contract",
-        description: `Delete contract "${item.id || item.title}"?`
+        description: `Delete contract "${item.title}"?`
       }))
     )
       return;

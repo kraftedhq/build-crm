@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
-import { Columns3, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Columns3, Eye, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,10 @@ import { deleteApi } from "@/services/api-service";
 import type { WorkActivity, WorkActivityStage } from "@/types";
 
 const stages: Array<{ value: WorkActivityStage; label: string }> = [
-  { value: "PLANNED", label: "Planned" },
-  { value: "IN_PROGRESS", label: "In progress" },
-  { value: "DONE", label: "Done" },
-  { value: "ON_HOLD", label: "On hold" }
+  { value: "PLANNED", label: "PLANNED" },
+  { value: "IN_PROGRESS", label: "IN PROGRESS" },
+  { value: "DONE", label: "DONE" },
+  { value: "ON_HOLD", label: "ON HOLD" }
 ];
 
 const stageLabel = Object.fromEntries(stages.map(({ value, label }) => [value, label])) as Record<
@@ -92,7 +92,18 @@ export function WorkActivitiesPage() {
             emptyMessage="No work activities. Create an activity to assign people and tools."
             columns={[
               { header: "Number", accessor: "number", cell: (activity) => activity.number || "—" },
-              { header: "Activity", accessor: "title", cell: (activity) => activity.title },
+              {
+                header: "Activity",
+                accessor: "title",
+                cell: (activity) => (
+                  <Link
+                    to="/dashboard/work-activities/$id"
+                    params={{ id: activity.id }}
+                    className="text-foreground hover:text-primary font-medium">
+                    {activity.title}
+                  </Link>
+                )
+              },
               {
                 header: "Stage",
                 accessor: "stage",
@@ -119,6 +130,11 @@ export function WorkActivitiesPage() {
                 className: "text-right",
                 cell: (activity) => (
                   <div className="flex justify-end gap-1">
+                    <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${activity.title}`}>
+                      <Link to="/dashboard/work-activities/$id" params={{ id: activity.id }}>
+                        <Eye aria-hidden="true" />
+                      </Link>
+                    </Button>
                     <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
                       <Link to="/dashboard/work-activities/edit/$id" params={{ id: activity.id }}>
                         <Pencil aria-hidden="true" />

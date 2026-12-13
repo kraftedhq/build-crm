@@ -165,6 +165,9 @@ func setUpRoutes(
 	personnel := &personnelHandler{
 		repo: resources.Personnel,
 	}
+	personnelTitle := &personnelTitleHandler{
+		repo: resources.PersonnelTitle,
+	}
 	department := &departmentHandler{
 		repo: resources.Department,
 	}
@@ -336,6 +339,11 @@ func setUpRoutes(
 						WrapCRMHTTPHandler(logger, personnel.delete, cfg, "Personnel.delete"),
 					)
 				})
+			})
+
+			r.Route("/personnel-titles", func(r chi.Router) {
+				r.Get("/", WrapCRMHTTPHandler(logger, personnelTitle.listAll, cfg, "PersonnelTitle.list"))
+				r.Post("/", WrapCRMHTTPHandler(logger, personnelTitle.create, cfg, "PersonnelTitle.create"))
 			})
 
 			r.Route("/departments", func(r chi.Router) {

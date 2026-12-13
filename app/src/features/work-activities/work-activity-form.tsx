@@ -1,22 +1,56 @@
-import type { SubmitEvent } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { DatePickerSimple } from "@/components/ui/date-picker";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
-import { notifyError, notifySuccess } from "@/lib/utils";
-import type { Customer, Personnel, WorkActivity, WorkActivityPayload, WorkActivityStage } from "@/types";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
+import type { Personnel, Project, WorkActivity, WorkActivityPayload, WorkActivityStage } from "@/types";
 
 const stages: Array<{ value: WorkActivityStage; label: string }> = [
-  { value: "PLANNED", label: "Planned" },
-  { value: "IN_PROGRESS", label: "In progress" },
-  { value: "DONE", label: "Done" },
-  { value: "ON_HOLD", label: "On hold" }
+  { value: "PLANNED", label: "PLANNED" },
+  { value: "IN_PROGRESS", label: "IN PROGRESS" },
+  { value: "DONE", label: "DONE" },
+  { value: "ON_HOLD", label: "ON HOLD" }
 ];
+
+const noProject = "__no_project__";
+
+const workActivitySchema = z
+  .object({
+    title: z.string().trim().min(1, "Activity title is required.").max(255, "Use 255 characters or fewer."),
+    stage: z.enum(["PLANNED", "IN_PROGRESS", "DONE", "ON_HOLD"]),
+    start_date: z.string().min(1, "Start date is required."),
+    estimated_completion_date: z.string().min(1, "Estimated completion date is required."),
+    project_id: z.string().transform((value) => (value === noProject ? undefined : value)),
+    assigned_person: z.string().min(1, "Assigned person is required."),
+    in_charge: z.string().min(1, "Person in charge is required."),
+    estimate: z
+      .string()
+      .transform((value) => Number(value || 0))
+      .pipe(z.number().min(0, "Estimate cannot be negative.")),
+    address: z.string().trim(),
+    people_involved: z.string().trim(),
+    tools_needed: z.string().trim(),
+    description: z.string().trim(),
+    notes: z.string().trim()
+  })
+  .refine((values) => values.estimated_completion_date >= values.start_date, {
+    message: "Estimated completion date cannot be before start date.",
+    path: ["estimated_completion_date"]
+  });
+
+type WorkActivityFormInput = z.input<typeof workActivitySchema>;
+type WorkActivityFormOutput = z.output<typeof workActivitySchema>;
 
 export function WorkActivityFormPage({ number }: { number?: string }) {
   const editing = Boolean(number);
@@ -28,18 +62,21 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
     isError: activityError
   } = useGetRequest<WorkActivity>(number ? `work-activities/${number}` : "", `work-activity-${number}`, {
     number,
-    enabled: editing
+    enabled: editing,
+    queryKey: "work_activity"
   });
-  const {
-    data: customerData,
-    isLoading: customersLoading,
-    isError: customersError
-  } = useGetRequest<Customer[]>("customers?page=1&limit=100", "customers");
   const {
     data: personnelData,
     isLoading: personnelLoading,
     isError: personnelError
-  } = useGetRequest<Personnel[]>("personnel", "personnel");
+  } = useGetRequest<Personnel[]>("personnel?per_page=100", "work-activity-personnel-options", {
+    queryKey: "personnel"
+  });
+  const {
+    data: projectsData,
+    isLoading: projectsLoading,
+    isError: projectsError
+  } = useGetRequest<Project[]>("projects", "projects", { queryKey: "projects" });
   const createActivity = usePostRequest({ url: "work-activities", queryKey: "work-activities" });
   const updateActivity = usePatchRequest<WorkActivityPayload>({
     url: `work-activities/${number}`,
@@ -47,29 +84,52 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
   });
   const activity = activityData?.data;
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const payload: WorkActivityPayload = {
-      title: String(formData.get("title") ?? "").trim(),
-      stage: stages.find(({ value }) => value === formData.get("stage"))?.value ?? "PLANNED",
-      customer_number: String(formData.get("customer_number") ?? ""),
-      address: String(formData.get("address") ?? "").trim(),
-      description: String(formData.get("description") ?? "").trim(),
-      assigned_person: String(formData.get("assigned_person") ?? ""),
-      estimate: Number(formData.get("estimate") || 0),
-      notes: String(formData.get("notes") ?? "").trim(),
-      people_involved: String(formData.get("people_involved") ?? "").trim(),
-      tools_needed: String(formData.get("tools_needed") ?? "").trim(),
-      in_charge: String(formData.get("in_charge") ?? ""),
-      start_date: String(formData.get("start_date") ?? ""),
-      estimated_completion_date: String(formData.get("estimated_completion_date") ?? "")
-    };
-    if (payload.estimated_completion_date < payload.start_date) {
-      notifyError("Estimated completion date cannot be before start date");
-      return;
+  const form = useForm<WorkActivityFormInput, unknown, WorkActivityFormOutput>({
+    resolver: zodResolver(workActivitySchema),
+    defaultValues: {
+      title: "",
+      stage: "PLANNED",
+      start_date: "",
+      estimated_completion_date: "",
+      project_id: noProject,
+      assigned_person: "",
+      in_charge: "",
+      estimate: "0",
+      address: "",
+      people_involved: "",
+      tools_needed: "",
+      description: "",
+      notes: ""
     }
-    void saveActivity(payload);
+  });
+
+  useEffect(() => {
+    if (activity) {
+      form.reset({
+        title: activity.title ?? "",
+        stage: activity.stage,
+        start_date: activity.start_date?.slice(0, 10) ?? "",
+        estimated_completion_date: activity.estimated_completion_date?.slice(0, 10) ?? "",
+        project_id: activity.project_id || noProject,
+        assigned_person: activity.assigned_person ?? "",
+        in_charge: activity.in_charge ?? "",
+        estimate: String(activity.estimate ?? 0),
+        address: activity.address ?? "",
+        people_involved: activity.people_involved ?? "",
+        tools_needed: activity.tools_needed ?? "",
+        description: activity.description ?? "",
+        notes: activity.notes ?? ""
+      });
+    }
+  }, [activity, form]);
+
+  async function submit(values: WorkActivityFormOutput) {
+    const payload: WorkActivityPayload = {
+      ...values,
+      position: activity?.position ?? 0,
+      customer_number: ""
+    };
+    await saveActivity(payload);
   }
 
   async function saveActivity(payload: WorkActivityPayload) {
@@ -82,7 +142,7 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
         await createActivity.mutateAsync(payload);
         notifySuccess("Work activity created");
       }
-      await navigate({ to: "/dashboard/work-activities" });
+      form.reset();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Work activity could not be saved");
     }
@@ -91,11 +151,11 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
   if (editing && activityLoading) return <p className="text-muted-foreground text-sm">Loading work activity...</p>;
   if (editing && (activityError || !activity))
     return <p className="text-destructive text-sm">Could not load this work activity.</p>;
-  if (customersLoading || personnelLoading)
-    return <p className="text-muted-foreground text-sm">Loading customers and personnel...</p>;
+  if (personnelLoading || projectsLoading)
+    return <p className="text-muted-foreground text-sm">Loading work activity details...</p>;
 
-  const lookupsError = customersError || personnelError;
-  const activePersonnel = (personnelData?.data ?? []).filter((person) => person.status === "ACTIVE");
+  const lookupsError = personnelError || projectsError;
+  const personnel = personnelData?.data ?? [];
   const saving = createActivity.isPending || updateActivity.isPending;
 
   return (
@@ -103,158 +163,218 @@ export function WorkActivityFormPage({ number }: { number?: string }) {
       <header>
         <h1 className="text-xl font-semibold">{editing ? "Edit work activity" : "Create work activity"}</h1>
       </header>
-      {lookupsError && <p className="text-destructive text-sm">Customers or personnel could not be loaded.</p>}
-      <form key={number ?? "new-work-activity"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-        <div className="space-y-1.5">
-          <Label htmlFor="title">
-            Activity <span className="text-destructive">*</span>
-          </Label>
-          <Input id="title" name="title" required maxLength={255} defaultValue={activity?.title ?? ""} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="stage">Stage</Label>
-          <Select name="stage" defaultValue={activity?.stage ?? "PLANNED"}>
-            <SelectTrigger id="stage" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {stages.map((stage) => (
-                <SelectItem key={stage.value} value={stage.value}>
-                  {stage.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="start_date">
-            Start date <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="start_date"
+      {lookupsError && (
+        <p className="text-destructive text-sm">One or more work activity lookups could not be loaded.</p>
+      )}
+      <Form {...form}>
+        <form
+          key={number ?? "new-work-activity"}
+          noValidate
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={form.handleSubmit(submit)}>
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Activity *</FormLabel>
+                <FormControl>
+                  <Input {...field} maxLength={255} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="stage"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Stage</FormLabel>
+                <FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {stages.map((stage) => (
+                        <SelectItem key={stage.value} value={stage.value}>
+                          {stage.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
             name="start_date"
-            type="date"
-            required
-            defaultValue={activity?.start_date?.slice(0, 10) ?? ""}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Start date *</FormLabel>
+                <FormControl>
+                  <DatePickerSimple className="w-full" label="" value={field.value} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="estimated_completion_date">
-            Estimated completion <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="estimated_completion_date"
+          <FormField
+            control={form.control}
             name="estimated_completion_date"
-            type="date"
-            required
-            min={activity?.start_date?.slice(0, 10)}
-            defaultValue={activity?.estimated_completion_date?.slice(0, 10) ?? ""}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Estimated completion *</FormLabel>
+                <FormControl>
+                  <DatePickerSimple className="w-full" label="" value={field.value} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="customer_number">Customer</Label>
-          <Select name="customer_number" defaultValue={activity?.customer_number || undefined}>
-            <SelectTrigger id="customer_number" className="w-full">
-              <SelectValue placeholder="Select customer" />
-            </SelectTrigger>
-            <SelectContent>
-              {(customerData?.data ?? []).map((customer) => (
-                <SelectItem key={customer.id} value={customer.id}>
-                  {customer.name || `${customer.first_name} ${customer.other_name}`.trim()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="assigned_person">
-            Assigned person <span className="text-destructive">*</span>
-          </Label>
-          <Select name="assigned_person" required defaultValue={activity?.assigned_person}>
-            <SelectTrigger id="assigned_person" className="w-full">
-              <SelectValue placeholder="Select person" />
-            </SelectTrigger>
-            <SelectContent>
-              {activePersonnel.map((person) => (
-                <SelectItem key={person.id} value={person.id}>
-                  {person.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="in_charge">
-            In charge <span className="text-destructive">*</span>
-          </Label>
-          <Select name="in_charge" required defaultValue={activity?.in_charge}>
-            <SelectTrigger id="in_charge" className="w-full">
-              <SelectValue placeholder="Select person" />
-            </SelectTrigger>
-            <SelectContent>
-              {activePersonnel.map((person) => (
-                <SelectItem key={person.id} value={person.id}>
-                  {person.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="estimate">Estimate (£)</Label>
-          <Input
-            id="estimate"
+          <FormField
+            control={form.control}
+            name="project_id"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Project</FormLabel>
+                <FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={noProject}>No project specified</SelectItem>
+                      {(projectsData?.data ?? []).map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {(["assigned_person", "in_charge"] as const).map((name) => (
+            <FormField
+              key={name}
+              control={form.control}
+              name={name}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>{name === "assigned_person" ? "Assigned person *" : "In charge *"}</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select person" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {personnel.map((person) => (
+                          <SelectItem key={person.id} value={person.id}>
+                            {person.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ))}
+          <FormField
+            control={form.control}
             name="estimate"
-            type="number"
-            min="0"
-            step="0.01"
-            defaultValue={activity?.estimate ?? 0}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Estimate ({getCurrencySymbol()})</FormLabel>
+                <FormControl>
+                  <Input {...field} type="number" min="0" step="0.01" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="address">Address</Label>
-          <Input id="address" name="address" defaultValue={activity?.address ?? ""} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="people_involved">People involved</Label>
-          <Input id="people_involved" name="people_involved" defaultValue={activity?.people_involved ?? ""} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="tools_needed">Tools needed</Label>
-          <textarea
-            id="tools_needed"
+          <FormField
+            control={form.control}
+            name="address"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Address</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="people_involved"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>People involved</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
             name="tools_needed"
-            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-            defaultValue={activity?.tools_needed ?? ""}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Tools needed</FormLabel>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="description">Description</Label>
-          <textarea
-            id="description"
+          <FormField
+            control={form.control}
             name="description"
-            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-            defaultValue={activity?.description ?? ""}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="notes">Notes</Label>
-          <textarea
-            id="notes"
+          <FormField
+            control={form.control}
             name="notes"
-            className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-            defaultValue={activity?.notes ?? ""}
+            render={({ field }) => (
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={Boolean(lookupsError) || saving}>
-            {editing ? "Save changes" : "Create activity"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/work-activities" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={Boolean(lookupsError) || saving}>
+              {editing ? "Save changes" : "Create activity"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/work-activities" })}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Form>
     </section>
   );
 }

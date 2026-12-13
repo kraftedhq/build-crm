@@ -19,7 +19,7 @@ export function ProjectDetailsPage({ id }: { id: string }) {
   if (isError || !project) return <p className="text-destructive text-sm">Could not load this project.</p>;
 
   const details = [
-    ["Status", project.status.replaceAll("_", " ")],
+    ["Status", project.status.replaceAll("_", " ").toUpperCase()],
     [
       "Customer",
       project.customer_details

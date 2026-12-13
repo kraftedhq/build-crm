@@ -22,6 +22,7 @@ interface RemoteSearchSelectProps {
   placeholder: string;
   emptyMessage?: string;
   onValueChange: (value: string, option: RemoteSelectOption) => void;
+  disabled?: boolean;
 }
 
 export function RemoteSearchSelect({
@@ -34,7 +35,8 @@ export function RemoteSearchSelect({
   selectedOption,
   placeholder,
   emptyMessage = "No results found.",
-  onValueChange
+  onValueChange,
+  disabled = false
 }: RemoteSearchSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -49,12 +51,17 @@ export function RemoteSearchSelect({
   }, [search]);
 
   const resultsQuery = useQuery({
-    queryKey: ["remote-search-select", queryKey, debouncedSearch],
-    enabled: open && !isDebouncing && debouncedSearch.length >= 2,
+    queryKey: ["remote-search-select", queryKey, endpoint, debouncedSearch],
+    enabled: !disabled && open && !isDebouncing && (debouncedSearch.length === 0 || debouncedSearch.length >= 2),
     staleTime: 30_000,
     queryFn: async () => {
-      const params = new URLSearchParams({ page: "1", per_page: "20", search: debouncedSearch });
-      const { data } = await getApi<Record<string, unknown>>(`${endpoint}?${params.toString()}`);
+      const params = new URLSearchParams({
+        page: "1",
+        per_page: debouncedSearch ? "20" : "10"
+      });
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      const separator = endpoint.includes("?") ? "&" : "?";
+      const { data } = await getApi<Record<string, unknown>>(`${endpoint}${separator}${params.toString()}`);
       const options = data[queryKey] as Array<Record<string, unknown>> | undefined;
       return (options ?? []).map((option) => ({
         id: String(option.id),
@@ -79,7 +86,7 @@ export function RemoteSearchSelect({
   }
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root open={disabled ? false : open} onOpenChange={(nextOpen) => !disabled && setOpen(nextOpen)}>
       <PopoverPrimitive.Trigger asChild>
         <button
           id={id}
@@ -87,7 +94,8 @@ export function RemoteSearchSelect({
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-options`}
-          className="focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:border-gray-300 focus-visible:ring-[3px]">
+          disabled={disabled}
+          className="focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border border-gray-300 bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:border-gray-300 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50">
           <span className={cn("truncate", !displayOption && "text-muted-foreground")}>
             {displayOption?.label ?? placeholder}
           </span>
@@ -115,7 +123,7 @@ export function RemoteSearchSelect({
             <Search className="text-muted-foreground size-4 shrink-0" />
           </div>
           <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="max-h-60 overflow-y-auto p-1">
-            {search.trim().length < 2 ? (
+            {search.trim().length > 0 && search.trim().length < 2 ? (
               <p className="text-muted-foreground px-3 py-6 text-center text-sm">Type at least 2 characters.</p>
             ) : isDebouncing || resultsQuery.isFetching ? (
               <p className="text-muted-foreground flex items-center justify-center gap-2 px-3 py-6 text-sm">

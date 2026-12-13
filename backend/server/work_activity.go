@@ -285,6 +285,12 @@ func (h *workActivityHandler) getBoard(
 		})
 	}
 
+	for index := range boardColumns {
+		sort.SliceStable(boardColumns[index].Activities, func(i, j int) bool {
+			return boardColumns[index].Activities[i].Position < boardColumns[index].Activities[j].Position
+		})
+	}
+
 	return workActivityBoardResponse{
 		Data:      boardColumns,
 		APIStatus: newAPIStatus(http.StatusOK, "work activity board fetched"),

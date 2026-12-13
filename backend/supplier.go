@@ -13,6 +13,7 @@ type SupplierStatus string
 
 type Supplier struct {
 	ID            uuid.UUID      `json:"id"             bun:"type:uuid,default:uuid_generate_v4(),pk"`
+	Number        string         `json:"number"         bun:"number,notnull,type:varchar(50)"`
 	Name          string         `json:"name"           bun:"name,notnull,type:varchar(255)"`
 	ContactName   string         `json:"contact_name"   bun:"contact_name,type:varchar(255)"`
 	EmailAddress  string         `json:"email_address"  bun:"email_address,type:varchar(100)"`
@@ -35,6 +36,7 @@ type FindSupplierOptions struct {
 	Name         string         `json:"name"`
 	EmailAddress string         `json:"email_address"`
 	PhoneNumber  string         `json:"phone_number"`
+	Number       string         `json:"number"`
 	Status       SupplierStatus `json:"status"`
 	Paginator    Paginator
 }

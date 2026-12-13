@@ -28,4 +28,6 @@ type CodeSequenceRepository interface {
 	NextRequisitionCode(context.Context) (string, error)
 	NextProjectCode(context.Context) (string, error)
 	NextContractCode(context.Context) (string, error)
+	NextPurchaseOrderCode(context.Context) (string, error)
+	NextSupplierCode(context.Context) (string, error)
 }

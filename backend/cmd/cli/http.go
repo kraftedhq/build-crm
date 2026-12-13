@@ -110,6 +110,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				Material:           postgres.NewMaterialRepository(db),
 				Supplier:           postgres.NewSupplierRepository(db),
 				Personnel:          postgres.NewPersonnelRepository(db),
+				PersonnelTitle:     postgres.NewPersonnelTitleRepository(db),
 				Department:         postgres.NewDepartmentRepository(db),
 				Quotation:          postgres.NewQuotationRepository(db),
 				QuotationLine:      postgres.NewQuotationLineRepository(db),
@@ -170,7 +171,7 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				}
 			}()
 
-			logger.Info("crm server started successfully on port %d", zap.Int("port", cfg.HTTP.Port))
+			logger.Info("crm server started successfully on port", zap.Int("port", cfg.HTTP.Port))
 
 			<-sig
 

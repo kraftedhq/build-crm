@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { DepartmentDetailsSheet } from "@/features/departments/department-details-sheet";
+import { DepartmentCreateDialog } from "@/features/departments/departments-form";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
@@ -61,14 +62,7 @@ export function DepartmentsPage() {
       icon="departments"
       title="Departments"
       description="Organize personnel into departments and assign department heads."
-      action={
-        <Button asChild>
-          <Link to="/dashboard/departments/create-new">
-            <Plus aria-hidden="true" />
-            Add department
-          </Link>
-        </Button>
-      }>
+      action={<DepartmentCreateDialog />}>
       <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
         <Input
           aria-label="Search departments"

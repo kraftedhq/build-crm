@@ -2,20 +2,27 @@ import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
+import { DatePickerSimple } from "@/components/ui/date-picker";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { RemoteSearchSelect } from "@/components/ui/remote-search-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { payrollSchema } from "@/lib/form-schemas";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import { getApi } from "@/services/api-service";
-import type { Payroll, PayrollPayload, Personnel } from "@/types";
+import {
+  PAYROLL_AMOUNT_FIELDS,
+  PAYROLL_STATUS_OPTIONS,
+  type Payroll,
+  type PayrollPayload,
+  type Personnel
+} from "@/types";
 
 export function PayrollForm({ id }: { id?: string }) {
   const editing = Boolean(id);
@@ -47,7 +54,6 @@ export function PayrollForm({ id }: { id?: string }) {
       period_start: "",
       period_end: "",
       status: "DRAFT",
-      currency_code: "USD",
       basic_salary: 0,
       allowances: 0,
       deductions: 0,
@@ -64,7 +70,6 @@ export function PayrollForm({ id }: { id?: string }) {
         period_start: item.period_start.slice(0, 10),
         period_end: item.period_end.slice(0, 10),
         status: item.status,
-        currency_code: item.currency_code,
         basic_salary: item.basic_salary,
         allowances: item.allowances,
         deductions: item.deductions,
@@ -76,7 +81,13 @@ export function PayrollForm({ id }: { id?: string }) {
 
   async function submit(payload: z.output<typeof payrollSchema>) {
     try {
-      const body = { ...payload, tenant_id: "", created_by: "", paid_at: payload.paid_at || undefined };
+      const body = {
+        ...payload,
+        currency_code: "UGX",
+        tenant_id: "",
+        created_by: "",
+        paid_at: payload.paid_at || undefined
+      };
       if (id) {
         await updatePayroll.mutateAsync(body);
         await queryClient.invalidateQueries({ queryKey: ["payroll", id] });
@@ -97,126 +108,166 @@ export function PayrollForm({ id }: { id?: string }) {
 
   return (
     <FeatureLayout icon="payroll" title={editing ? "Edit payroll" : "Create payroll"} className="max-w-3xl space-y-5">
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="personnel_id">Personnel</Label>
-          <Controller
+      <Form {...form}>
+        <form noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit(submit)}>
+          <FormField
+            control={form.control}
             name="personnel_id"
-            control={form.control}
             render={({ field }) => (
-              <RemoteSearchSelect
-                id="personnel_id"
-                endpoint="personnel"
-                queryKey="personnel"
-                optionLabelKey="name"
-                value={field.value}
-                selectedOption={
-                  selectedPersonnelQuery.data && {
-                    id: selectedPersonnelQuery.data.id,
-                    label: selectedPersonnelQuery.data.name
-                  }
-                }
-                placeholder={selectedPersonnelQuery.isLoading ? "Loading personnel..." : "Select personnel"}
-                onValueChange={field.onChange}
-              />
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Personnel *</FormLabel>
+                <FormControl>
+                  <RemoteSearchSelect
+                    id="personnel_id"
+                    endpoint="personnel"
+                    queryKey="personnel"
+                    optionLabelKey="name"
+                    value={field.value}
+                    selectedOption={
+                      selectedPersonnelQuery.data && {
+                        id: selectedPersonnelQuery.data.id,
+                        label: selectedPersonnelQuery.data.name
+                      }
+                    }
+                    placeholder={selectedPersonnelQuery.isLoading ? "Loading personnel..." : "Select personnel"}
+                    onValueChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-          {form.formState.errors.personnel_id && (
-            <p className="text-destructive text-xs">{form.formState.errors.personnel_id.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="period_start">Period start</Label>
-          <Controller
+
+          <FormField
+            control={form.control}
             name="period_start"
-            control={form.control}
-            render={({ field }) => <Input id="period_start" type="date" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="period_end">Period end</Label>
-          <Controller
-            name="period_end"
-            control={form.control}
-            render={({ field }) => <Input id="period_end" type="date" {...field} />}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="status">Status</Label>
-          <Controller
-            name="status"
-            control={form.control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="APPROVED">Approved</SelectItem>
-                  <SelectItem value="PAID">Paid</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormItem className="space-y-1.5">
+                <FormControl>
+                  <DatePickerSimple
+                    label="Period start"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="currency_code">Currency</Label>
-          <Controller
-            name="currency_code"
+
+          <FormField
             control={form.control}
-            render={({ field }) => <Input id="currency_code" maxLength={3} {...field} />}
+            name="period_end"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormControl>
+                  <DatePickerSimple
+                    label="Period end"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-        </div>
-        {[
-          { name: "basic_salary" as const, label: "Basic salary" },
-          { name: "allowances" as const, label: "Allowances" },
-          { name: "deductions" as const, label: "Deductions" }
-        ].map((field) => (
-          <div className="space-y-1.5" key={field.name}>
-            <Label htmlFor={field.name}>{field.label}</Label>
-            <Controller
-              name={field.name}
+
+          {editing ? (
+            <FormField
               control={form.control}
-              render={({ field: input }) => (
-                <Input
-                  id={field.name}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={input.value}
-                  onChange={(event) => input.onChange(Number(event.target.value))}
-                  onBlur={input.onBlur}
-                  name={input.name}
-                />
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Status</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAYROLL_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
-        ))}
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="notes">Notes</Label>
-          <Controller
-            name="notes"
+          ) : null}
+
+          {PAYROLL_AMOUNT_FIELDS.map((item) => (
+            <FormField
+              key={item.name}
+              control={form.control}
+              name={item.name}
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    {item.label} ({getCurrencySymbol()})
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={field.value}
+                      onChange={(event) => field.onChange(Number(event.target.value))}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ))}
+
+          <FormField
             control={form.control}
+            name="paid_at"
             render={({ field }) => (
-              <textarea
-                id="notes"
-                {...field}
-                className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-              />
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormControl>
+                  <DatePickerSimple label="Paid at" value={field.value} onChange={field.onChange} className="w-full" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
             )}
           />
-        </div>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {editing ? "Save changes" : "Create payroll"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void navigate({ to: "/dashboard/payroll" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
+
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5 sm:col-span-2">
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <textarea
+                    {...field}
+                    className="border-input min-h-24 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {editing ? "Save changes" : "Create payroll"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void navigate({ to: "/dashboard/payroll" })}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Form>
     </FeatureLayout>
   );
 }

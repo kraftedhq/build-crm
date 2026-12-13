@@ -22,7 +22,6 @@ type Personnel struct {
 	Email         string          `json:"email"                        bun:"email,type:varchar(255)"`
 	Phone         string          `json:"phone"                        bun:"phone,type:varchar(50)"`
 	Gender        string          `json:"gender"                       bun:"gender,type:varchar(20)"`
-	Role          string          `json:"role"                         bun:"role,type:varchar(100)"`
 	JobTitle      string          `json:"job_title"                    bun:"job_title,type:varchar(100)"`
 	Department    string          `json:"department"                   bun:"department,type:varchar(100)"`
 	DepartmentID  *uuid.UUID      `json:"department_id,omitempty"      bun:"department_id,type:uuid"`

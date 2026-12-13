@@ -25,7 +25,6 @@ type contractRequest struct {
 	Title            string             `json:"title"`
 	Description      string             `json:"description"`
 	Status           crm.ContractStatus `json:"status"`
-	CurrencyCode     string             `json:"currency_code"`
 	ContractDate     string             `json:"contract_date"`
 	StartDate        string             `json:"start_date"`
 	EndDate          string             `json:"end_date"`
@@ -48,7 +47,6 @@ func (r *contractRequest) Validate() error {
 	r.Number = sanitizeText(r.Number)
 	r.Title = sanitizeText(r.Title)
 	r.Description = sanitizeRichText(r.Description)
-	r.CurrencyCode = sanitizeText(r.CurrencyCode)
 	r.PaymentTerms = sanitizeRichText(r.PaymentTerms)
 	r.ScopeOfWork = sanitizeRichText(r.ScopeOfWork)
 	r.Notes = sanitizeRichText(r.Notes)
@@ -64,10 +62,6 @@ func (r *contractRequest) Validate() error {
 
 	if !r.Status.IsValid() {
 		return crm.ErrInvalidContractStatus
-	}
-
-	if r.CurrencyCode == "" {
-		r.CurrencyCode = "USD"
 	}
 
 	if err := r.parseRelationships(); err != nil {
@@ -201,7 +195,6 @@ func (h *contractHandler) create(
 		Title:            req.Title,
 		Description:      req.Description,
 		Status:           req.Status,
-		CurrencyCode:     req.CurrencyCode,
 		ContractDate:     req.contractDate,
 		StartDate:        req.startDate,
 		EndDate:          req.endDate,
@@ -256,11 +249,13 @@ func (h *contractHandler) update(
 ) (render.Renderer, Status) {
 	id, err := parseResourceID(r)
 	if err != nil {
+		logger.Error("invalid contract id", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid contract id"), StatusFailed
 	}
 
 	req := new(contractRequest)
 	if err := render.Bind(r, req); err != nil {
+		logger.Error("failed to bind request body", zap.Error(err))
 		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
 	}
 
@@ -278,7 +273,6 @@ func (h *contractHandler) update(
 		Title:            req.Title,
 		Description:      req.Description,
 		Status:           req.Status,
-		CurrencyCode:     req.CurrencyCode,
 		ContractDate:     req.contractDate,
 		StartDate:        req.startDate,
 		EndDate:          req.endDate,

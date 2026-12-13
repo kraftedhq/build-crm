@@ -33,7 +33,6 @@ export function ContractDetailsPage({ id }: { id: string }) {
     ["Customer", customerName],
     ["Project", contract.project?.name || "—"],
     ["Supplier", contract.supplier?.name || "—"],
-    ["Currency", contract.currency_code || "—"],
     ["Contract date", formatDate(contract.contract_date)],
     ["Start date", formatDate(contract.start_date)],
     ["End date", formatDate(contract.end_date)],

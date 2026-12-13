@@ -54,7 +54,11 @@ export function ProjectsPage() {
           columns={[
             { header: "Number", accessor: "number", cell: (project) => project.number || "—" },
             { header: "Project", accessor: "name", cell: (project) => project.name },
-            { header: "Status", accessor: "status", cell: (project) => project.status.replaceAll("_", " ") },
+            {
+              header: "Status",
+              accessor: "status",
+              cell: (project) => project.status.replaceAll("_", " ").toUpperCase()
+            },
             { header: "Start", accessor: "start_date", cell: (project) => project.start_date?.slice(0, 10) || "—" },
             { header: "End", accessor: "end_date", cell: (project) => project.end_date?.slice(0, 10) || "—" },
             {

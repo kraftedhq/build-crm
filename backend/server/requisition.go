@@ -17,7 +17,6 @@ type requisitionHandler struct{ repo crm.RequisitionRepository }
 
 type requisitionRequest struct {
 	GenericRequest
-	TenantID     string                `json:"tenant_id"`
 	ProjectID    string                `json:"project_id"`
 	Number       string                `json:"number"`
 	Title        string                `json:"title"`
@@ -81,9 +80,35 @@ func (h *requisitionHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
+	projectID := uuid.Nil
+
+	if value := strings.TrimSpace(r.URL.Query().Get("project_id")); value != "" {
+		parsed, err := uuid.Parse(value)
+		if err != nil {
+			return newAPIStatus(http.StatusBadRequest, "project id must be a valid UUID"), StatusFailed
+		}
+
+		projectID = parsed
+	}
+
+	status := crm.RequisitionStatus("")
+
+	if value := strings.TrimSpace(r.URL.Query().Get("status")); value != "" {
+		parsed, err := crm.ParseRequisitionStatus(value)
+		if err != nil {
+			return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+		}
+
+		status = parsed
+	}
+
 	items, total, err := h.repo.ListAll(
 		ctx,
-		&crm.FindRequisitionOptions{TenantID: r.URL.Query().Get("tenant_id"), Paginator: p},
+		&crm.FindRequisitionOptions{
+			ProjectID: projectID,
+			Status:    status,
+			Paginator: p,
+		},
 	)
 	if err != nil {
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch requisitions"), StatusFailed
@@ -96,7 +121,6 @@ func (h *requisitionHandler) listAll(
 	}, StatusSuccess
 }
 
-// @Router /v1/requisitions/ [post]
 func (h *requisitionHandler) create(
 	ctx context.Context,
 	span trace.Span,
@@ -117,7 +141,6 @@ func (h *requisitionHandler) create(
 
 	requester := getUserFromContext(ctx)
 	item := &crm.Requisition{
-		TenantID:     req.TenantID,
 		ProjectID:    req.projectID,
 		Number:       req.Number,
 		Title:        req.Title,
@@ -199,7 +222,6 @@ func (h *requisitionHandler) update(
 
 	item := &crm.Requisition{
 		ID:           id,
-		TenantID:     req.TenantID,
 		ProjectID:    req.projectID,
 		Number:       existing.Number,
 		Title:        req.Title,

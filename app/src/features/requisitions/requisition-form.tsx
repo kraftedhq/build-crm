@@ -59,7 +59,6 @@ export function RequisitionFormPage({ id }: { id?: string }) {
     resolver: zodResolver(requisitionSchema),
     defaultValues: {
       id: "",
-      tenant_id: "",
       project_id: "",
       title: "",
       description: "",
@@ -77,7 +76,6 @@ export function RequisitionFormPage({ id }: { id?: string }) {
     if (item) {
       form.reset({
         id: item.id,
-        tenant_id: item.tenant_id,
         project_id: item.project_id ?? "",
         title: item.title,
         description: item.description,
@@ -102,7 +100,14 @@ export function RequisitionFormPage({ id }: { id?: string }) {
       if (id) await update.mutateAsync(requisitionPayload);
       else await create.mutateAsync(requisitionPayload);
       notifySuccess(`Requisition ${editing ? "updated" : "created"}`);
-      form.reset();
+      if (editing) {
+        await navigate({
+          to: "/dashboard/requisitions/$id",
+          params: { id: item?.id ?? id ?? "" }
+        });
+      } else {
+        form.reset();
+      }
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Requisition could not be saved");
     }
@@ -126,20 +131,6 @@ export function RequisitionFormPage({ id }: { id?: string }) {
             render={({ field }) => (
               <FormItem className="space-y-1.5">
                 <FormLabel>Title *</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="tenant_id"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel>Tenant ID</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
@@ -249,7 +240,6 @@ export function RequisitionFormPage({ id }: { id?: string }) {
                 <FormControl>
                   <DatePickerSimple
                     label="Required date"
-                    placeholder="Select required date"
                     value={field.value}
                     onChange={field.onChange}
                     className="w-full"
@@ -330,6 +320,6 @@ export function RequisitionFormPage({ id }: { id?: string }) {
 }
 
 export function RequisitionEditPage() {
-  const { id } = useParams({ from: "/dashboard/requisitions/$id" });
+  const { id } = useParams({ from: "/dashboard/requisitions/edit/$id" });
   return <RequisitionFormPage id={id} />;
 }

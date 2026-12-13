@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
@@ -9,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DepartmentCreateDialog } from "@/features/departments/departments-form";
+import { PersonnelTitleModal } from "@/features/personnel/personnel-title-modal";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
@@ -44,7 +47,6 @@ export function AddPersonnelForm({ number }: { number?: string }) {
       email: "",
       phone: "",
       gender: "",
-      role: "",
       job_title: "",
       department: "",
       address: "",
@@ -60,7 +62,6 @@ export function AddPersonnelForm({ number }: { number?: string }) {
         email: data.data.email ?? "",
         phone: data.data.phone ?? "",
         gender: data.data.gender ?? "",
-        role: data.data.role ?? "",
         job_title: data.data.job_title ?? "",
         department: data.data.department ?? "",
         address: data.data.address ?? "",
@@ -190,9 +191,8 @@ export function AddPersonnelForm({ number }: { number?: string }) {
               name="job_title"
               render={({ field }) => (
                 <FormItem className="space-y-1.5">
-                  <FormLabel>Job title</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Enter job title" />
+                    <PersonnelTitleModal value={field.value} onValueChange={field.onChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -204,12 +204,20 @@ export function AddPersonnelForm({ number }: { number?: string }) {
               name="department"
               render={({ field }) => (
                 <FormItem className="space-y-1.5">
-                  <FormLabel>
-                    Department{" "}
-                    <Link className="text-primary text-xs underline" to="/dashboard/departments/create-new">
-                      Add department
-                    </Link>
-                  </FormLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel>Department</FormLabel>
+                    <DepartmentCreateDialog
+                      trigger={
+                        <Button type="button" variant="link" className="h-auto p-0 text-xs">
+                          <Plus aria-hidden="true" />
+                          Add department
+                        </Button>
+                      }
+                      onCreated={(department) => {
+                        if (department) field.onChange(department.name);
+                      }}
+                    />
+                  </div>
                   <FormControl>
                     <Select value={field.value || ""} onValueChange={field.onChange}>
                       <SelectTrigger className="w-full">
@@ -233,44 +241,32 @@ export function AddPersonnelForm({ number }: { number?: string }) {
               )}
             />
 
-            <FormField<PersonnelFormInput, "role", PersonnelFormOutput>
-              control={form.control}
-              name="role"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Role</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Enter system role" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField<PersonnelFormInput, "status", PersonnelFormOutput>
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem className="space-y-1.5">
-                  <FormLabel>Status</FormLabel>
-                  <FormControl>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PERSONNEL_STATUS_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {editing && (
+              <FormField<PersonnelFormInput, "status", PersonnelFormOutput>
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel>Status</FormLabel>
+                    <FormControl>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PERSONNEL_STATUS_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField<PersonnelFormInput, "address", PersonnelFormOutput>
               control={form.control}

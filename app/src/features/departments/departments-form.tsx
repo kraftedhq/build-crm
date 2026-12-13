@@ -1,11 +1,21 @@
-import { useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +37,17 @@ const departmentSchema = z.object({
 type DepartmentFormInput = z.input<typeof departmentSchema>;
 type DepartmentFormOutput = z.output<typeof departmentSchema>;
 
-export function DepartmentFormPage({ id }: { id?: string }) {
+export function DepartmentFormPage({
+  id,
+  inDialog = false,
+  onCancel,
+  onCreated
+}: {
+  id?: string;
+  inDialog?: boolean;
+  onCancel?: () => void;
+  onCreated?: (department?: Department) => void;
+}) {
   const editing = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -72,7 +92,8 @@ export function DepartmentFormPage({ id }: { id?: string }) {
         await queryClient.invalidateQueries({ queryKey: [`department-${id}`] });
         notifySuccess("Department updated");
       } else {
-        await createDepartment.mutateAsync(departmentPayload);
+        const response = await createDepartment.mutateAsync(departmentPayload);
+        onCreated?.((response as { department?: Department } | undefined)?.department);
         notifySuccess("Department created");
       }
       form.reset();
@@ -85,87 +106,143 @@ export function DepartmentFormPage({ id }: { id?: string }) {
   if (editing && (isError || !data?.data))
     return <p className="text-destructive text-sm">Could not load this department.</p>;
 
-  return (
-    <FeatureLayout
-      icon="departments"
-      title={editing ? "Edit department" : "Add department"}
-      description={editing ? "Update the department details and head." : "Create a department for your personnel."}
-      className="max-w-3xl space-y-5">
-      <Form {...form}>
-        <form noValidate onSubmit={form.handleSubmit(submit)}>
-          <section>
-            <div className="grid gap-5">
-              <FormField<DepartmentFormInput, "name", DepartmentFormOutput>
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>
-                      Name <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="e.g. Operations" maxLength={255} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+  const departmentForm = (
+    <Form {...form}>
+      <form noValidate onSubmit={form.handleSubmit(submit)}>
+        <section>
+          <div className="grid gap-5">
+            <FormField<DepartmentFormInput, "name", DepartmentFormOutput>
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>
+                    Name <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="e.g. Operations" maxLength={255} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField<DepartmentFormInput, "description", DepartmentFormOutput>
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} placeholder="Describe this department's remit." />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField<DepartmentFormInput, "description", DepartmentFormOutput>
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} placeholder="Describe this department's remit." />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField<DepartmentFormInput, "headed_by", DepartmentFormOutput>
-                control={form.control}
-                name="headed_by"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>Department head</FormLabel>
-                    <FormControl>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Choose a department head" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={UNASSIGNED_HEAD}>Unassigned</SelectItem>
-                          {personnel.map((person) => (
-                            <SelectItem key={person.id} value={person.id}>
-                              {person.name}
-                              {person.job_title ? ` · ${person.job_title}` : ""}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
-                    <FormMessage />
-                    {personnelLoading && <p className="text-muted-foreground text-xs">Loading personnel...</p>}
-                    {personnelError && <p className="text-destructive text-xs">Could not load personnel options.</p>}
-                  </FormItem>
-                )}
-              />
-            </div>
-          </section>
+            <FormField<DepartmentFormInput, "headed_by", DepartmentFormOutput>
+              control={form.control}
+              name="headed_by"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Department head</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choose a department head" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={UNASSIGNED_HEAD}>Unassigned</SelectItem>
+                        {personnel.map((person) => (
+                          <SelectItem key={person.id} value={person.id}>
+                            {person.name}
+                            {person.job_title ? ` · ${person.job_title}` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                  {personnelLoading && <p className="text-muted-foreground text-xs">Loading personnel...</p>}
+                  {personnelError && <p className="text-destructive text-xs">Could not load personnel options.</p>}
+                </FormItem>
+              )}
+            />
+          </div>
+        </section>
+        {inDialog ? (
+          <DialogFooter className="pt-5">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              Create department
+            </Button>
+          </DialogFooter>
+        ) : (
           <div className="flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/departments" })}>
               Cancel
             </Button>
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              {editing ? "Save changes" : "Create department"}
+              Save changes
             </Button>
           </div>
-        </form>
-      </Form>
+        )}
+      </form>
+    </Form>
+  );
+
+  if (inDialog) return departmentForm;
+
+  return (
+    <FeatureLayout
+      icon="departments"
+      title="Edit department"
+      description="Update the department details and head."
+      className="max-w-3xl space-y-5">
+      {departmentForm}
     </FeatureLayout>
+  );
+}
+
+export function DepartmentCreateDialog({
+  trigger,
+  onCreated
+}: {
+  trigger?: ReactNode;
+  onCreated?: (department?: Department) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger ?? (
+          <Button type="button">
+            <Plus aria-hidden="true" />
+            Add department
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Add department</DialogTitle>
+          <DialogDescription>Create a department and optionally assign its head.</DialogDescription>
+        </DialogHeader>
+        {open && (
+          <DepartmentFormPage
+            inDialog
+            onCancel={() => setOpen(false)}
+            onCreated={(department) => {
+              onCreated?.(department);
+              setOpen(false);
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

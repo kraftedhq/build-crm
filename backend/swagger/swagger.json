@@ -15,6 +15,9 @@
 					"first_name": {
 						"type": "string"
 					},
+					"generated_customer_number": {
+						"type": "string"
+					},
 					"id": {
 						"type": "string"
 					},
@@ -58,6 +61,18 @@
 					"active_personnel": {
 						"type": "integer"
 					},
+					"bids": {
+						"type": "integer"
+					},
+					"contracts": {
+						"type": "integer"
+					},
+					"customers": {
+						"type": "integer"
+					},
+					"departments": {
+						"type": "integer"
+					},
 					"deposit_required_quotations": {
 						"type": "integer"
 					},
@@ -73,6 +88,12 @@
 					"low_stock_items": {
 						"type": "integer"
 					},
+					"materials": {
+						"type": "integer"
+					},
+					"payroll": {
+						"type": "integer"
+					},
 					"pending_approval_quotations": {
 						"type": "integer"
 					},
@@ -85,10 +106,19 @@
 					"planned_activities": {
 						"type": "integer"
 					},
+					"purchase_orders": {
+						"type": "integer"
+					},
+					"requisitions": {
+						"type": "integer"
+					},
 					"stock_in": {
 						"type": "integer"
 					},
 					"stock_out": {
+						"type": "integer"
+					},
+					"suppliers": {
 						"type": "integer"
 					},
 					"warehouses": {
@@ -193,9 +223,6 @@
 					"phone": {
 						"type": "string"
 					},
-					"role": {
-						"type": "string"
-					},
 					"status": {
 						"$ref": "#/components/schemas/crm.PersonnelStatus"
 					},
@@ -208,13 +235,33 @@
 			"crm.PersonnelStatus": {
 				"enum": [
 					"ACTIVE",
-					"INACTIVE"
+					"INACTIVE",
+					"SUSPENDED",
+					"ON_LEAVE",
+					"TERMINATED"
 				],
 				"type": "string",
 				"x-enum-varnames": [
 					"PersonnelStatusACTIVE",
-					"PersonnelStatusINACTIVE"
+					"PersonnelStatusINACTIVE",
+					"PersonnelStatusSUSPENDED",
+					"PersonnelStatusONLEAVE",
+					"PersonnelStatusTERMINATED"
 				]
+			},
+			"crm.PersonnelTitle": {
+				"properties": {
+					"created_at": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"type": "object"
 			},
 			"crm.Quotation": {
 				"properties": {
@@ -640,10 +687,16 @@
 					"assigned_person": {
 						"type": "string"
 					},
+					"assigned_person_name": {
+						"type": "string"
+					},
 					"created_at": {
 						"type": "string"
 					},
 					"customer_id": {
+						"type": "string"
+					},
+					"customer_name": {
 						"type": "string"
 					},
 					"description": {
@@ -661,7 +714,13 @@
 					"in_charge": {
 						"type": "string"
 					},
+					"in_charge_name": {
+						"type": "string"
+					},
 					"notes": {
+						"type": "string"
+					},
+					"number": {
 						"type": "string"
 					},
 					"people_involved": {
@@ -669,6 +728,12 @@
 					},
 					"position": {
 						"type": "integer"
+					},
+					"project_id": {
+						"type": "string"
+					},
+					"project_name": {
+						"type": "string"
 					},
 					"stage": {
 						"$ref": "#/components/schemas/crm.WorkActivityStage"
@@ -1341,9 +1406,6 @@
 					"phone": {
 						"type": "string"
 					},
-					"role": {
-						"type": "string"
-					},
 					"status": {
 						"$ref": "#/components/schemas/crm.PersonnelStatus"
 					}
@@ -1357,6 +1419,45 @@
 					},
 					"personnel": {
 						"$ref": "#/components/schemas/crm.Personnel"
+					}
+				},
+				"required": [
+					"message"
+				],
+				"type": "object"
+			},
+			"server.personnelTitleListResponse": {
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"personnel_titles": {
+						"items": {
+							"$ref": "#/components/schemas/crm.PersonnelTitle"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"message"
+				],
+				"type": "object"
+			},
+			"server.personnelTitleRequest": {
+				"properties": {
+					"name": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"server.personnelTitleResponse": {
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"personnel_title": {
+						"$ref": "#/components/schemas/crm.PersonnelTitle"
 					}
 				},
 				"required": [
@@ -1852,10 +1953,16 @@
 					"assigned_person": {
 						"type": "string"
 					},
+					"assigned_person_name": {
+						"type": "string"
+					},
 					"created_at": {
 						"type": "string"
 					},
 					"customer_id": {
+						"type": "string"
+					},
+					"customer_name": {
 						"type": "string"
 					},
 					"description": {
@@ -1873,6 +1980,9 @@
 					"in_charge": {
 						"type": "string"
 					},
+					"in_charge_name": {
+						"type": "string"
+					},
 					"notes": {
 						"type": "string"
 					},
@@ -1884,6 +1994,12 @@
 					},
 					"position": {
 						"type": "integer"
+					},
+					"project_id": {
+						"type": "string"
+					},
+					"project_name": {
+						"type": "string"
 					},
 					"stage": {
 						"$ref": "#/components/schemas/crm.WorkActivityStage"
@@ -1911,10 +2027,10 @@
 						},
 						"type": "array"
 					},
-					"name": {
+					"id": {
 						"type": "string"
 					},
-					"number": {
+					"name": {
 						"type": "string"
 					},
 					"position": {
@@ -1941,6 +2057,28 @@
 				"required": [
 					"message"
 				],
+				"type": "object"
+			},
+			"server.workActivityColumnReorderRequest": {
+				"properties": {
+					"column_numbers": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object"
+			},
+			"server.workActivityMoveRequest": {
+				"properties": {
+					"position": {
+						"type": "integer"
+					},
+					"stage": {
+						"$ref": "#/components/schemas/crm.WorkActivityStage"
+					}
+				},
 				"type": "object"
 			},
 			"server.workActivityRequest": {
@@ -1977,6 +2115,9 @@
 					},
 					"position": {
 						"type": "integer"
+					},
+					"project_id": {
+						"type": "string"
 					},
 					"stage": {
 						"$ref": "#/components/schemas/crm.WorkActivityStage"
@@ -3848,6 +3989,106 @@
 				]
 			}
 		},
+		"/v1/personnel-titles/": {
+			"get": {
+				"description": "List personnel titles.",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.personnelTitleListResponse"
+								}
+							}
+						},
+						"description": "Personnel titles fetched"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Could not fetch personnel titles"
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					}
+				],
+				"tags": [
+					"Personnel Titles"
+				]
+			},
+			"post": {
+				"description": "Create a personnel title.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.personnelTitleRequest"
+							}
+						}
+					},
+					"description": "Personnel title",
+					"required": true,
+					"x-originalParamName": "title"
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.personnelTitleResponse"
+								}
+							}
+						},
+						"description": "Personnel title created"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Invalid request body"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Personnel title already exists"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Could not create personnel title"
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					}
+				],
+				"tags": [
+					"Personnel Titles"
+				]
+			}
+		},
 		"/v1/personnel/": {
 			"get": {
 				"description": "List personnel with pagination.",
@@ -4314,6 +4555,88 @@
 							}
 						},
 						"description": "Could not create quotation"
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					}
+				],
+				"tags": [
+					"Quotations"
+				]
+			}
+		},
+		"/v1/quotations/customers/{reference}": {
+			"get": {
+				"description": "List quotations for a customer with pagination.",
+				"parameters": [
+					{
+						"description": "Customer reference",
+						"in": "path",
+						"name": "reference",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"description": "Page number",
+						"in": "query",
+						"name": "page",
+						"schema": {
+							"type": "integer"
+						}
+					},
+					{
+						"description": "Items per page",
+						"in": "query",
+						"name": "per_page",
+						"schema": {
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.quotationListResponse"
+								}
+							}
+						},
+						"description": "Customer quotations fetched"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Invalid customer id"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Could not fetch quotations"
 					}
 				},
 				"security": [
@@ -5481,6 +5804,151 @@
 							}
 						},
 						"description": "Could not fetch work activity board"
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					}
+				],
+				"tags": [
+					"Work Activities"
+				]
+			}
+		},
+		"/v1/work-activities/board/columns/reorder": {
+			"patch": {
+				"description": "Reorder work activity board columns.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.workActivityColumnReorderRequest"
+							}
+						}
+					},
+					"description": "New column order",
+					"required": true,
+					"x-originalParamName": "reorder"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Work activity board columns reordered"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Invalid request body"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Unauthorized"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Could not reorder work activity board columns"
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					}
+				],
+				"tags": [
+					"Work Activities"
+				]
+			}
+		},
+		"/v1/work-activities/board/{reference}/move": {
+			"patch": {
+				"description": "Move a work activity to a board column and position.",
+				"parameters": [
+					{
+						"description": "Work activity ID",
+						"in": "path",
+						"name": "reference",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/server.workActivityMoveRequest"
+							}
+						}
+					},
+					"description": "Target stage and position",
+					"required": true,
+					"x-originalParamName": "move"
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.workActivityResponse"
+								}
+							}
+						},
+						"description": "Work activity moved"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Invalid move request"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Work activity not found"
+					},
+					"500": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/server.APIStatus"
+								}
+							}
+						},
+						"description": "Could not move work activity"
 					}
 				},
 				"security": [

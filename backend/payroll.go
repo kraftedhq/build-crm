@@ -18,8 +18,8 @@ type PayrollStatus string
 
 type Payroll struct {
 	ID            uuid.UUID     `json:"id"            bun:"type:uuid,default:uuid_generate_v4(),pk"`
-	TenantID      string        `json:"tenant_id"     bun:"tenant_id,notnull,type:varchar(36)"`
 	PersonnelID   uuid.UUID     `json:"personnel_id"  bun:"personnel_id,notnull,type:uuid"`
+	Personnel     *Personnel    `json:"personnel"     bun:"rel:belongs-to,join:personnel_id=id"`
 	PeriodStart   time.Time     `json:"period_start"  bun:"period_start,notnull,type:date"`
 	PeriodEnd     time.Time     `json:"period_end"    bun:"period_end,notnull,type:date"`
 	Status        PayrollStatus `json:"status"        bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
@@ -39,7 +39,6 @@ type Payroll struct {
 
 type FindPayrollOptions struct {
 	ID          uuid.UUID
-	TenantID    string
 	PersonnelID uuid.UUID
 	Status      PayrollStatus
 	Paginator   Paginator

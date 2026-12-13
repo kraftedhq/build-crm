@@ -1,0 +1,1 @@
+ALTER TABLE personnel ADD COLUMN role VARCHAR(100);

@@ -40,9 +40,9 @@ const roles: Array<{ value: ManagedUserRole; label: string }> = [
 ];
 
 const statuses: Array<{ value: ManagedUserStatus; label: string }> = [
-  { value: "ACTIVE", label: "Active" },
-  { value: "INACTIVE", label: "Inactive" },
-  { value: "PENDING", label: "Pending" }
+  { value: "ACTIVE", label: "ACTIVE" },
+  { value: "INACTIVE", label: "INACTIVE" },
+  { value: "PENDING", label: "PENDING" }
 ];
 
 export function UserManagementLayout() {

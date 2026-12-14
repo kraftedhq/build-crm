@@ -193,6 +193,7 @@ func setUpRoutes(
 		movements:   resources.StockMovement,
 		materials:   resources.Material,
 		warehouses:  resources.Warehouse,
+		projects:    resources.Project,
 	}
 	requisition := &requisitionHandler{
 		repo: resources.Requisition,
@@ -461,12 +462,24 @@ func setUpRoutes(
 
 			r.Route("/inventory", func(r chi.Router) {
 				r.Get("/", WrapCRMHTTPHandler(logger, inventory.listItems, cfg, "Inventory.list"))
+				r.Post("/items", WrapCRMHTTPHandler(logger, inventory.createItem, cfg, "Inventory.create"))
 				r.Get("/warehouses", WrapCRMHTTPHandler(logger, inventory.listWarehouses, cfg, "Inventory.warehouses"))
+				r.Post(
+					"/movements",
+					WrapCRMHTTPHandler(logger, inventory.createMovement, cfg, "Inventory.createMovement"),
+				)
 				r.Get("/movements", WrapCRMHTTPHandler(logger, inventory.listMovements, cfg, "Inventory.movements"))
+				r.Post(
+					"/allocations",
+					WrapCRMHTTPHandler(logger, inventory.createAllocation, cfg, "Inventory.createAllocation"),
+				)
 				r.Get(
 					"/allocations",
 					WrapCRMHTTPHandler(logger, inventory.listAllocations, cfg, "Inventory.allocations"),
 				)
+				r.Get("/{reference}", WrapCRMHTTPHandler(logger, inventory.listItem, cfg, "Inventory.get"))
+				r.Patch("/{reference}", WrapCRMHTTPHandler(logger, inventory.updateItem, cfg, "Inventory.update"))
+				r.Delete("/{reference}", WrapCRMHTTPHandler(logger, inventory.deleteItem, cfg, "Inventory.delete"))
 			})
 
 			r.Route("/requisitions", func(r chi.Router) {

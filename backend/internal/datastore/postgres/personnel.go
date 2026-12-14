@@ -4,17 +4,22 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
 	"github.com/uptrace/bun"
 )
 
-type personnelRepo struct{ inner *bun.DB }
+type personnelRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
 func NewPersonnelRepository(db *bun.DB) crm.PersonnelRepository {
-	return &personnelRepo{inner: db}
+	return &personnelRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *personnelRepo) Create(
@@ -24,7 +29,24 @@ func (r *personnelRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(personnel).Returning("*").Exec(ctx)
+	sequence, err := r.codeSequence.NextPersonnelCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	genderCode := "X"
+
+	gender := strings.ToUpper(strings.TrimSpace(personnel.Gender))
+	switch gender {
+	case "MALE", "M":
+		genderCode = "M"
+	case "FEMALE", "F":
+		genderCode = "F"
+	}
+
+	personnel.Number = fmt.Sprintf("%s-%d-%s", genderCode, time.Now().UTC().Year(), sequence)
+
+	_, err = r.inner.NewInsert().Model(personnel).Returning("*").Exec(ctx)
 	if err != nil {
 		if crm.IsDuplicateUniqueError(err) {
 			return nil, crm.ErrPersonnelExists
@@ -145,6 +167,42 @@ func (r *personnelRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	defer cancel()
 
 	_, err := r.inner.NewDelete().Model((*crm.Personnel)(nil)).Where("id = ?", id).Exec(ctx)
+
+	return err
+}
+
+func (r *personnelRepo) NextID(ctx context.Context) (uuid.UUID, error) {
+	ctx, cancel := withContext(ctx)
+	defer cancel()
+
+	var id uuid.UUID
+
+	err := r.inner.NewSelect().
+		Model((*crm.Personnel)(nil)).
+		Order("id DESC").
+		Limit(1).
+		Column("id").
+		Scan(ctx, &id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return uuid.New(), nil
+		}
+
+		return uuid.Nil, err
+	}
+
+	return id, nil
+}
+
+func (r *personnelRepo) UpdateLastSeen(ctx context.Context, id uuid.UUID) error {
+	ctx, cancel := withContext(ctx)
+	defer cancel()
+
+	_, err := r.inner.NewUpdate().
+		Model((*crm.Personnel)(nil)).
+		Set("last_seen = ?", time.Now()).
+		Where("id = ?", id).
+		Exec(ctx)
 
 	return err
 }

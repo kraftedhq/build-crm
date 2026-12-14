@@ -326,7 +326,7 @@ export function QuotationCreatePage() {
     try {
       await createQuotation.mutateAsync(payload);
       notifySuccess("Quotation created");
-      await navigate({ to: "/dashboard/quotations" });
+      form.reset();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Quotation could not be created");
     }

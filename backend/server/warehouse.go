@@ -30,10 +30,6 @@ func (r *warehouseRequest) Validate() error {
 		return err
 	}
 
-	if err := validateRequired("warehouse location", r.Location); err != nil {
-		return err
-	}
-
 	if r.TotalSquareMetres < 0 {
 		return errors.New("total square metres cannot be negative")
 	}

@@ -153,12 +153,12 @@ export interface InventoryPayload {
 export type StockMovementType = "IN" | "OUT";
 
 export interface StockMovement {
+  number: string;
   movement_date: string;
   material_name: string;
   warehouse_name: string;
   movement_type: StockMovementType;
   quantity: number;
-  reference?: string;
   notes?: string;
 }
 
@@ -167,7 +167,6 @@ export interface StockMovementPayload {
   warehouse_id: string;
   movement_type: StockMovementType;
   quantity: number;
-  reference: string;
   notes: string;
 }
 
@@ -246,7 +245,8 @@ export interface QuotationPayload {
 }
 
 export interface ProjectAllocation {
-  project_number: string;
+  project_id: string;
+  project_name: string;
   material_name: string;
   warehouse_name: string;
   quantity: number;
@@ -346,6 +346,7 @@ export interface PersonnelTitle {
 
 export interface Personnel {
   id: string;
+  number: string;
   name: string;
   email: string;
   phone: string;
@@ -392,6 +393,15 @@ export interface UpdateManagedUserPayload {
 
 export type RequisitionStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "COMPLETED";
 
+export interface RequisitionItem {
+  kind: "item" | "header" | "subtotal";
+  description: string;
+  quantity: number;
+  unit_price: number;
+  tax_rate: number;
+  unit_of_measure: string;
+}
+
 export interface Requisition {
   id: string;
   tenant_id?: string;
@@ -408,6 +418,7 @@ export interface Requisition {
   submitted_at?: string;
   approved_at?: string;
   notes?: string;
+  items: RequisitionItem[];
   created_at?: string;
   updated_at?: string;
 }

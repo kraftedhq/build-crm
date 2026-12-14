@@ -1,11 +1,15 @@
-import { type SubmitEvent, useRef, useState } from "react";
+import { type SubmitEvent, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { Eye, Pencil, Search, Trash2, UserPlus } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,6 +28,7 @@ import { useAuth } from "@/hooks/use-auth";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
+import { inviteUserSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type {
@@ -177,29 +182,26 @@ export function UsersPage() {
 }
 
 function InviteUserForm({ onInvited }: { onInvited: () => void }) {
-  const formRef = useRef<HTMLFormElement>(null);
-  const [role, setRole] = useState<ManagedUserRole>("STAFF");
-  const inviteUser = usePostRequest({ url: "users/invite", queryKey: "users" });
+  type InviteUserInput = z.input<typeof inviteUserSchema>;
+  type InviteUserValues = z.output<typeof inviteUserSchema>;
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const payload: InviteUserPayload = {
-      first_name: String(formData.get("first_name") ?? "").trim(),
-      other_name: String(formData.get("other_name") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim(),
-      telephone: String(formData.get("telephone") ?? "").trim(),
-      role
-    };
-    void sendInvite(payload);
-  }
+  const inviteUser = usePostRequest({ url: "auth/account/invite", queryKey: "users" });
+  const form = useForm<InviteUserInput, unknown, InviteUserValues>({
+    resolver: zodResolver(inviteUserSchema),
+    defaultValues: {
+      first_name: "",
+      other_name: "",
+      email: "",
+      telephone: "",
+      role: "STAFF"
+    }
+  });
 
-  async function sendInvite(payload: InviteUserPayload) {
+  async function submit(payload: InviteUserValues) {
     try {
-      await inviteUser.mutateAsync(payload);
+      await inviteUser.mutateAsync(payload as InviteUserPayload);
       notifySuccess("Invitation sent");
-      formRef.current?.reset();
-      setRole("STAFF");
+      form.reset();
       onInvited();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Invitation could not be sent");
@@ -207,59 +209,106 @@ function InviteUserForm({ onInvited }: { onInvited: () => void }) {
   }
 
   return (
-    <form ref={formRef} className="flex flex-1 flex-col gap-5 px-4" onSubmit={submit}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="invite-first-name">
-            First name <span className="text-destructive">*</span>
-          </Label>
-          <Input id="invite-first-name" name="first_name" required autoComplete="given-name" />
+    <Form {...form}>
+      <form noValidate className="flex flex-1 flex-col gap-5 px-4" onSubmit={form.handleSubmit(submit)}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="first_name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  First name <span className="text-destructive">*</span>
+                </FormLabel>
+                <FormControl>
+                  <Input {...field} autoComplete="given-name" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="other_name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  Last name <span className="text-destructive">*</span>
+                </FormLabel>
+                <FormControl>
+                  <Input {...field} autoComplete="family-name" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem className="sm:col-span-2">
+                <FormLabel>
+                  Email <span className="text-destructive">*</span>
+                </FormLabel>
+                <FormControl>
+                  <Input {...field} type="email" autoComplete="email" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="telephone"
+            render={({ field }) => (
+              <FormItem className="sm:col-span-2">
+                <FormLabel>Telephone</FormLabel>
+                <FormControl>
+                  <Input {...field} type="tel" autoComplete="tel" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="role"
+            render={({ field }) => (
+              <FormItem className="sm:col-span-2">
+                <FormLabel>
+                  Role <span className="text-destructive">*</span>
+                </FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {roles.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="invite-last-name">
-            Last name <span className="text-destructive">*</span>
-          </Label>
-          <Input id="invite-last-name" name="other_name" required autoComplete="family-name" />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="invite-email">
-            Email <span className="text-destructive">*</span>
-          </Label>
-          <Input id="invite-email" name="email" type="email" required autoComplete="email" />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="invite-telephone">Telephone</Label>
-          <Input id="invite-telephone" name="telephone" type="tel" autoComplete="tel" />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="invite-role">
-            Role <span className="text-destructive">*</span>
-          </Label>
-          <Select name="role" value={role} onValueChange={(value) => setRole(value as ManagedUserRole)} required>
-            <SelectTrigger id="invite-role" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {roles.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <SheetFooter className="px-0">
-        <Button type="submit" disabled={inviteUser.isPending}>
-          {inviteUser.isPending ? "Sending invitation..." : "Send invitation"}
-        </Button>
-        <SheetClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
+        <SheetFooter className="px-0">
+          <Button type="submit" disabled={inviteUser.isPending || form.formState.isSubmitting}>
+            {inviteUser.isPending || form.formState.isSubmitting ? "Sending invitation..." : "Send invitation"}
           </Button>
-        </SheetClose>
-      </SheetFooter>
-    </form>
+          <SheetClose asChild>
+            <Button type="button" variant="outline">
+              Cancel
+            </Button>
+          </SheetClose>
+        </SheetFooter>
+      </form>
+    </Form>
   );
 }
 

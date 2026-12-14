@@ -29,6 +29,7 @@ type requisitionRequest struct {
 	SubmittedAt  string                `json:"submitted_at"`
 	ApprovedAt   string                `json:"approved_at"`
 	Notes        string                `json:"notes"`
+	Items        []crm.RequisitionItem `json:"items"`
 
 	requiredDate *time.Time
 	submittedAt  *time.Time
@@ -50,6 +51,48 @@ func (r *requisitionRequest) Validate() error {
 		return err
 	}
 
+	if len(r.Items) == 0 {
+		return crm.CRMError("at least one requisition item is required")
+	}
+
+	for i := range r.Items {
+		item := &r.Items[i]
+		item.Kind = strings.ToLower(strings.TrimSpace(item.Kind))
+		item.Description = sanitizeText(item.Description)
+
+		item.UnitOfMeasure = sanitizeText(item.UnitOfMeasure)
+		switch item.Kind {
+		case "item":
+			if err := validateRequired("requisition item description", item.Description); err != nil {
+				return err
+			}
+
+			if item.Quantity <= 0 {
+				return crm.CRMError("requisition item quantity must be greater than zero")
+			}
+
+			if item.UnitPrice < 0 || item.TaxRate < 0 || item.TaxRate > 100 {
+				return crm.CRMError("requisition item rate or tax is invalid")
+			}
+
+			if err := validateRequired("requisition item unit", item.UnitOfMeasure); err != nil {
+				return err
+			}
+		case "header":
+			if err := validateRequired("requisition header", item.Description); err != nil {
+				return err
+			}
+		case "subtotal":
+			item.Description = "Subtotal"
+		default:
+			return crm.CRMError("requisition item kind is invalid")
+		}
+	}
+
+	if !hasRequisitionItem(r.Items) {
+		return crm.CRMError("at least one requisition item is required")
+	}
+
 	if !r.Status.IsValid() {
 		return crm.ErrInvalidRequisitionStatus
 	}
@@ -69,6 +112,16 @@ func (r *requisitionRequest) Validate() error {
 	}
 
 	return nil
+}
+
+func hasRequisitionItem(items []crm.RequisitionItem) bool {
+	for _, item := range items {
+		if item.Kind == "item" {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (h *requisitionHandler) listAll(
@@ -153,6 +206,7 @@ func (h *requisitionHandler) create(
 		SubmittedAt:  req.submittedAt,
 		ApprovedAt:   req.approvedAt,
 		Notes:        req.Notes,
+		Items:        req.Items,
 	}
 
 	created, err := h.repo.Create(ctx, item)
@@ -234,6 +288,7 @@ func (h *requisitionHandler) update(
 		SubmittedAt:  req.submittedAt,
 		ApprovedAt:   req.approvedAt,
 		Notes:        req.Notes,
+		Items:        req.Items,
 	}
 
 	updated, err := h.repo.Update(ctx, item)

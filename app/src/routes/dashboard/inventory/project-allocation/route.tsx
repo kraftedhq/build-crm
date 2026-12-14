@@ -1,4 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import { ProjectAllocationsPage } from "@/features/inventory/project-allocations";
 
-export const Route = createFileRoute("/dashboard/inventory/project-allocation")({ component: ProjectAllocationsPage });
+function ProjectAllocationRouteLayout() {
+  const { pathname } = useLocation();
+
+  return pathname === "/dashboard/inventory/project-allocation" ||
+    pathname === "/dashboard/inventory/project-allocation/" ? (
+    <ProjectAllocationsPage />
+  ) : (
+    <Outlet />
+  );
+}
+
+export const Route = createFileRoute("/dashboard/inventory/project-allocation")({
+  component: ProjectAllocationRouteLayout
+});

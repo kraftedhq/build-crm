@@ -40,7 +40,7 @@ export function ProjectAllocationsPage() {
               cell: (allocation) =>
                 allocation.allocation_date ? new Date(allocation.allocation_date).toLocaleDateString() : "—"
             },
-            { header: "Project", accessor: "project_number", cell: (allocation) => allocation.project_number },
+            { header: "Project", accessor: "project_name", cell: (allocation) => allocation.project_name },
             { header: "Material", accessor: "material_name", cell: (allocation) => allocation.material_name },
             { header: "Warehouse", accessor: "warehouse_name", cell: (allocation) => allocation.warehouse_name },
             {

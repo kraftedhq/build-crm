@@ -2,16 +2,20 @@ package postgres
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
 	"github.com/uptrace/bun"
 )
 
-type stockMovementRepo struct{ inner *bun.DB }
+type stockMovementRepo struct {
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
+}
 
 func NewStockMovementRepository(db *bun.DB) crm.StockMovementRepository {
-	return &stockMovementRepo{inner: db}
+	return &stockMovementRepo{inner: db, codeSequence: NewCodeSequenceRepository(db)}
 }
 
 func (r *stockMovementRepo) Create(
@@ -21,8 +25,64 @@ func (r *stockMovementRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(movement).Returning("*").Exec(ctx)
+	if movement.Number == "" {
+		number, err := r.codeSequence.NextStockMovementCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		movement.Number = number
+	}
+
+	tx, err := r.inner.BeginTx(ctx, nil)
 	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	switch movement.MovementType {
+	case "IN":
+		item := &crm.InventoryItem{
+			MaterialID:  movement.MaterialID,
+			WarehouseID: movement.WarehouseID,
+			Quantity:    movement.Quantity,
+		}
+		_, err = tx.NewInsert().
+			Model(item).
+			ModelTableExpr("inventory_items AS existing").
+			On("CONFLICT (material_id, warehouse_id) DO UPDATE").
+			Set("quantity = existing.quantity + EXCLUDED.quantity").
+			Set("deleted_at = NULL").
+			Set("updated_at = CURRENT_TIMESTAMP").
+			Exec(ctx)
+	case "OUT":
+		result, updateErr := tx.NewUpdate().
+			Model((*crm.InventoryItem)(nil)).
+			Set("quantity = quantity - ?", movement.Quantity).
+			Set("updated_at = CURRENT_TIMESTAMP").
+			Where("material_id = ? AND warehouse_id = ? AND deleted_at IS NULL AND quantity >= ?",
+				movement.MaterialID, movement.WarehouseID, movement.Quantity).
+			Exec(ctx)
+		if updateErr != nil {
+			return nil, updateErr
+		}
+
+		if count, _ := result.RowsAffected(); count == 0 {
+			return nil, errors.New("insufficient inventory quantity")
+		}
+	default:
+		return nil, errors.New("movement type must be IN or OUT")
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := tx.NewInsert().Model(movement).Returning("*").Exec(ctx); err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 

@@ -1,21 +1,16 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
-import usePatchRequest from "@/hooks/use-patch-request";
-import usePostRequest from "@/hooks/use-post-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
-import type { InventoryItem, InventoryPayload, MaterialOption, Warehouse } from "@/types";
+import type { InventoryItem } from "@/types";
 
 const PAGE_SIZE = 20;
 
@@ -123,156 +118,4 @@ export function WarehouseInventoryPage() {
       </section>
     </FeatureLayout>
   );
-}
-
-export function InventoryItemFormPage({ id }: { id?: string }) {
-  const editing = Boolean(id);
-  const navigate = useNavigate();
-  const {
-    data: itemData,
-    isLoading: itemLoading,
-    isError: itemError
-  } = useGetRequest<InventoryItem>(id ? `inventory/${id}` : "", `inventory-item-${id}`, {
-    id,
-    enabled: editing
-  });
-  const {
-    data: materialData,
-    isLoading: materialsLoading,
-    isError: materialsError
-  } = useGetRequest<MaterialOption[]>("material-prices", "inventory-material-options");
-  const {
-    data: warehouseData,
-    isLoading: warehousesLoading,
-    isError: warehousesError
-  } = useGetRequest<Warehouse[]>("inventory/warehouses", "warehouses");
-  const createItem = usePostRequest({ url: "inventory/items", queryKey: "inventory" });
-  const updateItem = usePatchRequest<InventoryPayload>({ url: `inventory/${id}`, queryKey: "inventory" });
-
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const payload: InventoryPayload = {
-      material_number: String(formData.get("material_number") ?? ""),
-      warehouse_number: String(formData.get("warehouse_number") ?? ""),
-      quantity: Number(formData.get("quantity")),
-      reorder_level: Number(formData.get("reorder_level"))
-    };
-    void saveItem(payload);
-  }
-
-  async function saveItem(payload: InventoryPayload) {
-    try {
-      if (id) {
-        await updateItem.mutateAsync(payload);
-        notifySuccess("Inventory item updated");
-      } else {
-        await createItem.mutateAsync(payload);
-        notifySuccess("Inventory item created");
-      }
-      await navigate({ to: "/dashboard/inventory/warehouse" });
-    } catch (error) {
-      notifyError(error instanceof Error ? error.message : "Inventory item could not be saved");
-    }
-  }
-
-  if (editing && itemLoading) return <p className="text-muted-foreground text-sm">Loading inventory item...</p>;
-  if (editing && (itemError || !itemData?.data))
-    return <p className="text-destructive text-sm">Could not load this inventory item.</p>;
-
-  const item = itemData?.data;
-  const formDisabled =
-    materialsLoading ||
-    warehousesLoading ||
-    materialsError ||
-    warehousesError ||
-    createItem.isPending ||
-    updateItem.isPending;
-  return (
-    <section className="max-w-3xl space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">{editing ? "Edit inventory item" : "Add inventory item"}</h1>
-      </header>
-      {(materialsError || warehousesError) && (
-        <p className="text-destructive text-sm">Materials or warehouses could not be loaded.</p>
-      )}
-      <form key={id ?? "new-inventory-item"} className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-        <div className="space-y-1.5">
-          <Label htmlFor="material_number">
-            Material <span className="text-destructive">*</span>
-          </Label>
-          <Select name="material_number" required defaultValue={item?.material_number}>
-            <SelectTrigger id="material_number" className="w-full">
-              <SelectValue placeholder="Select material" />
-            </SelectTrigger>
-            <SelectContent>
-              {(materialData?.data ?? []).map((material) => (
-                <SelectItem key={material.id} value={material.id}>
-                  {material.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="warehouse_number">
-            Warehouse <span className="text-destructive">*</span>
-          </Label>
-          <Select name="warehouse_number" required defaultValue={item?.warehouse_number}>
-            <SelectTrigger id="warehouse_number" className="w-full">
-              <SelectValue placeholder="Select warehouse" />
-            </SelectTrigger>
-            <SelectContent>
-              {(warehouseData?.data ?? []).map((warehouse) => (
-                <SelectItem key={warehouse.id} value={warehouse.id}>
-                  {warehouse.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="quantity">
-            {editing ? "Quantity" : "Opening quantity"} <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="quantity"
-            name="quantity"
-            type="number"
-            required
-            min="0"
-            step="0.01"
-            defaultValue={item?.quantity ?? 0}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="reorder_level">
-            Reorder level <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="reorder_level"
-            name="reorder_level"
-            type="number"
-            required
-            min="0"
-            step="0.01"
-            defaultValue={item?.reorder_level ?? 0}
-          />
-        </div>
-        <div className="flex items-end gap-2 sm:col-span-2">
-          <Button type="submit" disabled={Boolean(formDisabled)}>
-            {editing ? "Save changes" : "Create inventory item"}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => navigate({ to: "/dashboard/inventory/warehouse" })}>
-            Cancel
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
-}
-
-export function InventoryItemEditPage() {
-  const { id } = useParams({ from: "/dashboard/inventory/warehouse/edit/$id" });
-  return <InventoryItemFormPage id={id} />;
 }

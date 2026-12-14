@@ -81,6 +81,7 @@ export function PersonnelPage() {
           errorMessage="Could not load personnel."
           emptyMessage="No personnel found. Add people to assign them to work activities."
           columns={[
+            { header: "No", accessor: "number", cell: (person) => person.number },
             { header: "Name", accessor: "name", cell: (person) => person.name },
             { header: "Job title", accessor: "job_title", cell: (person) => person.job_title || "—" },
             { header: "Department", accessor: "department", cell: (person) => person.department || "—" },

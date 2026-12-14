@@ -535,9 +535,12 @@ func (a *authHandler) sendVerificationEmail(user *crm.User, logger *zap.Logger) 
 type inviteUserRequest struct {
 	GenericRequest
 
-	Email    crm.Email `json:"email"`
-	FullName string    `json:"full_name"`
-	Role     string    `json:"role"`
+	Email     crm.Email `json:"email"`
+	FullName  string    `json:"full_name"`
+	FirstName string    `json:"first_name"`
+	OtherName string    `json:"other_name"`
+	Telephone string    `json:"telephone"`
+	Role      string    `json:"role"`
 }
 
 func (ir *inviteUserRequest) Validate() error {
@@ -552,6 +555,11 @@ func (ir *inviteUserRequest) Validate() error {
 
 	if util.IsStringEmpty(ir.Role) {
 		return errors.New("role is required")
+	}
+
+	ir.FullName = strings.TrimSpace(ir.FullName)
+	if util.IsStringEmpty(ir.FullName) {
+		ir.FullName = strings.TrimSpace(ir.FirstName + " " + ir.OtherName)
 	}
 
 	if util.IsStringEmpty(ir.FullName) {
@@ -605,10 +613,16 @@ func (a *authHandler) inviteUserByEmail(ctx context.Context,
 		), StatusFailed
 	}
 
+	phoneNumbers := []string{}
+	if telephone := strings.TrimSpace(req.Telephone); telephone != "" {
+		phoneNumbers = []string{telephone}
+	}
+
 	user := &crm.User{
-		Email:    req.Email,
-		FullName: req.FullName,
-		Status:   crm.UserStatusPending,
+		Email:       req.Email,
+		FullName:    req.FullName,
+		PhoneNumber: phoneNumbers,
+		Status:      crm.UserStatusPending,
 		Metadata: &crm.UserMetadata{
 			UserRole: crm.RoleName(req.Role),
 		},

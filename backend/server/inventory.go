@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/render"
@@ -18,6 +20,7 @@ type inventoryHandler struct {
 	movements   crm.StockMovementRepository
 	materials   crm.MaterialRepository
 	warehouses  crm.WarehouseRepository
+	projects    crm.ProjectRepository
 }
 
 type inventoryItemData struct {
@@ -40,12 +43,12 @@ type inventoryWarehouseData struct {
 
 type inventoryMovementData struct {
 	ID            uuid.UUID `json:"id"`
+	Number        string    `json:"number"`
 	MovementDate  time.Time `json:"movement_date"`
 	MaterialName  string    `json:"material_name"`
 	WarehouseName string    `json:"warehouse_name"`
 	MovementType  string    `json:"movement_type"`
 	Quantity      float64   `json:"quantity"`
-	Reference     string    `json:"reference"`
 	Notes         string    `json:"notes"`
 }
 
@@ -59,6 +62,331 @@ type inventoryAllocationData struct {
 	Quantity       float64   `json:"quantity"`
 	Status         string    `json:"status"`
 	AllocationDate time.Time `json:"allocation_date"`
+	ProjectName    string    `json:"project_name"`
+}
+
+type inventoryItemRequest struct {
+	GenericRequest
+	MaterialNumber  string  `json:"material_number"`
+	WarehouseNumber string  `json:"warehouse_number"`
+	Quantity        float64 `json:"quantity"`
+	ReorderLevel    float64 `json:"reorder_level"`
+
+	materialID  uuid.UUID
+	warehouseID uuid.UUID
+}
+
+func (r *inventoryItemRequest) Validate() error {
+	materialID, err := uuid.Parse(strings.TrimSpace(r.MaterialNumber))
+	if err != nil {
+		return errors.New("material number must be a valid UUID")
+	}
+
+	warehouseID, err := uuid.Parse(strings.TrimSpace(r.WarehouseNumber))
+	if err != nil {
+		return errors.New("warehouse number must be a valid UUID")
+	}
+
+	if r.Quantity < 0 {
+		return errors.New("quantity cannot be negative")
+	}
+
+	if r.ReorderLevel < 0 {
+		return errors.New("reorder level cannot be negative")
+	}
+
+	r.materialID = materialID
+	r.warehouseID = warehouseID
+
+	return nil
+}
+
+type stockMovementRequest struct {
+	GenericRequest
+	MaterialID   string  `json:"material_id"`
+	WarehouseID  string  `json:"warehouse_id"`
+	MovementType string  `json:"movement_type"`
+	Quantity     float64 `json:"quantity"`
+	Notes        string  `json:"notes"`
+
+	materialID  uuid.UUID
+	warehouseID uuid.UUID
+}
+
+func (r *stockMovementRequest) Validate() error {
+	materialID, err := uuid.Parse(strings.TrimSpace(r.MaterialID))
+	if err != nil {
+		return errors.New("material id must be a valid UUID")
+	}
+
+	warehouseID, err := uuid.Parse(strings.TrimSpace(r.WarehouseID))
+	if err != nil {
+		return errors.New("warehouse id must be a valid UUID")
+	}
+
+	r.MovementType = strings.ToUpper(strings.TrimSpace(r.MovementType))
+	if r.MovementType != "IN" && r.MovementType != "OUT" {
+		return errors.New("movement type must be IN or OUT")
+	}
+
+	if r.Quantity <= 0 {
+		return errors.New("quantity must be greater than zero")
+	}
+
+	r.Notes = sanitizeText(r.Notes)
+	if len(r.Notes) > 500 {
+		return errors.New("notes exceed the maximum length")
+	}
+
+	r.materialID = materialID
+	r.warehouseID = warehouseID
+
+	return nil
+}
+
+type materialAllocationRequest struct {
+	GenericRequest
+	ProjectID   string  `json:"project_id"`
+	MaterialID  string  `json:"material_id"`
+	WarehouseID string  `json:"warehouse_id"`
+	Quantity    float64 `json:"quantity"`
+
+	projectID   uuid.UUID
+	materialID  uuid.UUID
+	warehouseID uuid.UUID
+}
+
+func (r *materialAllocationRequest) Validate() error {
+	var err error
+	if r.projectID, err = uuid.Parse(strings.TrimSpace(r.ProjectID)); err != nil {
+		return errors.New("project id must be a valid UUID")
+	}
+
+	if r.materialID, err = uuid.Parse(strings.TrimSpace(r.MaterialID)); err != nil {
+		return errors.New("material id must be a valid UUID")
+	}
+
+	if r.warehouseID, err = uuid.Parse(strings.TrimSpace(r.WarehouseID)); err != nil {
+		return errors.New("warehouse id must be a valid UUID")
+	}
+
+	if r.Quantity <= 0 {
+		return errors.New("quantity must be greater than zero")
+	}
+
+	return nil
+}
+
+func (h *inventoryHandler) createItem(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	req := new(inventoryItemRequest)
+	if err := render.Bind(r, req); err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	item, err := h.items.Create(ctx, &crm.InventoryItem{
+		MaterialID: req.materialID, WarehouseID: req.warehouseID,
+		Quantity: req.Quantity, ReorderLevel: req.ReorderLevel,
+	})
+	if err != nil {
+		logger.Error("could not create inventory item", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not create inventory item"), StatusFailed
+	}
+
+	data, err := h.itemData(ctx, item)
+	if err != nil {
+		logger.Error("could not load inventory item references", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch inventory item"), StatusFailed
+	}
+
+	return inventoryItemResponse{
+		Data:      data,
+		APIStatus: newAPIStatus(http.StatusCreated, "inventory item created"),
+	}, StatusSuccess
+}
+
+func (h *inventoryHandler) listItem(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	id, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid inventory item id"), StatusFailed
+	}
+
+	item, err := h.items.List(ctx, id)
+	if err != nil {
+		return newAPIStatus(http.StatusNotFound, "inventory item not found"), StatusFailed
+	}
+
+	data, err := h.itemData(ctx, item)
+	if err != nil {
+		logger.Error("could not load inventory item references", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch inventory item"), StatusFailed
+	}
+
+	return inventoryItemResponse{
+		Data:      data,
+		APIStatus: newAPIStatus(http.StatusOK, "inventory item fetched"),
+	}, StatusSuccess
+}
+
+func (h *inventoryHandler) updateItem(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	id, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid inventory item id"), StatusFailed
+	}
+
+	req := new(inventoryItemRequest)
+	if err := render.Bind(r, req); err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	if _, err := h.items.List(ctx, id); err != nil {
+		return newAPIStatus(http.StatusNotFound, "inventory item not found"), StatusFailed
+	}
+
+	item, err := h.items.Update(ctx, &crm.InventoryItem{
+		ID: id, MaterialID: req.materialID, WarehouseID: req.warehouseID,
+		Quantity: req.Quantity, ReorderLevel: req.ReorderLevel,
+	})
+	if err != nil {
+		logger.Error("could not update inventory item", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not update inventory item"), StatusFailed
+	}
+
+	data, err := h.itemData(ctx, item)
+	if err != nil {
+		logger.Error("could not load inventory item references", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not fetch inventory item"), StatusFailed
+	}
+
+	return inventoryItemResponse{
+		Data:      data,
+		APIStatus: newAPIStatus(http.StatusOK, "inventory item updated"),
+	}, StatusSuccess
+}
+
+func (h *inventoryHandler) deleteItem(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	id, err := parseResourceID(r)
+	if err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid inventory item id"), StatusFailed
+	}
+
+	if _, err := h.items.List(ctx, id); err != nil {
+		return newAPIStatus(http.StatusNotFound, "inventory item not found"), StatusFailed
+	}
+
+	if err := h.items.Delete(ctx, id); err != nil {
+		logger.Error("could not delete inventory item", zap.Error(err))
+		return newAPIStatus(http.StatusInternalServerError, "could not delete inventory item"), StatusFailed
+	}
+
+	return deletedAPIResponse{APIStatus: newAPIStatus(http.StatusOK, "inventory item deleted")}, StatusSuccess
+}
+
+func (h *inventoryHandler) createMovement(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	req := new(stockMovementRequest)
+	if err := render.Bind(r, req); err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	movement, err := h.movements.Create(ctx, &crm.StockMovement{
+		MaterialID: req.materialID, WarehouseID: req.warehouseID, MovementType: req.MovementType,
+		Quantity: req.Quantity, Notes: req.Notes, MovementDate: time.Now(),
+	})
+	if err != nil {
+		logger.Error("could not record stock movement", zap.Error(err))
+		return newAPIStatus(http.StatusConflict, err.Error()), StatusFailed
+	}
+
+	return stockMovementResponse{
+		Data:      movement,
+		APIStatus: newAPIStatus(http.StatusCreated, "stock movement recorded"),
+	}, StatusSuccess
+}
+
+func (h *inventoryHandler) createAllocation(
+	ctx context.Context,
+	_ trace.Span,
+	logger *zap.Logger,
+	_ http.ResponseWriter,
+	r *http.Request,
+) (render.Renderer, Status) {
+	req := new(materialAllocationRequest)
+	if err := render.Bind(r, req); err != nil {
+		return newAPIStatus(http.StatusBadRequest, "invalid request body"), StatusFailed
+	}
+
+	if err := req.Validate(); err != nil {
+		return newAPIStatus(http.StatusBadRequest, err.Error()), StatusFailed
+	}
+
+	allocation, err := h.allocations.Create(ctx, &crm.MaterialAllocation{
+		ProjectID: req.projectID, MaterialID: req.materialID, WarehouseID: req.warehouseID,
+		Quantity: req.Quantity, Status: crm.MaterialAllocationStatus("ALLOCATED"), AllocationDate: time.Now(),
+	})
+	if err != nil {
+		logger.Error("could not allocate materials", zap.Error(err))
+		return newAPIStatus(http.StatusConflict, err.Error()), StatusFailed
+	}
+
+	return materialAllocationResponse{
+		Data:      allocation,
+		APIStatus: newAPIStatus(http.StatusCreated, "materials allocated"),
+	}, StatusSuccess
+}
+
+func (h *inventoryHandler) itemData(ctx context.Context, item *crm.InventoryItem) (inventoryItemData, error) {
+	materialNames, warehouseNames, err := h.referenceNames(ctx)
+	if err != nil {
+		return inventoryItemData{}, err
+	}
+
+	return inventoryItemData{
+		ID: item.ID, MaterialNumber: item.MaterialID.String(), MaterialName: lookupName(materialNames, item.MaterialID),
+		WarehouseNumber: item.WarehouseID.String(), WarehouseName: lookupName(warehouseNames, item.WarehouseID),
+		Quantity: item.Quantity, ReorderLevel: item.ReorderLevel,
+		LowStock: item.ReorderLevel > 0 && item.Quantity <= item.ReorderLevel,
+	}, nil
 }
 
 // @Description List inventory items with material and warehouse names.
@@ -178,12 +506,12 @@ func (h *inventoryHandler) listMovements(
 	for _, movement := range movements {
 		data = append(data, inventoryMovementData{
 			ID:            movement.ID,
+			Number:        movement.Number,
 			MovementDate:  movement.MovementDate,
 			MaterialName:  lookupName(materialNames, movement.MaterialID),
 			WarehouseName: lookupName(warehouseNames, movement.WarehouseID),
 			MovementType:  movement.MovementType,
 			Quantity:      movement.Quantity,
-			Reference:     movement.Reference,
 			Notes:         movement.Notes,
 		})
 	}
@@ -222,11 +550,26 @@ func (h *inventoryHandler) listAllocations(
 		return newAPIStatus(http.StatusInternalServerError, "could not fetch material allocations"), StatusFailed
 	}
 
+	projectNames := make(map[uuid.UUID]string)
+
+	if h.projects != nil {
+		projects, _, err := h.projects.ListAll(ctx, &crm.FindProjectOptions{})
+		if err != nil {
+			logger.Error("could not load allocation projects", zap.Error(err))
+			return newAPIStatus(http.StatusInternalServerError, "could not fetch material allocations"), StatusFailed
+		}
+
+		for _, project := range projects {
+			projectNames[project.ID] = project.Name
+		}
+	}
+
 	data := make([]inventoryAllocationData, 0, len(allocations))
 	for _, allocation := range allocations {
 		data = append(data, inventoryAllocationData{
 			ID:             allocation.ID,
 			ProjectID:      allocation.ProjectID.String(),
+			ProjectName:    lookupName(projectNames, allocation.ProjectID),
 			MaterialID:     allocation.MaterialID.String(),
 			MaterialName:   lookupName(materialNames, allocation.MaterialID),
 			WarehouseID:    allocation.WarehouseID.String(),

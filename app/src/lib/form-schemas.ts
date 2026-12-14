@@ -85,18 +85,17 @@ export const inventorySchema = z.object({
 });
 
 export const stockMovementSchema = z.object({
-  material_number: z.string().min(1, "Material is required."),
-  warehouse_number: z.string().min(1, "Warehouse is required."),
+  material_id: z.string().min(1, "Material is required."),
+  warehouse_id: z.string().min(1, "Warehouse is required."),
   movement_type: z.enum(["IN", "OUT"]),
   quantity: z.number({ error: "Enter a quantity." }).positive("Quantity must be greater than zero."),
-  reference: optionalText,
   notes: optionalText
 });
 
 export const projectAllocationSchema = z.object({
-  project_number: z.string().min(1, "Project is required."),
-  material_number: z.string().min(1, "Material is required."),
-  warehouse_number: z.string().min(1, "Warehouse is required."),
+  project_id: z.string().min(1, "Project is required."),
+  material_id: z.string().min(1, "Material is required."),
+  warehouse_id: z.string().min(1, "Warehouse is required."),
   quantity: z.number({ error: "Enter a quantity." }).positive("Quantity must be greater than zero.")
 });
 
@@ -144,6 +143,35 @@ export const workActivitySchema = z.object({
     .transform((value) => value ?? "")
 });
 
+const requisitionLineSchema = z
+  .object({
+    kind: z.enum(["item", "header", "subtotal"]),
+    description: z.string(),
+    quantity: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? 0 : Number(value)))
+      .pipe(z.number().finite().nonnegative("Quantity cannot be negative.")),
+    unit_price: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? 0 : Number(value)))
+      .pipe(z.number().finite().nonnegative("Rate cannot be negative.")),
+    tax_rate: z.enum(["0", "18"]).transform(Number),
+    unit_of_measure: z.string().trim()
+  })
+  .superRefine((line, context) => {
+    if (line.kind !== "subtotal" && !line.description.trim()) {
+      context.addIssue({ code: "custom", path: ["description"], message: "Item details are required." });
+    }
+    if (line.kind === "item" && line.quantity <= 0) {
+      context.addIssue({ code: "custom", path: ["quantity"], message: "Quantity must be greater than 0." });
+    }
+    if (line.kind === "item" && !line.unit_of_measure) {
+      context.addIssue({ code: "custom", path: ["unit_of_measure"], message: "Unit is required." });
+    }
+  });
+
 export const requisitionSchema = z.object({
   id: z
     .string()
@@ -158,7 +186,11 @@ export const requisitionSchema = z.object({
   required_date: optionalText,
   submitted_at: optionalText,
   approved_at: optionalText,
-  notes: optionalText
+  notes: optionalText,
+  items: z
+    .array(requisitionLineSchema)
+    .min(1, "Add at least one item.")
+    .refine((items) => items.some((line) => line.kind === "item"), "Add at least one requested item.")
 });
 
 export const purchaseOrderSchema = z.object({

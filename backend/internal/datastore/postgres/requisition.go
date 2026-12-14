@@ -122,7 +122,7 @@ func (r *requisitionRepo) Update(ctx context.Context, item *crm.Requisition) (*c
 
 	if _, err := r.inner.NewUpdate().
 		Model(item).
-		Column("project_id", "number", "title", "description", "status", "requested_by", "approved_by", "department", "required_date", "submitted_at", "approved_at", "notes").
+		Column("project_id", "number", "title", "description", "status", "requested_by", "approved_by", "department", "required_date", "submitted_at", "approved_at", "notes", "items").
 		Where("id = ?", item.ID).
 		Returning("*").
 		Exec(ctx); err != nil {

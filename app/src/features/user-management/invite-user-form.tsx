@@ -16,7 +16,7 @@ type InviteUserInput = z.input<typeof inviteUserSchema>;
 type InviteUserValues = z.output<typeof inviteUserSchema>;
 
 export function InviteUserForm({ onInvited }: { onInvited: () => void }) {
-  const inviteUser = usePostRequest({ url: "users/invite", queryKey: "users" });
+  const inviteUser = usePostRequest({ url: "auth/account/invite", queryKey: "users" });
   const form = useForm<InviteUserInput, unknown, InviteUserValues>({
     resolver: zodResolver(inviteUserSchema),
     defaultValues: {

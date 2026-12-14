@@ -216,6 +216,21 @@ type inventoryItemListResponse struct {
 	APIStatus
 }
 
+type inventoryItemResponse struct {
+	Data inventoryItemData `json:"data"`
+	APIStatus
+}
+
+type stockMovementResponse struct {
+	Data *crm.StockMovement `json:"data"`
+	APIStatus
+}
+
+type materialAllocationResponse struct {
+	Data *crm.MaterialAllocation `json:"data"`
+	APIStatus
+}
+
 type inventoryWarehouseListResponse struct {
 	Data  []inventoryWarehouseData `json:"data"`
 	Total int64                    `json:"total"`

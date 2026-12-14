@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/kraftedhq/build-crm/crm"
@@ -72,7 +73,6 @@ func (r *inventoryItemRepo) Update(
 	_, err := r.inner.NewUpdate().
 		Model(item).
 		Where("id = ?", item.ID).
-		OmitZero().
 		Returning("*").
 		Exec(ctx)
 	if err != nil {
@@ -104,8 +104,32 @@ func (r *materialAllocationRepo) Create(
 	ctx, cancel := withContext(ctx)
 	defer cancel()
 
-	_, err := r.inner.NewInsert().Model(allocation).Returning("*").Exec(ctx)
+	tx, err := r.inner.BeginTx(ctx, nil)
 	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := tx.NewUpdate().
+		Model((*crm.InventoryItem)(nil)).
+		Set("quantity = quantity - ?", allocation.Quantity).
+		Set("updated_at = CURRENT_TIMESTAMP").
+		Where("material_id = ? AND warehouse_id = ? AND deleted_at IS NULL AND quantity >= ?",
+			allocation.MaterialID, allocation.WarehouseID, allocation.Quantity).
+		Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if count, _ := result.RowsAffected(); count == 0 {
+		return nil, errors.New("insufficient inventory quantity")
+	}
+
+	if _, err := tx.NewInsert().Model(allocation).Returning("*").Exec(ctx); err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 

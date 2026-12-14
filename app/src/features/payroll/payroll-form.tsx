@@ -96,7 +96,7 @@ export function PayrollForm({ id }: { id?: string }) {
         await createPayroll.mutateAsync(body);
         notifySuccess("Payroll record created");
       }
-      await navigate({ to: "/dashboard/payroll" });
+      form.reset();
     } catch (error) {
       notifyError(error instanceof Error ? error.message : "Payroll record could not be saved");
     }
@@ -232,7 +232,7 @@ export function PayrollForm({ id }: { id?: string }) {
             control={form.control}
             name="paid_at"
             render={({ field }) => (
-              <FormItem className="space-y-1.5 sm:col-span-2">
+              <FormItem className="space-y-1.5">
                 <FormControl>
                   <DatePickerSimple label="Paid at" value={field.value} onChange={field.onChange} className="w-full" />
                 </FormControl>

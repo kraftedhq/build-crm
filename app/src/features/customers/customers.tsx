@@ -1,15 +1,20 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Ellipsis, Eye, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
@@ -17,20 +22,22 @@ import type { Customer } from "@/types";
 
 const PAGE_SIZE = 20;
 
+const customerStatusOptions = [
+  { value: "ALL", label: "All Customers" },
+  { value: "ACTIVE", label: "Active Customers" },
+  { value: "INACTIVE", label: "Inactive Customers" }
+];
+
 export function Customers() {
   const confirmDialog = useConfirmDialog();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const url = searchTerm
-    ? `customers/search?query=${encodeURIComponent(searchTerm)}`
-    : `customers?page=${page}&per_page=${PAGE_SIZE}&status=${encodeURIComponent(status)}`;
+  const [status, setStatus] = useState("ALL");
+  const statusQuery = status === "ALL" ? "" : `&status=${encodeURIComponent(status)}`;
+  const url = `customers?page=${page}&per_page=${PAGE_SIZE}${statusQuery}`;
   const { data, isError, isLoading } = useGetRequest<Customer[]>(url, "customers", {
     page,
     status,
-    searchTerm,
     queryKey: "customers"
   });
   const queryClient = useQueryClient();
@@ -39,12 +46,7 @@ export function Customers() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["customers"] })
   });
   const customers = data?.data ?? [];
-
-  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearchTerm(searchInput.trim());
-  }
+  const statusLabel = customerStatusOptions.find((option) => option.value === status)?.label ?? "All Customers";
 
   async function removeCustomer(id: string) {
     if (
@@ -66,48 +68,71 @@ export function Customers() {
   return (
     <FeatureLayout
       icon="customers"
-      title="Customers"
+      title={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="hover:text-foreground flex items-center gap-1.5 text-base font-semibold"
+              aria-label="Filter customers by status">
+              {statusLabel}
+              <ChevronDown className="size-4" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuRadioGroup
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}>
+              {customerStatusOptions.map((option) => (
+                <DropdownMenuRadioItem key={option.value} value={option.value}>
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
       description="Customer records and contact details"
       action={
-        <Button type="button" onClick={() => void navigate({ to: "/dashboard/customers/create" })}>
-          <Plus aria-hidden="true" />
-          Add customer
-        </Button>
-      }>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
-          <Input
-            aria-label="Search customers"
-            placeholder="Search name, email or customer number"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-          />
-          <Button type="submit" variant="outline" aria-label="Search">
-            <Search aria-hidden="true" />
+        <div className="flex items-center gap-2">
+          <Button type="button" onClick={() => void navigate({ to: "/dashboard/customers/create" })}>
+            <Plus aria-hidden="true" />
+            New
           </Button>
-        </form>
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Label htmlFor="customer-status">Status</Label>
-          <Select
-            value={status || "ALL"}
-            onValueChange={(value) => {
-              setPage(1);
-              setSearchTerm("");
-              setSearchInput("");
-              setStatus(value === "ALL" ? "" : value);
-            }}>
-            <SelectTrigger id="customer-status" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">ALL STATUSES</SelectItem>
-              <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-              <SelectItem value="INACTIVE">INACTIVE</SelectItem>
-            </SelectContent>
-          </Select>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label="Customer page actions">
+                <Ellipsis aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {[
+                {
+                  label: "Export",
+                  icon: Download,
+                  action: () => notifySuccess("Customer export started")
+                },
+                {
+                  label: "Refresh List",
+                  icon: RefreshCw,
+                  action: () => {
+                    void queryClient.invalidateQueries({ queryKey: ["customers"] });
+                    notifySuccess("Customer list refreshed");
+                  }
+                }
+              ].map(({ label, icon: Icon, action }) => (
+                <DropdownMenuItem key={label} onSelect={action}>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </div>
-
+      }>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={customers}
@@ -172,7 +197,7 @@ export function Customers() {
         pageSize={PAGE_SIZE}
         totalCount={data?.total ?? customers.length}
         itemLabel="customers"
-        disabled={Boolean(searchTerm)}
+        disabled={false}
         onPageChange={setPage}
       />
     </FeatureLayout>

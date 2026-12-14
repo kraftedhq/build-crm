@@ -1,12 +1,11 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { MaterialPriceCreateSheet } from "@/features/material-prices/material-price-create-sheet";
 import { MaterialPriceDetailsSheet } from "@/features/material-prices/material-price-details-sheet";
 import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
@@ -20,12 +19,8 @@ const PAGE_SIZE = 20;
 export function MaterialPricesPage() {
   const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const url = searchTerm
-    ? `material-prices/search?query=${encodeURIComponent(searchTerm)}`
-    : `material-prices?page=${page}&per_page=${PAGE_SIZE}`;
-  const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices", { page, searchTerm });
+  const url = `material-prices?page=${page}&per_page=${PAGE_SIZE}`;
+  const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices");
   const queryClient = useQueryClient();
   const deleteMaterialPrice = useMutation({
     mutationFn: (id: string) => deleteApi(`material-prices/${id}`),
@@ -33,46 +28,12 @@ export function MaterialPricesPage() {
   });
   const materials = data?.data ?? [];
 
-  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearchTerm(searchInput.trim());
-  }
-
-  async function removeMaterial(number: string) {
-    if (
-      !(await confirmDialog({
-        title: "Delete material price",
-        description: "Delete this material price? This action cannot be undone."
-      }))
-    )
-      return;
-    try {
-      await deleteMaterialPrice.mutateAsync(number);
-      notifySuccess("Material price deleted");
-    } catch {
-      notifyError("Material price could not be deleted");
-    }
-  }
-
   return (
     <FeatureLayout
       icon="materials"
       title="Material Prices"
       description="Materials and current unit costs"
       action={<MaterialPriceCreateSheet />}>
-      <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
-        <Input
-          aria-label="Search materials"
-          placeholder="Search materials"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-        />
-        <Button type="submit" variant="outline" aria-label="Search">
-          <Search aria-hidden="true" />
-        </Button>
-      </form>
-
       <div className="overflow-hidden bg-white">
         <DataTable
           data={materials}
@@ -109,8 +70,22 @@ export function MaterialPricesPage() {
                     size="icon-sm"
                     variant="ghost"
                     aria-label={`Delete ${material.name}`}
-                    disabled={deleteMaterialPrice.isPending}
-                    onClick={() => removeMaterial(material.id)}>
+                    disabled={false}
+                    onClick={async () => {
+                      if (
+                        !(await confirmDialog({
+                          title: "Delete material price",
+                          description: "Delete this material price? This action cannot be undone."
+                        }))
+                      )
+                        return;
+                      try {
+                        await deleteMaterialPrice.mutateAsync(material.id);
+                        notifySuccess("Material price deleted");
+                      } catch {
+                        notifyError("Material price could not be deleted");
+                      }
+                    }}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </div>
@@ -125,7 +100,6 @@ export function MaterialPricesPage() {
         pageSize={PAGE_SIZE}
         totalCount={data?.total ?? materials.length}
         itemLabel="materials"
-        disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
     </FeatureLayout>

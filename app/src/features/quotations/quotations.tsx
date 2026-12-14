@@ -1,13 +1,12 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Eye, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
@@ -28,8 +27,6 @@ export function Quotations() {
   const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("ALL");
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
   const statusQuery = status === "ALL" ? "" : `&status=${encodeURIComponent(status)}`;
   const url = `quotations?page=${page}&per_page=${PAGE_SIZE}${statusQuery}`;
   const { data, isError, isLoading } = useGetRequest<Quotation[]>(url, "quotations", {
@@ -42,27 +39,7 @@ export function Quotations() {
     mutationFn: (id: string) => deleteApi(`quotations/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quotations"] })
   });
-  const quotations = (data?.data ?? []).filter((quotation) => {
-    const term = searchTerm.trim().toLowerCase();
-    if (!term) return true;
-    return [
-      quotation.quotation_number,
-      quotation.generated_quotation_number,
-      quotation.customer,
-      quotation.first_name,
-      quotation.other_name,
-      quotation.customer_details?.first_name,
-      quotation.customer_details?.other_name
-    ]
-      .filter(Boolean)
-      .some((value) => String(value).toLowerCase().includes(term));
-  });
-
-  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearchTerm(searchInput.trim());
-  }
+  const quotations = data?.data ?? [];
 
   async function removeQuotation(quotation: Quotation) {
     const label = quotation.id;
@@ -95,44 +72,34 @@ export function Quotations() {
           </Link>
         </Button>
       }>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
-          <Input
-            aria-label="Search quotations"
-            placeholder="Search quotation number"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-          />
-          <Button type="submit" variant="outline" aria-label="Search">
-            <Search aria-hidden="true" />
-          </Button>
-        </form>
-
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Label htmlFor="quotation-status">Status</Label>
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              setPage(1);
-              setSearchTerm("");
-              setSearchInput("");
-              setStatus(value);
-            }}>
-            <SelectTrigger id="quotation-status" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {quotationStatuses.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
       <div className="bg-background overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Label>Status:</Label>
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}
+              defaultValue="ALL">
+              <SelectTrigger className="w-45">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                {quotationStatuses
+                  .filter((item) => item.value !== "ALL")
+                  .map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <DataTable
           data={quotations}
           isLoading={isLoading}
@@ -192,7 +159,6 @@ export function Quotations() {
         pageSize={PAGE_SIZE}
         totalCount={data?.total ?? quotations.length}
         itemLabel="quotations"
-        disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
     </FeatureLayout>

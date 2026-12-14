@@ -1,11 +1,10 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { MaterialPriceCreateSheet } from "@/features/material-prices/material-price-create-sheet";
 import { MaterialPriceDetailsSheet } from "@/features/material-prices/material-price-details-sheet";
 import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
@@ -19,24 +18,14 @@ const PAGE_SIZE = 20;
 export function MaterialPricesPage() {
   const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const url = searchTerm
-    ? `material-prices/search?query=${encodeURIComponent(searchTerm)}`
-    : `material-prices?page=${page}&limit=${PAGE_SIZE}`;
-  const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices", { page, searchTerm });
+  const url = `material-prices?page=${page}&limit=${PAGE_SIZE}`;
+  const { data, isError, isLoading } = useGetRequest<MaterialPrice[]>(url, "material-prices", { page });
   const queryClient = useQueryClient();
   const deleteMaterialPrice = useMutation({
     mutationFn: (id: string) => deleteApi(`material-prices/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["material-prices"] })
   });
   const materials = data?.data ?? [];
-
-  function submitSearch(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearchTerm(searchInput.trim());
-  }
 
   async function removeMaterial(number: string) {
     if (
@@ -63,18 +52,6 @@ export function MaterialPricesPage() {
         </div>
         <MaterialPriceCreateSheet />
       </header>
-
-      <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
-        <Input
-          aria-label="Search materials"
-          placeholder="Search materials"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-        />
-        <Button type="submit" variant="outline" aria-label="Search">
-          <Search aria-hidden="true" />
-        </Button>
-      </form>
 
       <div className="bg-background overflow-hidden">
         <DataTable
@@ -128,7 +105,6 @@ export function MaterialPricesPage() {
         pageSize={PAGE_SIZE}
         totalCount={data?.total ?? materials.length}
         itemLabel="materials"
-        disabled={Boolean(searchTerm)}
         onPageChange={setPage}
       />
     </section>

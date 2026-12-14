@@ -67,7 +67,9 @@ export function FeatureLayout({ title, icon, description, action, className, chi
           </h1>
           {description ? <p className="text-muted-foreground mt-1 text-sm">{description}</p> : null}
         </div>
-        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        </div>
       </header>
 
       {children}

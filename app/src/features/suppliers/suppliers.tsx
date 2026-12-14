@@ -1,13 +1,12 @@
-import { type SubmitEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
@@ -22,12 +21,9 @@ export function Suppliers() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const [nameInput, setNameInput] = useState("");
-  const [name, setName] = useState("");
-  const url = `suppliers?page=${page}&per_page=${PAGE_SIZE}&name=${encodeURIComponent(name)}&status=${encodeURIComponent(status)}`;
+  const url = `suppliers?page=${page}&per_page=${PAGE_SIZE}&status=${encodeURIComponent(status)}`;
   const { data, isError, isLoading } = useGetRequest<Supplier[]>(url, "suppliers", {
     page,
-    name,
     status,
     queryKey: "suppliers"
   });
@@ -37,12 +33,6 @@ export function Suppliers() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["suppliers"] })
   });
   const suppliers = data?.data ?? [];
-
-  function submitFilter(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setName(nameInput.trim());
-  }
 
   async function removeSupplier(supplier: Supplier) {
     if (
@@ -73,17 +63,6 @@ export function Suppliers() {
         </Button>
       }>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <form className="flex w-full max-w-md gap-2" onSubmit={submitFilter}>
-          <Input
-            aria-label="Filter by supplier name"
-            placeholder="Filter by exact supplier name"
-            value={nameInput}
-            onChange={(event) => setNameInput(event.target.value)}
-          />
-          <Button type="submit" variant="outline" aria-label="Filter suppliers">
-            <Search aria-hidden="true" />
-          </Button>
-        </form>
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <Label htmlFor="supplier-status">Status</Label>
           <Select

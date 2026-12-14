@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Search, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import { DepartmentDetailsSheet } from "@/features/departments/department-details-sheet";
 import { DepartmentCreateDialog } from "@/features/departments/departments-form";
 import useGetRequest from "@/hooks/use-get-request";
@@ -19,14 +18,8 @@ const PAGE_SIZE = 20;
 
 export function DepartmentsPage() {
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const url = `departments?page=${page}&per_page=${PAGE_SIZE}&search=${encodeURIComponent(searchTerm)}`;
-  const { data, isLoading, isError } = useGetRequest<Department[]>(url, "departments", {
-    page,
-    searchTerm,
-    queryKey: "departments"
-  });
+  const url = `departments?page=${page}&per_page=${PAGE_SIZE}`;
+  const { data, isLoading, isError } = useGetRequest<Department[]>(url, "departments");
   const queryClient = useQueryClient();
   const confirmDialog = useConfirmDialog();
   const deleteDepartment = useMutation({
@@ -35,12 +28,6 @@ export function DepartmentsPage() {
   });
   const departments = data?.data ?? [];
   const totalCount = data?.total ?? departments.length;
-
-  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearchTerm(searchInput.trim());
-  }
 
   async function removeDepartment(department: Department) {
     const confirmed = await confirmDialog({
@@ -63,17 +50,6 @@ export function DepartmentsPage() {
       title="Departments"
       description="Organize personnel into departments and assign department heads."
       action={<DepartmentCreateDialog />}>
-      <form className="flex w-full max-w-md gap-2" onSubmit={submitSearch}>
-        <Input
-          aria-label="Search departments"
-          placeholder="Search department names"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-        />
-        <Button type="submit" variant="outline" aria-label="Search departments">
-          <Search aria-hidden="true" />
-        </Button>
-      </form>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={departments}

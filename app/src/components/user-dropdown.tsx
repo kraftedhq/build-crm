@@ -45,7 +45,6 @@ const DropdownUser = () => {
     }
   });
   const name = data?.full_name ?? "User";
-  const email = data?.email ?? "";
   const initials = name
     .split(" ")
     .map((part: string) => part[0])
@@ -65,7 +64,6 @@ const DropdownUser = () => {
         className="h-auto items-center gap-4 px-0 hover:bg-transparent">
         <span className="hidden text-right lg:block">
           <span className="block text-sm font-medium text-black capitalize dark:text-white">{name}</span>
-          {email && <span className="block text-xs">{email}</span>}
         </span>
 
         <Avatar size="lg">

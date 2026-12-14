@@ -130,7 +130,11 @@ export function ProjectsPage() {
           emptyMessage="No projects yet. Create a project to start tracking its schedule and budget."
           columns={[
             { header: "Number", accessor: "number", cell: (project) => project.number || "—" },
-            { header: "Project", accessor: "name", cell: (project) => project.name },
+            {
+              header: "Project",
+              accessor: "name",
+              cell: (project) => <span className="text-primary font-medium">{project.name || "—"}</span>
+            },
             {
               header: "Status",
               accessor: "status",

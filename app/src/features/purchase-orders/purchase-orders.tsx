@@ -108,7 +108,11 @@ export function PurchasingPage() {
           {
             header: "Requisition",
             accessor: "requisition",
-            cell: (item) => item.requisition?.number || item.requisition?.title || "—"
+            cell: (item) => (
+              <span className="text-primary font-medium">
+                {item.requisition?.number || item.requisition?.title || "—"}
+              </span>
+            )
           },
           { header: "Supplier", accessor: "supplier", cell: (item) => item.supplier?.name || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },

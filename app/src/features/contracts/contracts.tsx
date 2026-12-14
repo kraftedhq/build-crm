@@ -162,7 +162,11 @@ export function ContractsPage() {
         emptyMessage="No contracts found."
         columns={[
           { header: "NO.", accessor: "number", cell: (item) => item.number },
-          { header: "Title", accessor: "title", cell: (item) => item.title || "—" },
+          {
+            header: "Title",
+            accessor: "title",
+            cell: (item) => <span className="text-primary font-medium">{item.title || "—"}</span>
+          },
           {
             header: "Customer",
             accessor: "customer",

@@ -388,7 +388,7 @@ export function ContractFormPage({ id }: { id?: string }) {
               </FormItem>
             )}
           />
-          <div className="flex gap-2 sm:col-span-2">
+          <div className="flex gap-2 pb-8 sm:col-span-2">
             <Button type="submit" disabled={create.isPending || update.isPending}>
               {editing ? "Save changes" : "Create contract"}
             </Button>

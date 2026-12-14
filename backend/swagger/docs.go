@@ -3219,10 +3219,10 @@ const docTemplate = `{
                 "first_name": {
                     "type": "string"
                 },
-                "generated_customer_number": {
+                "id": {
                     "type": "string"
                 },
-                "id": {
+                "number": {
                     "type": "string"
                 },
                 "other_name": {

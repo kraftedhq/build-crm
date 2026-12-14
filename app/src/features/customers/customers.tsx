@@ -108,7 +108,7 @@ export function Customers() {
 
     const headers = ["Customer no.", "Name", "Status", "Email", "Phone", "City"];
     const rows = exportCustomers.map((customer) => [
-      customer.generated_customer_number ?? "",
+      customer.number ?? "",
       customer.name || `${customer.first_name} ${customer.other_name}`.trim(),
       customer.status,
       customer.email_address ?? "",
@@ -238,9 +238,9 @@ export function Customers() {
           columns={[
             {
               header: "no.",
-              accessor: "generated_customer_number",
+              accessor: "number",
               className: "w-32",
-              cell: (customer) => customer.generated_customer_number || "N/A"
+              cell: (customer) => customer.number || "N/A"
             },
             {
               header: "Name",

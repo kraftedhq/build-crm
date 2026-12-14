@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
@@ -27,6 +27,7 @@ const contractStatusOptions = [
 ];
 
 export function ContractsPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("ALL");
   const url = `contracts?page=${page}&per_page=${PAGE_SIZE}`;
@@ -176,6 +177,7 @@ export function ContractsPage() {
           { header: "Value", accessor: "contract_value", cell: (item) => item.contract_value?.toString() ?? "0" }
         ]}
         selectable
+        onRowClick={(item) => void navigate({ to: "/dashboard/contracts/$id", params: { id: item.id } })}
         selectionActions={(selectedRows, clearSelection) => (
           <EntitySelectionActions
             selectedRows={selectedRows}

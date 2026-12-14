@@ -1,6 +1,6 @@
 export interface Customer {
   id: string;
-  generated_customer_number?: string;
+  number?: string;
   first_name: string;
   other_name: string;
   name?: string;

@@ -28,7 +28,7 @@ func (r *customerRepo) Create(ctx context.Context, customer *crm.Customer) (*crm
 		return nil, err
 	}
 
-	customer.GeneratedCustomerNumber = number
+	customer.Number = number
 
 	_, err = r.inner.NewInsert().Model(customer).Returning("*").Exec(ctx)
 	if err != nil {

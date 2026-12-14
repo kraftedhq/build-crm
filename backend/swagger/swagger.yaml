@@ -10,9 +10,9 @@ components:
           type: string
         first_name:
           type: string
-        generated_customer_number:
-          type: string
         id:
+          type: string
+        number:
           type: string
         other_name:
           type: string

@@ -97,9 +97,11 @@ func (h *payrollHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 	personnelID, _ := uuid.Parse(r.URL.Query().Get("personnel_id"))
+	status := crm.PayrollStatus(r.URL.Query().Get("status"))
 
 	items, total, err := h.repo.ListAll(ctx, &crm.FindPayrollOptions{
 		PersonnelID: personnelID,
+		Status:      status,
 		Paginator:   p,
 	})
 	if err != nil {

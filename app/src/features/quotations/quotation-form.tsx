@@ -250,7 +250,7 @@ export function QuotationCreatePage() {
     const customerId = selectedCustomer?.id ?? "";
 
     const payloadInput = {
-      quotation_number: f.quote_number,
+      number: f.quote_number,
       salesperson_id: selectedSalesperson?.id,
       issue_date: f.quote_date ? `${f.quote_date}T00:00:00Z` : undefined,
       valid_until: f.expiry_date ? `${f.expiry_date}T00:00:00Z` : undefined,
@@ -308,7 +308,7 @@ export function QuotationCreatePage() {
     if (!result.success) collectErrors(result.error.issues, found);
 
     // Map payload keys onto the field names used in the UI
-    if (found.quotation_number && !found.quote_number) found.quote_number = found.quotation_number;
+    if (found.number && !found.quote_number) found.quote_number = found.number;
     if (found.issue_date && !found.quote_date) found.quote_date = found.issue_date;
 
     if (Object.keys(found).length > 0 || !result.success) {

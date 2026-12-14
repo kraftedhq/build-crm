@@ -1,55 +1,156 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { StatusFilter } from "@/components/status-filter";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import { deleteApi } from "@/services/api-service";
-import type { Contract } from "@/types";
+import { deleteApi, patchApi } from "@/services/api-service";
+import type { Contract, ContractStatus } from "@/types";
+
+const PAGE_SIZE = 20;
+
+const contractStatusOptions = [
+  { value: "ALL", label: "All Contracts" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "SUSPENDED", label: "Suspended" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "TERMINATED", label: "Terminated" },
+  { value: "CANCELLED", label: "Cancelled" }
+];
 
 export function ContractsPage() {
-  const { data, isLoading, isError } = useGetRequest<Contract[]>("contracts", "contracts", {
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("ALL");
+  const url = `contracts?page=${page}&per_page=${PAGE_SIZE}`;
+  const { data, isLoading, isError } = useGetRequest<Contract[]>(url, "contracts", {
+    page,
+    status,
     queryKey: "contracts"
   });
   const queryClient = useQueryClient();
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteApi(`contracts/${id}`),
+  const confirmDialog = useConfirmDialog();
+  const contracts = (data?.data ?? []).filter((item) => status === "ALL" || item.status === status);
+
+  const updateContractStatus = useMutation({
+    mutationFn: async ({ items, status }: { items: Contract[]; status: ContractStatus }) => {
+      await Promise.all(
+        items.map((item) =>
+          patchApi(`contracts/${item.id}`, {
+            customer_id: item.customer_id ?? item.customer?.id ?? "",
+            project_id: item.project_id ?? item.project?.id ?? "",
+            supplier_id: item.supplier_id ?? item.supplier?.id ?? "",
+            number: item.number,
+            title: item.title,
+            description: item.description ?? "",
+            status,
+            contract_date: item.contract_date ?? "",
+            start_date: item.start_date ?? "",
+            end_date: item.end_date ?? "",
+            contract_value: item.contract_value ?? 0,
+            retention_percent: item.retention_percent ?? 0,
+            payment_terms: item.payment_terms ?? "",
+            scope_of_work: item.scope_of_work ?? "",
+            notes: item.notes ?? ""
+          })
+        )
+      );
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["contracts"] })
   });
-  const contracts = data?.data ?? [];
-  const confirmDialog = useConfirmDialog();
 
-  async function removeContract(item: Contract) {
+  function exportContracts(rows: Contract[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Number", "Title", "Customer", "Project", "Supplier", "Status", "Value"],
+      ...rows.map((item) => [
+        item.number,
+        item.title,
+        item.customer ? `${item.customer.first_name} ${item.customer.other_name}`.trim() : "",
+        item.project?.name ?? "",
+        item.supplier?.name ?? "",
+        item.status,
+        item.contract_value
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function updateSelectedStatus(items: Contract[], nextStatus: ContractStatus, clearSelection: () => void) {
+    try {
+      await updateContractStatus.mutateAsync({ items, status: nextStatus });
+      notifySuccess(`${items.length} contract${items.length === 1 ? "" : "s"} marked ${nextStatus.toLowerCase()}`);
+      clearSelection();
+    } catch {
+      notifyError("Selected contract statuses could not be updated");
+    }
+  }
+
+  async function deleteSelected(items: Contract[], clearSelection: () => void) {
     if (
       !(await confirmDialog({
-        title: "Delete contract",
-        description: `Delete contract "${item.title}"?`
+        title: "Delete contracts",
+        description: `Delete ${items.length} selected contract${items.length === 1 ? "" : "s"}? This action cannot be undone.`
       }))
     )
       return;
+
     try {
-      await remove.mutateAsync(item.id);
-      notifySuccess("Contract deleted");
+      await Promise.all(items.map((item) => deleteApi(`contracts/${item.id}`)));
+      await queryClient.invalidateQueries({ queryKey: ["contracts"] });
+      notifySuccess(`${items.length} contract${items.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Contract could not be deleted");
+      notifyError("Selected contracts could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
       icon="contracts"
-      title="Contracts"
+      title={
+        <StatusFilter
+          value={status}
+          options={contractStatusOptions}
+          ariaLabel="Filter contracts by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Contract agreements and scope of work"
       action={
-        <Button asChild>
-          <Link to="/dashboard/contracts/create">
-            <Plus aria-hidden="true" />
-            Create contract
-          </Link>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <Link to="/dashboard/contracts/create">
+                <Plus aria-hidden="true" />
+                New
+              </Link>
+            </Button>
+          }
+          onExportAll={() => exportContracts(contracts, "contracts.csv")}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["contracts"] });
+            notifySuccess("Contract list refreshed");
+          }}
+        />
       }>
       <DataTable
         data={contracts}
@@ -72,34 +173,39 @@ export function ContractsPage() {
           { header: "Project", accessor: "project", cell: (item) => item.project?.name || "—" },
           { header: "Supplier", accessor: "supplier", cell: (item) => item.supplier?.name || "—" },
           { header: "Status", accessor: "status", cell: (item) => item.status || "—" },
-          { header: "Value", accessor: "contract_value", cell: (item) => item.contract_value?.toString() ?? "0" },
-          {
-            header: <span className="block text-right">Actions</span>,
-            className: "text-right",
-            cell: (item) => (
-              <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${item.title}`}>
-                  <Link to="/dashboard/contracts/$id" params={{ id: item.id }}>
-                    <Eye aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.title}`}>
-                  <Link to="/dashboard/contracts/edit/$id" params={{ id: item.id }}>
-                    <Pencil aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={`Delete ${item.id}`}
-                  disabled={remove.isPending}
-                  onClick={() => void removeContract(item)}>
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </div>
-            )
-          }
+          { header: "Value", accessor: "contract_value", cell: (item) => item.contract_value?.toString() ?? "0" }
         ]}
+        selectable
+        selectionActions={(selectedRows, clearSelection) => (
+          <EntitySelectionActions
+            selectedRows={selectedRows}
+            clearSelection={clearSelection}
+            onExport={(rows) => exportContracts(rows, "selected-contracts.csv")}
+            onDelete={(rows) => void deleteSelected(rows, clearSelection)}>
+            {contractStatusOptions
+              .filter((option) => option.value !== "ALL")
+              .map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={updateContractStatus.isPending}
+                  onClick={() =>
+                    void updateSelectedStatus(selectedRows, option.value as ContractStatus, clearSelection)
+                  }>
+                  Mark {option.label.toLowerCase()}
+                </Button>
+              ))}
+          </EntitySelectionActions>
+        )}
+      />
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={data?.total ?? contracts.length}
+        itemLabel="contracts"
+        onPageChange={setPage}
       />
     </FeatureLayout>
   );

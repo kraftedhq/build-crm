@@ -150,6 +150,9 @@
 					"name": {
 						"type": "string"
 					},
+					"number": {
+						"type": "string"
+					},
 					"personnel": {
 						"items": {
 							"$ref": "#/components/schemas/crm.Personnel"
@@ -159,11 +162,25 @@
 					"personnel_count": {
 						"type": "integer"
 					},
+					"status": {
+						"$ref": "#/components/schemas/crm.DepartmentStatus"
+					},
 					"updated_at": {
 						"type": "string"
 					}
 				},
 				"type": "object"
+			},
+			"crm.DepartmentStatus": {
+				"enum": [
+					"active",
+					"inactive"
+				],
+				"type": "string",
+				"x-enum-varnames": [
+					"DepartmentStatusActive",
+					"DepartmentStatusInactive"
+				]
 			},
 			"crm.Material": {
 				"properties": {
@@ -220,6 +237,9 @@
 					"notes": {
 						"type": "string"
 					},
+					"number": {
+						"type": "string"
+					},
 					"phone": {
 						"type": "string"
 					},
@@ -269,9 +289,6 @@
 						"type": "number"
 					},
 					"alternative_street_address": {
-						"type": "string"
-					},
-					"building_type": {
 						"type": "string"
 					},
 					"city": {
@@ -334,6 +351,9 @@
 					"notes": {
 						"type": "string"
 					},
+					"number": {
+						"type": "string"
+					},
 					"other_name": {
 						"type": "string"
 					},
@@ -353,9 +373,6 @@
 						"type": "string"
 					},
 					"province": {
-						"type": "string"
-					},
-					"quotation_number": {
 						"type": "string"
 					},
 					"reference": {
@@ -540,6 +557,9 @@
 						"type": "string"
 					},
 					"notes": {
+						"type": "string"
+					},
+					"number": {
 						"type": "string"
 					},
 					"phone_number": {
@@ -946,6 +966,9 @@
 					},
 					"name": {
 						"type": "string"
+					},
+					"status": {
+						"$ref": "#/components/schemas/crm.DepartmentStatus"
 					}
 				},
 				"type": "object"
@@ -996,6 +1019,9 @@
 						"type": "string"
 					},
 					"project_id": {
+						"type": "string"
+					},
+					"project_name": {
 						"type": "string"
 					},
 					"quantity": {
@@ -1099,11 +1125,11 @@
 					"notes": {
 						"type": "string"
 					},
+					"number": {
+						"type": "string"
+					},
 					"quantity": {
 						"type": "number"
-					},
-					"reference": {
-						"type": "string"
 					},
 					"warehouse_name": {
 						"type": "string"
@@ -1173,10 +1199,19 @@
 					"email": {
 						"type": "string"
 					},
+					"first_name": {
+						"type": "string"
+					},
 					"full_name": {
 						"type": "string"
 					},
+					"other_name": {
+						"type": "string"
+					},
 					"role": {
+						"type": "string"
+					},
+					"telephone": {
 						"type": "string"
 					}
 				},
@@ -1601,9 +1636,6 @@
 					"alternative_street_address": {
 						"type": "string"
 					},
-					"building_type": {
-						"type": "string"
-					},
 					"city": {
 						"type": "string"
 					},
@@ -1658,6 +1690,9 @@
 					"notes": {
 						"type": "string"
 					},
+					"number": {
+						"type": "string"
+					},
 					"other_name": {
 						"type": "string"
 					},
@@ -1677,9 +1712,6 @@
 						"type": "string"
 					},
 					"province": {
-						"type": "string"
-					},
-					"quotation_number": {
 						"type": "string"
 					},
 					"reference": {
@@ -2953,6 +2985,14 @@
 						"description": "Search departments by name",
 						"in": "query",
 						"name": "search",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"description": "Filter by department status (active or inactive)",
+						"in": "query",
+						"name": "status",
 						"schema": {
 							"type": "string"
 						}
@@ -4853,11 +4893,6 @@
 				"tags": [
 					"Quotations"
 				]
-			}
-		},
-		"/v1/requisitions/": {
-			"post": {
-				"responses": {}
 			}
 		},
 		"/v1/suppliers/": {

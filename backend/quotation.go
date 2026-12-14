@@ -15,7 +15,7 @@ type Quotation struct {
 	ID                       uuid.UUID        `json:"id"                         bun:"type:uuid,default:uuid_generate_v4(),pk"`
 	TenantID                 string           `json:"tenant_id"                  bun:"tenant_id,notnull,type:varchar(36)"`
 	CustomerID               uuid.UUID        `json:"customer_id"                bun:"customer_id,type:uuid"`
-	QuotationNumber          string           `json:"quotation_number"           bun:"quotation_number,notnull,type:varchar(50),unique"`
+	Number                   string           `json:"number"                     bun:"number,notnull,type:varchar(50),unique"`
 	SalespersonID            string           `json:"salesperson_id"             bun:"salesperson_id,type:varchar(36)"`
 	Status                   QuotationStatus  `json:"status"                     bun:"status,notnull,type:varchar(20),default:'DRAFT'"`
 	CurrencyCode             string           `json:"currency_code"              bun:"currency_code,notnull,type:char(3),default:'USD'"`
@@ -48,7 +48,6 @@ type Quotation struct {
 	City                     string           `json:"city"                       bun:"city"`
 	Province                 string           `json:"province"                   bun:"province"`
 	PostalCode               string           `json:"postal_code"                bun:"postal_code"`
-	BuildingType             string           `json:"building_type"              bun:"building_type,type:varchar(255)"`
 	Customer                 *Customer        `json:"customer_details"           bun:"rel:belongs-to,join:customer_id=id"`
 	Lines                    []QuotationLine  `json:"lines"                      bun:"rel:has-many,join:id=quotation_id"`
 	Parties                  []QuotationParty `json:"parties"                    bun:"rel:has-many,join:id=quotation_id"`

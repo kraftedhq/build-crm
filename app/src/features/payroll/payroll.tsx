@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { StatusFilter } from "@/components/status-filter";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -17,7 +19,7 @@ import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { payrollSchema } from "@/lib/form-schemas";
 import { getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
-import { deleteApi, getApi } from "@/services/api-service";
+import { getApi } from "@/services/api-service";
 import {
   PAYROLL_AMOUNT_FIELDS,
   PAYROLL_STATUS_OPTIONS,
@@ -26,45 +28,90 @@ import {
   type Personnel
 } from "@/types";
 
+const payrollStatusFilterOptions = [
+  { value: "ALL", label: "All Payroll" },
+  ...PAYROLL_STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))
+];
+
+const PAGE_SIZE = 20;
+
 export function PayrollPage() {
-  const confirmDialog = useConfirmDialog();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("ALL");
   const queryClient = useQueryClient();
   const payrollQuery = useQuery({
-    queryKey: ["payrolls"],
+    queryKey: ["payrolls", page, status],
     queryFn: async () => {
-      const { data } = await getApi<{ payroll?: Payroll[]; data?: Payroll[] }>("payrolls?page=1&per_page=100");
-      return data.payroll ?? data.data ?? [];
+      const statusQuery = status === "ALL" ? "" : `&status=${encodeURIComponent(status)}`;
+      const { data } = await getApi<{
+        payroll?: Payroll[];
+        meta?: { paging?: { total?: number } };
+      }>(`payrolls?page=${page}&per_page=${PAGE_SIZE}${statusQuery}`);
+      return {
+        rows: data.payroll ?? [],
+        total: data.meta?.paging?.total ?? data.payroll?.length ?? 0
+      };
     }
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteApi(`payrolls/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payrolls"] })
   });
 
-  async function removePayroll(item: Payroll) {
-    if (!(await confirmDialog({ title: "Delete payroll record", description: "Delete this payroll record?" }))) return;
-    try {
-      await remove.mutateAsync(item.id);
-      notifySuccess("Payroll record deleted");
-    } catch {
-      notifyError("Payroll record could not be deleted");
-    }
+  const rows = payrollQuery.data?.rows ?? [];
+
+  function exportRows() {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Personnel", "Period start", "Period end", "Status", "Net pay", "Deductions", "Paid"],
+      ...rows.map((item) => [
+        item.personnel?.name ?? "",
+        item.period_start.slice(0, 10),
+        item.period_end.slice(0, 10),
+        item.status,
+        item.net_pay,
+        item.deductions,
+        item.paid_at?.slice(0, 10) ?? ""
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "payroll.csv";
+    link.click();
+    URL.revokeObjectURL(url);
   }
-
-  const rows = payrollQuery.data ?? [];
 
   return (
     <FeatureLayout
       icon="payroll"
-      title="Payroll"
+      title={
+        <StatusFilter
+          value={status}
+          options={payrollStatusFilterOptions}
+          ariaLabel="Filter payroll by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Administrative payroll periods and payments."
       action={
-        <Button asChild>
-          <Link to="/dashboard/payroll/create">
-            <Plus aria-hidden="true" />
-            Create payroll
-          </Link>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <Link to="/dashboard/payroll/create">
+                <Plus aria-hidden="true" />
+                New
+              </Link>
+            </Button>
+          }
+          onExportAll={exportRows}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+            notifySuccess("Payroll list refreshed");
+          }}
+        />
       }>
       <DataTable
         data={rows}
@@ -95,34 +142,16 @@ export function PayrollPage() {
             accessor: "deductions",
             cell: (item) => `${getCurrencySymbol()} ${Number(item.deductions).toFixed(2)}`
           },
-          { header: "Paid", accessor: "paid_at", cell: (item) => item.paid_at?.slice(0, 10) ?? "—" },
-          {
-            header: <span className="block text-right">Actions</span>,
-            className: "text-right",
-            cell: (item) => (
-              <div className="flex justify-end gap-1">
-                <Button asChild size="icon-sm" variant="ghost" aria-label="View payroll details">
-                  <Link to="/dashboard/payroll/$id" params={{ id: item.id }}>
-                    <Eye aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button asChild size="icon-sm" variant="ghost" aria-label="Edit payroll">
-                  <Link to="/dashboard/payroll/edit/$id" params={{ id: item.id }}>
-                    <Pencil aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Delete payroll"
-                  disabled={remove.isPending}
-                  onClick={() => void removePayroll(item)}>
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </div>
-            )
-          }
+          { header: "Paid", accessor: "paid_at", cell: (item) => item.paid_at?.slice(0, 10) ?? "—" }
         ]}
+      />
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={payrollQuery.data?.total ?? rows.length}
+        itemLabel="payroll records"
+        disabled={payrollQuery.isFetching}
+        onPageChange={setPage}
       />
     </FeatureLayout>
   );

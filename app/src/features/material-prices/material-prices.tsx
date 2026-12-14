@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
-import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { MaterialPriceCreateSheet } from "@/features/material-prices/material-price-create-sheet";
-import { MaterialPriceDetailsSheet } from "@/features/material-prices/material-price-details-sheet";
-import { MaterialPriceEditSheet } from "@/features/material-prices/material-price-edit-sheet";
 import useGetRequest from "@/hooks/use-get-request";
 import { formatCurrency, formatTimestamp, getCurrencySymbol, notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
@@ -28,12 +25,61 @@ export function MaterialPricesPage() {
   });
   const materials = data?.data ?? [];
 
+  function exportRows(rows: MaterialPrice[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Name", `Unit cost (${getCurrencySymbol()})`, "Created", "Updated"],
+      ...rows.map((item) => [
+        item.name,
+        item.unit_cost,
+        formatTimestamp(item.created_at),
+        formatTimestamp(item.updated_at)
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: MaterialPrice[], clearSelection: () => void) {
+    if (
+      !(await confirmDialog({
+        title: "Delete material prices",
+        description: `Delete ${rows.length} selected material price${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
+      }))
+    )
+      return;
+    try {
+      await Promise.all(rows.map((item) => deleteMaterialPrice.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["material-prices"] });
+      notifySuccess(`${rows.length} material price${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
+    } catch {
+      notifyError("Selected material prices could not be deleted");
+    }
+  }
+
   return (
     <FeatureLayout
       icon="materials"
       title="Material Prices"
       description="Materials and current unit costs"
-      action={<MaterialPriceCreateSheet />}>
+      action={
+        <EntityPageActions
+          createAction={<MaterialPriceCreateSheet />}
+          onExportAll={() => exportRows(materials, "material-prices.csv")}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["material-prices"] });
+            notifySuccess("Material price list refreshed");
+          }}
+        />
+      }>
       <div className="overflow-hidden bg-white">
         <DataTable
           data={materials}
@@ -58,40 +104,17 @@ export function MaterialPricesPage() {
               header: "Updated At",
               accessor: "updated_at",
               cell: (material) => formatTimestamp(material.updated_at)
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (material) => (
-                <div className="flex justify-end gap-1">
-                  <MaterialPriceDetailsSheet number={material.id} name={material.name} />
-                  <MaterialPriceEditSheet number={material.id} name={material.name} iconOnly />
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${material.name}`}
-                    disabled={false}
-                    onClick={async () => {
-                      if (
-                        !(await confirmDialog({
-                          title: "Delete material price",
-                          description: "Delete this material price? This action cannot be undone."
-                        }))
-                      )
-                        return;
-                      try {
-                        await deleteMaterialPrice.mutateAsync(material.id);
-                        notifySuccess("Material price deleted");
-                      } catch {
-                        notifyError("Material price could not be deleted");
-                      }
-                    }}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
             }
           ]}
+          selectable
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-material-prices.csv")}
+              onDelete={(rows) => void deleteRows(rows, clearSelection)}
+            />
+          )}
         />
       </div>
 

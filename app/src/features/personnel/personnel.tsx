@@ -1,76 +1,102 @@
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { StatusFilter } from "@/components/status-filter";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger
-} from "@/components/ui/sheet";
 import { PersonnelTitleModal } from "@/features/personnel/personnel-title-modal";
 import useGetRequest from "@/hooks/use-get-request";
 import usePatchRequest from "@/hooks/use-patch-request";
 import usePostRequest from "@/hooks/use-post-request";
 import { personnelSchema } from "@/lib/form-schemas";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import { deleteApi } from "@/services/api-service";
 import { PERSONNEL_GENDER_OPTIONS, PERSONNEL_STATUS_OPTIONS, type Personnel, type PersonnelPayload } from "@/types";
 
+const PAGE_SIZE = 20;
+
+const personnelStatusFilterOptions = [
+  { value: "ALL", label: "All Personnel" },
+  ...PERSONNEL_STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.label }))
+];
+
 export function PersonnelPage() {
-  const { data, isLoading, isError } = useGetRequest<Personnel[]>("personnel", "personnel", {
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("ALL");
+  const queryClient = useQueryClient();
+  const url = `personnel?page=${page}&per_page=${PAGE_SIZE}`;
+  const { data, isLoading, isError } = useGetRequest<Personnel[]>(url, "personnel", {
+    page,
+    status,
     queryKey: "personnel"
   });
-  const queryClient = useQueryClient();
-  const deletePerson = useMutation({
-    mutationFn: (id: string) => deleteApi(`personnel/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["personnel"] })
-  });
-  const people = data?.data ?? [];
-  const confirmDialog = useConfirmDialog();
+  const people = (data?.data ?? []).filter((person) => status === "ALL" || person.status === status);
 
-  async function removePerson(person: Personnel) {
-    if (
-      !(await confirmDialog({
-        title: "Delete personnel",
-        description: `Delete personnel record for "${person.name}"?`
-      }))
-    )
-      return;
-
-    try {
-      await deletePerson.mutateAsync(person.id);
-      notifySuccess("Personnel record deleted");
-    } catch {
-      notifyError("Personnel could not be deleted");
-    }
+  function exportRows(rows: Personnel[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["No", "Name", "Job title", "Department", "Phone", "Gender", "Status"],
+      ...rows.map((item) => [
+        item.number,
+        item.name,
+        item.job_title,
+        item.department,
+        item.phone,
+        item.gender,
+        item.status
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
     <FeatureLayout
       icon="personnel"
-      title="Personnel"
+      title={
+        <StatusFilter
+          value={status}
+          options={personnelStatusFilterOptions}
+          ariaLabel="Filter personnel by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="People available for work activity assignments."
       action={
-        <Button asChild>
-          <Link to="/dashboard/personnel/create-new">
-            <Plus aria-hidden="true" />
-            Add personnel
-          </Link>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <Link to="/dashboard/personnel/create-new">
+                <Plus aria-hidden="true" />
+                Add personnel
+              </Link>
+            </Button>
+          }
+          onExportAll={() => exportRows(people, "personnel.csv")}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["personnel"] });
+            notifySuccess("Personnel list refreshed");
+          }}
+        />
       }>
       <div className="bg-background overflow-hidden">
         <DataTable
@@ -100,33 +126,25 @@ export function PersonnelPage() {
                   {PERSONNEL_STATUS_OPTIONS.find((option) => option.value === person.status)?.label ?? person.status}
                 </span>
               )
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (person) => (
-                <div className="flex justify-end gap-1">
-                  <PersonnelDetailsSheet person={person} />
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${person.name}`}>
-                    <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${person.name}`}
-                    disabled={deletePerson.isPending}
-                    onClick={() => removePerson(person)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
             }
           ]}
+          selectable
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-personnel.csv")}
+            />
+          )}
         />
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? people.length} people</p>
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={data?.total ?? people.length}
+        itemLabel="people"
+        onPageChange={setPage}
+      />
     </FeatureLayout>
   );
 }
@@ -390,91 +408,4 @@ export function PersonnelFormPage({ number }: { number?: string }) {
 export function PersonnelEditPage() {
   const { id } = useParams({ from: "/dashboard/personnel/edit/$id" });
   return <PersonnelFormPage number={id} />;
-}
-
-function PersonnelDetailsSheet({ person }: { person: Personnel }) {
-  const [open, setOpen] = useState(false);
-  const { data, isLoading, isError } = useGetRequest<Personnel>(
-    open ? `personnel/${person.id}` : "",
-    `personnel-${person.id}`,
-    { id: person.id, enabled: open, queryKey: "personnel" }
-  );
-  const details = data?.data;
-
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label={`View ${person.name}`}>
-          <Eye aria-hidden="true" />
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Personnel details</SheetTitle>
-          <SheetDescription>View employment and contact details for {person.name}.</SheetDescription>
-        </SheetHeader>
-
-        {isLoading ? (
-          <p className="text-muted-foreground p-4 text-sm">Loading personnel...</p>
-        ) : isError || !details ? (
-          <p className="text-destructive p-4 text-sm">Could not load this personnel record.</p>
-        ) : (
-          <>
-            <div className="flex flex-1 flex-col space-y-5 p-4">
-              <dl className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground text-sm">Name</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Status</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.status === "ACTIVE" ? "ACTIVE" : "INACTIVE"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Email</dt>
-                  <dd className="mt-1 text-sm font-medium break-all">{details.email || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Phone</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.phone || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Job title</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.job_title || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Department</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.department || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-sm">Gender</dt>
-                  <dd className="mt-1 text-sm font-medium">
-                    {PERSONNEL_GENDER_OPTIONS.find((option) => option.value === details.gender)?.label ??
-                      details.gender ??
-                      "—"}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground text-sm">Address</dt>
-                  <dd className="mt-1 text-sm font-medium">{details.address || "—"}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground text-sm">Notes</dt>
-                  <dd className="mt-1 text-sm font-medium whitespace-pre-wrap">{details.notes || "—"}</dd>
-                </div>
-              </dl>
-            </div>
-            <SheetFooter>
-              <Button asChild variant="default">
-                <Link to="/dashboard/personnel/edit/$id" params={{ id: person.id }}>
-                  <Pencil aria-hidden="true" />
-                  Edit personnel
-                </Link>
-              </Button>
-            </SheetFooter>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
-  );
 }

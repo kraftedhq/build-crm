@@ -176,7 +176,6 @@ export function UsersPage() {
           ]}
         />
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? data?.data?.length ?? 0} users</p>
     </FeatureLayout>
   );
 }

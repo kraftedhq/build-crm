@@ -18,9 +18,10 @@ type departmentHandler struct {
 
 type departmentRequest struct {
 	GenericRequest
-	Name        string     `json:"name"`
-	Description string     `json:"description"`
-	HeadedBy    *uuid.UUID `json:"headed_by"`
+	Name        string               `json:"name"`
+	Status      crm.DepartmentStatus `json:"status"`
+	Description string               `json:"description"`
+	HeadedBy    *uuid.UUID           `json:"headed_by"`
 }
 
 func (r *departmentRequest) Validate() error {
@@ -29,6 +30,14 @@ func (r *departmentRequest) Validate() error {
 	r.Description = sanitizeText(r.Description)
 	if err := validateRequired("department name", r.Name); err != nil {
 		return err
+	}
+
+	if r.Status == "" {
+		r.Status = crm.DepartmentStatusActive
+	}
+
+	if !r.Status.IsValid() {
+		return crm.ErrInvalidDepartmentStatus
 	}
 
 	return nil
@@ -41,6 +50,7 @@ func (r *departmentRequest) Validate() error {
 // @Param page query int false "Page number"
 // @Param per_page query int false "Items per page"
 // @Param search query string false "Search departments by name"
+// @Param status query string false "Filter by department status (active or inactive)"
 // @Success 200 {object} departmentListResponse "Departments fetched"
 // @Failure 401 {object} APIStatus "Unauthorized"
 // @Failure 500 {object} APIStatus "Could not fetch departments"
@@ -54,8 +64,14 @@ func (h *departmentHandler) listAll(
 ) (render.Renderer, Status) {
 	p := crm.PaginatorFromRequest(r)
 
+	departmentStatus := crm.DepartmentStatus(r.URL.Query().Get("status"))
+	if departmentStatus != "" && !departmentStatus.IsValid() {
+		return newAPIStatus(http.StatusBadRequest, crm.ErrInvalidDepartmentStatus.Error()), StatusFailed
+	}
+
 	items, total, err := h.repo.ListAll(ctx, &crm.FindDepartmentOptions{
 		Name:      r.URL.Query().Get("search"),
+		Status:    departmentStatus,
 		Paginator: p,
 	})
 	if err != nil {
@@ -100,6 +116,7 @@ func (h *departmentHandler) create(
 
 	department, err := h.repo.Create(ctx, &crm.Department{
 		Name:        req.Name,
+		Status:      req.Status,
 		Description: req.Description,
 		HeadedBy:    req.HeadedBy,
 	})
@@ -189,6 +206,7 @@ func (h *departmentHandler) update(
 	department, err := h.repo.Update(ctx, &crm.Department{
 		ID:          id,
 		Name:        req.Name,
+		Status:      req.Status,
 		Description: req.Description,
 		HeadedBy:    req.HeadedBy,
 	})

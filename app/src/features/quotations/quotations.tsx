@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { Eye, Plus, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
-import { Button } from "@/components/ui/button";
+import { StatusFilter } from "@/components/status-filter";
 import { DataTable } from "@/components/ui/data-table";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
-import { notifyError, notifySuccess } from "@/lib/utils";
+import { formatTimestamp, notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import { type Quotation, quotationStatuses } from "@/types";
 
@@ -25,6 +23,7 @@ function customerName(quotation: Quotation) {
 
 export function Quotations() {
   const confirmDialog = useConfirmDialog();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("ALL");
   const statusQuery = status === "ALL" ? "" : `&status=${encodeURIComponent(status)}`;
@@ -41,65 +40,72 @@ export function Quotations() {
   });
   const quotations = data?.data ?? [];
 
-  async function removeQuotation(quotation: Quotation) {
-    const label = quotation.id;
+  function exportRows(rows: Quotation[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Quotation no.", "Customer", "Status", "Created"],
+      ...rows.map((item) => [
+        item.generated_quotation_number ?? item.number ?? "",
+        customerName(item),
+        item.status,
+        item.created_at?.slice(0, 10) ?? ""
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: Quotation[], clearSelection: () => void) {
     if (
       !(await confirmDialog({
-        title: "Delete quotation",
-        description: `Delete quotation "${label}"? This action cannot be undone.`
+        title: "Delete quotations",
+        description: `Delete ${rows.length} selected quotation${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
       }))
     )
       return;
-
     try {
-      await deleteQuotation.mutateAsync(quotation.id);
-      notifySuccess("Quotation deleted");
+      await Promise.all(rows.map((item) => deleteQuotation.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      notifySuccess(`${rows.length} quotation${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Quotation could not be deleted");
+      notifyError("Selected quotations could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
       icon="quotations"
-      title="Quotations"
+      title={
+        <StatusFilter
+          value={status}
+          options={quotationStatuses.map((item) => ({ value: item.value, label: item.label }))}
+          ariaLabel="Filter quotations by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Customer quotations and lifecycle status"
       action={
-        <Button asChild size="sm">
-          <Link to="/dashboard/quotations/create">
-            <Plus aria-hidden="true" />
-            Create quotation
-          </Link>
-        </Button>
+        <EntityPageActions
+          onCreate={() => void navigate({ to: "/dashboard/quotations/create" })}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["quotations"] });
+            notifySuccess("Quotation list refreshed");
+          }}
+          onExportAll={() => exportRows(quotations, "quotations.csv")}
+        />
       }>
       <div className="bg-background overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Label>Status:</Label>
-            <Select
-              value={status}
-              onValueChange={(value) => {
-                setStatus(value);
-                setPage(1);
-              }}
-              defaultValue="ALL">
-              <SelectTrigger className="w-45">
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                {quotationStatuses
-                  .filter((item) => item.value !== "ALL")
-                  .map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
         <DataTable
           data={quotations}
           isLoading={isLoading}
@@ -109,11 +115,22 @@ export function Quotations() {
           emptyMessage="No quotations found."
           columns={[
             {
-              header: "Quotation no.",
-              accessor: "generated_quotation_number",
-              cell: (quotation) => quotation.generated_quotation_number || quotation.quotation_number || "N/A"
+              header: "No.",
+              accessor: "number",
+              cell: (quotation) => quotation.number || "—"
             },
+            { header: "Title", accessor: "title", cell: (quotation) => quotation.title || "—" },
             { header: "Customer", accessor: "customer", cell: (quotation) => customerName(quotation) },
+            {
+              header: "Issue date",
+              accessor: "issue_date",
+              cell: (quotation) => quotation.issue_date?.slice(0, 10) || "—"
+            },
+            {
+              header: "Valid until",
+              accessor: "valid_until",
+              cell: (quotation) => quotation.valid_until?.slice(0, 10) || "—"
+            },
             {
               header: "Status",
               accessor: "status",
@@ -123,34 +140,31 @@ export function Quotations() {
                 </span>
               )
             },
-
+            {
+              header: "Total",
+              accessor: "grand_total",
+              cell: (quotation) =>
+                new Intl.NumberFormat(undefined, {
+                  style: "currency",
+                  currency: quotation.currency_code || "USD"
+                }).format(quotation.grand_total ?? 0)
+            },
             {
               header: "Created",
               accessor: "created_at",
-              cell: (quotation) => quotation.created_at?.slice(0, 10) || "—"
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (quotation) => (
-                <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label="View quotation">
-                    <Link to="/dashboard/quotations/$id" params={{ id: quotation.id }}>
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="Delete quotation"
-                    disabled={deleteQuotation.isPending}
-                    onClick={() => removeQuotation(quotation)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
+              cell: (quotation) => formatTimestamp(quotation.created_at) || "—"
             }
           ]}
+          selectable
+          onRowClick={(quotation) => void navigate({ to: "/dashboard/quotations/$id", params: { id: quotation.id } })}
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-quotations.csv")}
+              onDelete={(rows) => void deleteRows(rows, clearSelection)}
+            />
+          )}
         />
       </div>
 

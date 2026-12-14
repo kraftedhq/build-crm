@@ -32,4 +32,5 @@ type CodeSequenceRepository interface {
 	NextSupplierCode(context.Context) (string, error)
 	NextStockMovementCode(context.Context) (string, error)
 	NextPersonnelCode(context.Context) (string, error)
+	NextDepartmentCode(context.Context) (string, error)
 }

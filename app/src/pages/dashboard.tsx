@@ -16,7 +16,6 @@ interface DashboardMetrics {
   customers: number;
   suppliers: number;
   materials: number;
-  bids: number;
   requisitions: number;
   purchase_orders: number;
   contracts: number;
@@ -42,7 +41,6 @@ const metricCards: Array<{ key: keyof DashboardMetrics; label: string; to: strin
   { key: "customers", label: "Customers", to: "/dashboard/customers" },
   { key: "suppliers", label: "Suppliers", to: "/dashboard/suppliers" },
   { key: "materials", label: "Materials", to: "/dashboard/material-prices" },
-  { key: "bids", label: "Bids", to: "/dashboard/bidding" },
   { key: "requisitions", label: "Requisitions", to: "/dashboard/requisitions" },
   { key: "purchase_orders", label: "Purchase Orders", to: "/dashboard/purchasing" },
   { key: "contracts", label: "Contracts", to: "/dashboard/contracts" },

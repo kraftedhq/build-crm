@@ -32,13 +32,13 @@ func (r *quotationRepo) Create(
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if quotation.QuotationNumber == "" {
-		quotationNumber, err := r.codeSequence.NextQuotationCode(ctx)
+	if quotation.Number == "" {
+		number, err := r.codeSequence.NextQuotationCode(ctx)
 		if err != nil {
 			return nil, err
 		}
 
-		quotation.QuotationNumber = quotationNumber
+		quotation.Number = number
 	}
 
 	_, err = tx.NewInsert().Model(quotation).Returning("*").Exec(ctx)

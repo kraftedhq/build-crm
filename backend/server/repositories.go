@@ -28,7 +28,6 @@ type ResourceRepositories struct {
 	MaterialAllocation crm.MaterialAllocationRepository
 	Requisition        crm.RequisitionRepository
 	PurchaseOrder      crm.PurchaseOrderRepository
-	Bid                crm.BidRepository
 	Project            crm.ProjectRepository
 	Contract           crm.ContractRepository
 	Payroll            crm.PayrollRepository

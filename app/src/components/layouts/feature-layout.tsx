@@ -59,17 +59,15 @@ export function FeatureLayout({ title, icon, description, action, className, chi
 
   return (
     <section className={className ?? "space-y-5"}>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-base font-semibold">
-            <HugeiconsIcon icon={Icon} size={24} className="shrink-0" aria-hidden="true" />
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-lg leading-tight font-semibold">
+            <HugeiconsIcon icon={Icon} size={16} className="shrink-0" aria-hidden="true" />
             {title}
           </h1>
-          {description ? <p className="text-muted-foreground mt-1 text-sm">{description}</p> : null}
+          {description ? <p className="text-muted-foreground mt-1 text-sm leading-5">{description}</p> : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
-        </div>
+        {action ? <div className="flex flex-wrap items-center justify-end gap-2">{action}</div> : null}
       </header>
 
       {children}

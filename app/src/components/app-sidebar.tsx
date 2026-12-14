@@ -10,7 +10,6 @@ import {
   DeliveryTruck01Icon,
   Factory01Icon,
   FileStackIcon,
-  GavelIcon,
   Home01Icon,
   IdentificationIcon,
   MoneyBag02Icon,
@@ -63,7 +62,6 @@ const sidebarSections: SidebarSection[] = [
     icon: Briefcase01Icon,
     links: [
       { to: "/dashboard/projects", label: "Projects", icon: Briefcase01Icon },
-      { to: "/dashboard/bidding", label: "Bidding", icon: GavelIcon },
       { to: "/dashboard/contracts", label: "Contracts", icon: FileStackIcon },
       { to: "/dashboard/work-activities", label: "Work Activities", icon: Wrench01Icon },
       {

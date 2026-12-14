@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
-import { Button } from "@/components/ui/button";
+import { StatusFilter } from "@/components/status-filter";
 import { DataTable } from "@/components/ui/data-table";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
@@ -16,12 +14,19 @@ import type { Supplier } from "@/types";
 
 const PAGE_SIZE = 20;
 
+const supplierStatusOptions = [
+  { value: "ALL", label: "All Suppliers" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" }
+];
+
 export function Suppliers() {
   const confirmDialog = useConfirmDialog();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const url = `suppliers?page=${page}&per_page=${PAGE_SIZE}&status=${encodeURIComponent(status)}`;
+  const statusQuery = status ? `&status=${encodeURIComponent(status)}` : "";
+  const url = `suppliers?page=${page}&per_page=${PAGE_SIZE}${statusQuery}`;
   const { data, isError, isLoading } = useGetRequest<Supplier[]>(url, "suppliers", {
     page,
     status,
@@ -34,58 +39,87 @@ export function Suppliers() {
   });
   const suppliers = data?.data ?? [];
 
-  async function removeSupplier(supplier: Supplier) {
+  function exportRows(rows: Supplier[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Supplier no.", "Name", "Contact", "Email", "Phone", "City", "Status"],
+      ...rows.map((item) => [
+        item.number,
+        item.name,
+        item.contact_name,
+        item.email_address,
+        item.phone_number,
+        item.city,
+        item.status
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: Supplier[], clearSelection: () => void) {
     if (
       !(await confirmDialog({
-        title: "Delete supplier",
-        description: `Delete supplier "${supplier.name}"? This action cannot be undone.`
+        title: "Delete suppliers",
+        description: `Delete ${rows.length} selected supplier${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
       }))
     )
       return;
-
     try {
-      await deleteSupplier.mutateAsync(supplier.id);
-      notifySuccess("Supplier deleted");
+      await Promise.all(rows.map((item) => deleteSupplier.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      notifySuccess(`${rows.length} supplier${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Supplier could not be deleted");
+      notifyError("Selected suppliers could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
-      icon="suppliers"
-      title="Suppliers"
+      title={
+        <StatusFilter
+          value={status || "ALL"}
+          options={supplierStatusOptions}
+          ariaLabel="Filter suppliers by status"
+          onValueChange={(value) => {
+            setPage(1);
+            setStatus(value === "ALL" ? "" : value);
+          }}
+        />
+      }
       description="Supplier records, contacts and addresses"
       action={
-        <Button type="button" onClick={() => void navigate({ to: "/dashboard/suppliers/create" })}>
-          <Plus aria-hidden="true" />
-          Add supplier
-        </Button>
-      }>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Label htmlFor="supplier-status">Status</Label>
-          <Select
-            value={status || "ALL"}
-            onValueChange={(value) => {
-              setPage(1);
-              setStatus(value === "ALL" ? "" : value);
-            }}>
-            <SelectTrigger id="supplier-status" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">ALL STATUSES</SelectItem>
-              <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-              <SelectItem value="INACTIVE">INACTIVE</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
+        <EntityPageActions
+          onCreate={() => void navigate({ to: "/dashboard/suppliers/create" })}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+            notifySuccess("Supplier list refreshed");
+          }}
+          onExportAll={() => exportRows(suppliers, "suppliers.csv")}
+        />
+      }
+      icon="suppliers">
       <div className="bg-background overflow-hidden">
         <DataTable
           data={suppliers}
+          selectable
+          onRowClick={(supplier) => void navigate({ to: "/dashboard/suppliers/$id", params: { id: supplier.id } })}
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-suppliers.csv")}
+              onDelete={(rows) => void deleteRows(rows, clearSelection)}
+            />
+          )}
           isLoading={isLoading}
           isError={isError}
           loadingMessage="Loading suppliers..."
@@ -105,32 +139,6 @@ export function Suppliers() {
                 <span className={supplier.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"}>
                   {supplier.status}
                 </span>
-              )
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (supplier) => (
-                <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${supplier.name}`}>
-                    <Link to="/dashboard/suppliers/$id" params={{ id: supplier.id }}>
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${supplier.name}`}>
-                    <Link to="/dashboard/suppliers/edit/$id" params={{ id: supplier.id }}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${supplier.name}`}
-                    disabled={deleteSupplier.isPending}
-                    onClick={() => removeSupplier(supplier)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
               )
             }
           ]}

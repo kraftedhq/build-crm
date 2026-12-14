@@ -18,14 +18,7 @@ interface DataPaginationProps {
   onPageChange: (page: number) => void;
 }
 
-export function DataPagination({
-  page,
-  pageSize,
-  totalCount,
-  itemLabel,
-  disabled = false,
-  onPageChange
-}: DataPaginationProps) {
+export function DataPagination({ page, pageSize, totalCount, disabled = false, onPageChange }: DataPaginationProps) {
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
   const pages = Array.from(new Set([1, page - 1, page, page + 1, pageCount]))
     .filter((pageNumber) => pageNumber >= 1 && pageNumber <= pageCount)
@@ -37,10 +30,7 @@ export function DataPagination({
   }
 
   return (
-    <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm">
-      <span>
-        {totalCount} {itemLabel}
-      </span>
+    <div className="flex justify-center">
       <Pagination className="mx-0 w-auto">
         <PaginationContent>
           <PaginationItem>

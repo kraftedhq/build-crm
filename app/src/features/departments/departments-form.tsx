@@ -30,6 +30,7 @@ const UNASSIGNED_HEAD = "__unassigned__";
 
 const departmentSchema = z.object({
   name: z.string().trim().min(1, "Department name is required.").max(255, "Use 255 characters or fewer."),
+  status: z.enum(["active", "inactive"]),
   description: z.string().trim(),
   headed_by: z.string().transform((value) => (value === UNASSIGNED_HEAD ? null : value))
 });
@@ -69,6 +70,7 @@ export function DepartmentFormPage({
     resolver: zodResolver(departmentSchema),
     defaultValues: {
       name: "",
+      status: "active",
       description: "",
       headed_by: UNASSIGNED_HEAD
     }
@@ -78,6 +80,7 @@ export function DepartmentFormPage({
     if (data?.data) {
       form.reset({
         name: data.data.name ?? "",
+        status: data.data.status ?? "active",
         description: data.data.description ?? "",
         headed_by: data.data.headed_by ?? UNASSIGNED_HEAD
       });
@@ -121,6 +124,28 @@ export function DepartmentFormPage({
                   </FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="e.g. Operations" maxLength={255} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField<DepartmentFormInput, "status", DepartmentFormOutput>
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Status</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -222,7 +247,7 @@ export function DepartmentCreateDialog({
         {trigger ?? (
           <Button type="button">
             <Plus aria-hidden="true" />
-            Add department
+            New
           </Button>
         )}
       </DialogTrigger>

@@ -53,7 +53,7 @@ export type ProjectPayload = Omit<Project, "id" | "number" | "status" | "created
 export interface CustomerQuotation {
   id?: string;
   generated_quotation_number?: string;
-  quotation_number?: string;
+  number?: string;
   created_at: string;
   status: string;
   no_of_bays?: number;
@@ -173,7 +173,7 @@ export interface StockMovementPayload {
 export interface QuotationOption {
   id: string;
   generated_quotation_number?: string;
-  quotation_number?: string;
+  number?: string;
 }
 
 export type QuotationStatus = "DRAFT" | "SENT" | "REVISED" | "EXPIRED" | "CANCELLED" | "CONVERTED";
@@ -181,7 +181,12 @@ export type QuotationStatus = "DRAFT" | "SENT" | "REVISED" | "EXPIRED" | "CANCEL
 export interface Quotation {
   id: string;
   generated_quotation_number?: string;
-  quotation_number?: string;
+  number?: string;
+  title?: string | null;
+  issue_date?: string | null;
+  valid_until?: string | null;
+  grand_total?: number;
+  currency_code?: string;
   created_at: string;
   updated_at?: string;
   customer?: string;
@@ -198,7 +203,7 @@ export interface Quotation {
 }
 
 export interface QuotationPayload {
-  quotation_number?: string;
+  number?: string;
   salesperson_id?: string;
   issue_date?: string;
   valid_until?: string;
@@ -324,9 +329,13 @@ export const PERSONNEL_GENDER_OPTIONS = [
 
 export type PersonnelGender = (typeof PERSONNEL_GENDER_OPTIONS)[number]["value"];
 
+export type DepartmentStatus = "active" | "inactive";
+
 export interface Department {
   id: string;
+  number: string;
   name: string;
+  status: DepartmentStatus;
   description: string;
   headed_by: string | null;
   personnel_count: number;
@@ -336,7 +345,7 @@ export interface Department {
   updated_at?: string;
 }
 
-export type DepartmentPayload = Pick<Department, "name" | "description" | "headed_by">;
+export type DepartmentPayload = Pick<Department, "name" | "status" | "description" | "headed_by">;
 
 export interface PersonnelTitle {
   id: string;
@@ -453,30 +462,6 @@ export interface PurchaseOrder {
 }
 
 export type PurchaseOrderPayload = Omit<PurchaseOrder, "created_at" | "updated_at">;
-
-export type BidStatus = "DRAFT" | "OPEN" | "CLOSED" | "EVALUATION" | "AWARDED" | "CANCELLED";
-
-export interface Bid {
-  id: string;
-  tenant_id: string;
-  project_id?: string;
-  title: string;
-  description: string;
-  status: BidStatus;
-  published_at?: string;
-  submission_deadline?: string;
-  opening_date?: string;
-  awarded_to?: string;
-  currency_code: string;
-  estimated_value: number;
-  documents?: string[];
-  notes?: string;
-  created_by: string;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export type BidPayload = Omit<Bid, "created_at" | "updated_at">;
 
 export type ContractStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "COMPLETED" | "TERMINATED" | "CANCELLED";
 

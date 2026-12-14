@@ -3,11 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Plus, Trash2 } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi, getApi, toApiError } from "@/services/api-service";
 import { type ProcurementConfig, ProcurementForm } from "./procurement-form";
@@ -114,7 +113,7 @@ type Row = Record<string, unknown> & { id: string; number?: string; title?: stri
 export function ProcurementList({ config }: { config: ProcurementConfig }) {
   const confirmDialog = useConfirmDialog();
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("ALL");
+  const [status] = useState("ALL");
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [config.key, page, status],
@@ -134,6 +133,28 @@ export function ProcurementList({ config }: { config: ProcurementConfig }) {
     mutationFn: async (row: Row) => deleteApi(`v1/${config.endpoint}/${row.id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [config.key] })
   });
+
+  function exportRows(rows: Row[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Number", "Name / Title", "Status", "Created"],
+      ...rows.map((item) => [
+        item.number ?? "",
+        item.title ?? item.number ?? "",
+        item.status ?? "",
+        item.created_at ?? ""
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function removeRow(row: Row) {
     if (
@@ -158,36 +179,32 @@ export function ProcurementList({ config }: { config: ProcurementConfig }) {
       title={config.title}
       description={config.description}
       action={
-        <Button asChild>
-          <a href={`/dashboard/${config.endpoint}/create`}>
-            <Plus aria-hidden="true" />
-            Create {config.singular}
-          </a>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <a href={`/dashboard/${config.endpoint}/create`}>
+                <Plus aria-hidden="true" />
+                Create {config.singular}
+              </a>
+            </Button>
+          }
+          onExportAll={() => exportRows(query.data?.rows ?? [], `${config.key}.csv`)}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: [config.key] });
+            notifySuccess(`${config.title.slice(0, -1)} list refreshed`);
+          }}
+        />
       }>
-      <div className="mb-4 flex items-center justify-end gap-2 text-sm">
-        <Label htmlFor={`${config.key}-status`}>Status</Label>
-        <Select
-          value={status}
-          onValueChange={(value) => {
-            setPage(1);
-            setStatus(value);
-          }}>
-          <SelectTrigger id={`${config.key}-status`} className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">ALL STATUSES</SelectItem>
-            {config.statuses.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item.replaceAll("_", " ").toUpperCase()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       <DataTable
         data={query.data?.rows ?? []}
+        selectable
+        selectionActions={(selectedRows, clearSelection) => (
+          <EntitySelectionActions
+            selectedRows={selectedRows}
+            clearSelection={clearSelection}
+            onExport={(rows) => exportRows(rows, `selected-${config.key}.csv`)}
+          />
+        )}
         isLoading={query.isLoading}
         isError={query.isError}
         loadingMessage={`Loading ${config.title.toLowerCase()}...`}

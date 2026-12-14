@@ -1,18 +1,40 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
-import { Button } from "@/components/ui/button";
+import { StatusFilter } from "@/components/status-filter";
 import { DataTable } from "@/components/ui/data-table";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type { Project } from "@/types";
 
+const PAGE_SIZE = 20;
+
+const projectStatusOptions = [
+  { value: "ALL", label: "All Projects" },
+  { value: "PLANNED", label: "Planned" },
+  { value: "IN_PROGRESS", label: "In Progress" },
+  { value: "ON_HOLD", label: "On Hold" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "CANCELLED", label: "Cancelled" }
+];
+
 export function ProjectsPage() {
   const confirmDialog = useConfirmDialog();
-  const { data, isLoading, isError } = useGetRequest<Project[]>("projects", "projects", { queryKey: "projects" });
+  const navigate = useNavigate();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("ALL");
+  const statusQuery = status === "ALL" ? "" : `&status=${encodeURIComponent(status)}`;
+  const url = `projects?page=${page}&per_page=${PAGE_SIZE}${statusQuery}`;
+  const { data, isLoading, isError } = useGetRequest<Project[]>(url, "projects", {
+    page,
+    status,
+    queryKey: "projects"
+  });
   const queryClient = useQueryClient();
   const deleteProject = useMutation({
     mutationFn: (id: string) => deleteApi(`projects/${id}`),
@@ -20,32 +42,87 @@ export function ProjectsPage() {
   });
   const projects = data?.data ?? [];
 
-  async function removeProject(project: Project) {
-    if (!(await confirmDialog({ title: "Delete project", description: `Delete project "${project.name}"?` }))) return;
+  function exportRows(rows: Project[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Number", "Project", "Status", "Start", "End", "Customer", "Budget"],
+      ...rows.map((item) => [
+        item.number,
+        item.name,
+        item.status,
+        item.start_date?.slice(0, 10) ?? "",
+        item.end_date?.slice(0, 10) ?? "",
+        item.customer_details ? `${item.customer_details.first_name} ${item.customer_details.other_name}`.trim() : "",
+        item.budget
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: Project[], clearSelection: () => void) {
+    if (
+      !(await confirmDialog({
+        title: "Delete projects",
+        description: `Delete ${rows.length} selected project${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
+      }))
+    )
+      return;
     try {
-      await deleteProject.mutateAsync(project.id);
-      notifySuccess("Project deleted");
+      await Promise.all(rows.map((item) => deleteProject.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
+      notifySuccess(`${rows.length} project${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Project could not be deleted");
+      notifyError("Selected projects could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
       icon="projects"
-      title="Projects"
+      title={
+        <StatusFilter
+          value={status}
+          options={projectStatusOptions}
+          ariaLabel="Filter projects by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Construction project records and schedules"
       action={
-        <Button asChild>
-          <Link to="/dashboard/projects/create">
-            <Plus aria-hidden="true" />
-            Add project
-          </Link>
-        </Button>
+        <EntityPageActions
+          onCreate={() => void navigate({ to: "/dashboard/projects/create" })}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["projects"] });
+            notifySuccess("Project list refreshed");
+          }}
+          onExportAll={() => exportRows(projects, "projects.csv")}
+        />
       }>
       <div className="bg-background overflow-hidden">
         <DataTable
           data={projects}
+          selectable
+          onRowClick={(project) => void navigate({ to: "/dashboard/projects/$id", params: { id: project.id } })}
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-projects.csv")}
+              onDelete={(rows) => void deleteRows(rows, clearSelection)}
+            />
+          )}
           isLoading={isLoading}
           isError={isError}
           loadingMessage="Loading projects..."
@@ -74,37 +151,17 @@ export function ProjectsPage() {
               accessor: "budget",
               cell: (project) =>
                 new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(project.budget || 0)
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (project) => (
-                <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${project.name}`}>
-                    <Link to="/dashboard/projects/$id" params={{ id: project.id }}>
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${project.name}`}>
-                    <Link to="/dashboard/projects/edit/$id" params={{ id: project.id }}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${project.name}`}
-                    disabled={deleteProject.isPending}
-                    onClick={() => removeProject(project)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
             }
           ]}
         />
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? projects.length} projects</p>
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={data?.total ?? projects.length}
+        itemLabel="projects"
+        onPageChange={setPage}
+      />
     </FeatureLayout>
   );
 }

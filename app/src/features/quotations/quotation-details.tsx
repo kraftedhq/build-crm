@@ -20,43 +20,42 @@ export function QuotationDetailsPage({ id }: { id: string }) {
   if (isLoading) return <p className="text-muted-foreground text-sm">Loading quotation...</p>;
   if (isError || !quotation) return <p className="text-destructive text-sm">Could not load this quotation.</p>;
 
+  const quotationNumber = quotation.generated_quotation_number || quotation.number || "—";
+  const address = [quotation.street_address, quotation.city, quotation.province, quotation.postal_code]
+    .filter(Boolean)
+    .join(", ");
+  const details = [
+    ["Quotation number", quotationNumber],
+    ["Customer", customerName(quotation)],
+    ["Status", quotation.status || "—"],
+    ["Email address", quotation.email_address || "—"],
+    ["Telephone number", quotation.phone_number || "—"],
+    ["Address", address || "—"],
+    ["Created", quotation.created_at?.slice(0, 10) || "—"],
+    ["Updated", quotation.updated_at?.slice(0, 10) || "—"]
+  ];
+
   return (
-    <section className="max-w-4xl space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold">
-          {quotation.generated_quotation_number || quotation.quotation_number || "Quotation"}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">Quotation details</p>
+    <section className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-muted-foreground text-sm">Quotation {quotationNumber}</p>
+          <h1 className="text-xl font-semibold">{customerName(quotation)}</h1>
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/dashboard/quotations">Back to quotations</Link>
+        </Button>
       </header>
 
-      <div className="grid gap-4 rounded-md border p-5 sm:grid-cols-2">
-        <Detail label="Customer" value={customerName(quotation)} />
-        <Detail label="Status" value={quotation.status} />
-        <Detail label="Email" value={quotation.email_address} />
-        <Detail label="Phone" value={quotation.phone_number} />
-        <Detail
-          label="Address"
-          value={[quotation.street_address, quotation.city, quotation.province, quotation.postal_code]
-            .filter(Boolean)
-            .join(", ")}
-        />
-        <Detail label="Created" value={quotation.created_at?.slice(0, 10)} />
-        <Detail label="Updated" value={quotation.updated_at?.slice(0, 10)} />
-      </div>
-
-      <Button asChild variant="outline">
-        <Link to="/dashboard/quotations">Back to quotations</Link>
-      </Button>
+      <dl className="grid gap-x-8 gap-y-5 border-t py-5 sm:grid-cols-2 lg:grid-cols-3">
+        {details.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted-foreground text-sm">{label}</dt>
+            <dd className="mt-1 text-sm font-medium wrap-break-word">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
-  );
-}
-
-function Detail({ label, value }: { label: string; value?: string }) {
-  return (
-    <div>
-      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
-      <p className="mt-1 text-sm">{value || "—"}</p>
-    </div>
   );
 }
 

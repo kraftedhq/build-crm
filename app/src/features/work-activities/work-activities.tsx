@@ -2,15 +2,18 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
-import { Columns3, Eye, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Columns3, List, Plus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { StatusFilter } from "@/components/status-filter";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { WorkActivitiesBoard } from "@/features/work-activities/work-activities-board";
 import useGetRequest from "@/hooks/use-get-request";
 import { notifyError, notifySuccess } from "@/lib/utils";
-import { deleteApi } from "@/services/api-service";
+import { deleteApi, patchApi } from "@/services/api-service";
 import type { WorkActivity, WorkActivityStage } from "@/types";
 
 const stages: Array<{ value: WorkActivityStage; label: string }> = [
@@ -25,39 +28,117 @@ const stageLabel = Object.fromEntries(stages.map(({ value, label }) => [value, l
   string
 >;
 
+const workActivityStatusOptions = [
+  { value: "ALL", label: "All Work Activities" },
+  ...stages.map((stage) => ({ value: stage.value, label: stage.label }))
+];
+
+const PAGE_SIZE = 20;
+
 export function WorkActivitiesPage() {
-  const confirmDialog = useConfirmDialog();
   const [view, setView] = useState<"board" | "list">("board");
+  const [stage, setStage] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
+  const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<WorkActivity[]>("work-activities", "work-activities", {
     queryKey: "work_activities"
   });
-  const queryClient = useQueryClient();
-  const deleteActivity = useMutation({
-    mutationFn: (id: string) => deleteApi(`work-activities/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["work-activities"] })
-  });
-  const activities = data?.data ?? [];
+  const activities = (data?.data ?? []).filter((activity) => stage === "ALL" || activity.stage === stage);
+  const visibleActivities = activities.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  async function removeActivity(activity: WorkActivity) {
+  const moveActivities = useMutation({
+    mutationFn: async ({ items, targetStage }: { items: WorkActivity[]; targetStage: WorkActivityStage }) => {
+      let targetPosition = (data?.data ?? []).filter((activity) => activity.stage === targetStage).length;
+      for (const activity of items) {
+        if (activity.stage === targetStage) continue;
+        await patchApi(`work-activities/board/${activity.id}/move`, {
+          stage: targetStage,
+          position: targetPosition
+        });
+        targetPosition += 1;
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["work-activities"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-activities-board"] });
+    }
+  });
+
+  function exportActivities(rows: WorkActivity[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Number", "Activity", "Stage", "Project", "Assigned person", "Created"],
+      ...rows.map((activity) => [
+        activity.number ?? "",
+        activity.title,
+        stageLabel[activity.stage] ?? activity.stage,
+        activity.project_name ?? "",
+        activity.assigned_person_name ?? "",
+        activity.created_at
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function moveSelectedActivities(
+    items: WorkActivity[],
+    targetStage: WorkActivityStage,
+    clearSelection: () => void
+  ) {
+    try {
+      await moveActivities.mutateAsync({ items, targetStage });
+      notifySuccess(
+        `${items.length} activit${items.length === 1 ? "y" : "ies"} moved to ${stageLabel[targetStage].toLowerCase()}`
+      );
+      clearSelection();
+    } catch {
+      notifyError("Selected work activities could not be moved");
+    }
+  }
+
+  async function deleteSelectedActivities(items: WorkActivity[], clearSelection: () => void) {
     if (
       !(await confirmDialog({
-        title: "Delete work activity",
-        description: `Delete work activity "${activity.title}"?`
+        title: "Delete work activities",
+        description: `Delete ${items.length} selected work activit${items.length === 1 ? "y" : "ies"}? This action cannot be undone.`
       }))
     )
       return;
+
     try {
-      await deleteActivity.mutateAsync(activity.id);
-      notifySuccess("Work activity deleted");
+      await Promise.all(items.map((activity) => deleteApi(`work-activities/${activity.id}`)));
+      await queryClient.invalidateQueries({ queryKey: ["work-activities"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-activities-board"] });
+      notifySuccess(`${items.length} work activit${items.length === 1 ? "y" : "ies"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Work activity could not be deleted");
+      notifyError("Selected work activities could not be deleted");
     }
   }
 
   return (
     <FeatureLayout
       icon="activities"
-      title="Work Activities"
+      title={
+        <StatusFilter
+          value={stage}
+          options={workActivityStatusOptions}
+          ariaLabel="Filter work activities by stage"
+          onValueChange={(value) => {
+            setStage(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Move project work through each stage."
       action={
         <>
@@ -71,12 +152,22 @@ export function WorkActivitiesPage() {
               List
             </Button>
           </div>
-          <Button asChild>
-            <Link to="/dashboard/work-activities/create-new">
-              <Plus aria-hidden="true" />
-              Add activity
-            </Link>
-          </Button>
+          <EntityPageActions
+            createAction={
+              <Button asChild>
+                <Link to="/dashboard/work-activities/create-new">
+                  <Plus aria-hidden="true" />
+                  Add activity
+                </Link>
+              </Button>
+            }
+            onExportAll={() => exportActivities(activities, "work-activities.csv")}
+            onRefresh={() => {
+              void queryClient.invalidateQueries({ queryKey: ["work-activities"] });
+              void queryClient.invalidateQueries({ queryKey: ["work-activities-board"] });
+              notifySuccess("Work activity list refreshed");
+            }}
+          />
         </>
       }>
       <div className="bg-background overflow-hidden">
@@ -84,7 +175,7 @@ export function WorkActivitiesPage() {
           <WorkActivitiesBoard />
         ) : (
           <DataTable
-            data={activities}
+            data={visibleActivities}
             isLoading={isLoading}
             isError={isError}
             loadingMessage="Loading work activities..."
@@ -123,39 +214,41 @@ export function WorkActivitiesPage() {
                 header: "Created At",
                 accessor: "created_at",
                 cell: (activity) => format(parseISO(activity.created_at), "MMM d, yyyy")
-              },
-
-              {
-                header: <span className="block text-right">Actions</span>,
-                className: "text-right",
-                cell: (activity) => (
-                  <div className="flex justify-end gap-1">
-                    <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${activity.title}`}>
-                      <Link to="/dashboard/work-activities/$id" params={{ id: activity.id }}>
-                        <Eye aria-hidden="true" />
-                      </Link>
-                    </Button>
-                    <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${activity.title}`}>
-                      <Link to="/dashboard/work-activities/edit/$id" params={{ id: activity.id }}>
-                        <Pencil aria-hidden="true" />
-                      </Link>
-                    </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Delete ${activity.title}`}
-                      disabled={deleteActivity.isPending}
-                      onClick={() => removeActivity(activity)}>
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </div>
-                )
               }
             ]}
+            selectable
+            selectionActions={(selectedRows, clearSelection) => (
+              <EntitySelectionActions
+                selectedRows={selectedRows}
+                clearSelection={clearSelection}
+                onExport={(rows) => exportActivities(rows, "selected-work-activities.csv")}
+                onDelete={(rows) => void deleteSelectedActivities(rows, clearSelection)}>
+                {stages.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={moveActivities.isPending}
+                    onClick={() => void moveSelectedActivities(selectedRows, option.value, clearSelection)}>
+                    Move to {option.label.toLowerCase()}
+                  </Button>
+                ))}
+              </EntitySelectionActions>
+            )}
           />
         )}
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? activities.length} activities</p>
+      {view === "list" ? (
+        <DataPagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          totalCount={activities.length}
+          itemLabel="activities"
+          disabled={isLoading}
+          onPageChange={setPage}
+        />
+      ) : null}
     </FeatureLayout>
   );
 }

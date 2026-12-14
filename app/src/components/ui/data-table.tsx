@@ -24,6 +24,7 @@ interface DataTableProps<TData extends object> {
   getRowId?: (row: TData) => string;
   onSelectionChange?: (rows: TData[]) => void;
   selectionActions?: (selectedRows: TData[], clearSelection: () => void) => ReactNode;
+  onRowClick?: (row: TData) => void;
 }
 
 export function DataTable<TData extends object>({
@@ -37,7 +38,8 @@ export function DataTable<TData extends object>({
   selectable = false,
   getRowId = (row) => String((row as { id?: string }).id ?? ""),
   onSelectionChange,
-  selectionActions
+  selectionActions,
+  onRowClick
 }: DataTableProps<TData>) {
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
   const featureSearch = useFeatureSearchValue();
@@ -124,7 +126,7 @@ export function DataTable<TData extends object>({
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {selectable && (
-                <TableHead className="w-10 px-3">
+                <TableHead className="w-12 px-4">
                   <input
                     type="checkbox"
                     aria-label="Select all visible rows"
@@ -162,9 +164,24 @@ export function DataTable<TData extends object>({
             table.getRowModel().rows.map((row) => {
               const selected = selectedRowIds.has(getRowId(row.original));
               return (
-                <TableRow key={row.id} data-state={selected ? "selected" : undefined}>
+                <TableRow
+                  key={row.id}
+                  data-state={selected ? "selected" : undefined}
+                  role={onRowClick ? "link" : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  className={onRowClick ? "cursor-pointer" : undefined}
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("input, button, a")) return;
+                    onRowClick?.(row.original);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onRowClick?.(row.original);
+                    }
+                  }}>
                   {selectable && (
-                    <TableCell className="w-10 px-3">
+                    <TableCell className="w-12 px-4">
                       <input
                         type="checkbox"
                         aria-label="Select row"

@@ -272,17 +272,6 @@ type purchaseOrderListResponse struct {
 	APIStatus
 }
 
-type bidResponse struct {
-	Bid *crm.Bid `json:"bid"`
-	APIStatus
-}
-
-type bidListResponse struct {
-	Bids []*crm.Bid `json:"bids"`
-	Meta meta       `json:"meta"`
-	APIStatus
-}
-
 type contractResponse struct {
 	Contract *crm.Contract `json:"contract"`
 	APIStatus

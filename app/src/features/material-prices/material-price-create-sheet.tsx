@@ -45,7 +45,7 @@ export function MaterialPriceCreateSheet() {
       <SheetTrigger asChild>
         <Button>
           <Plus aria-hidden="true" />
-          Add material
+          New
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">

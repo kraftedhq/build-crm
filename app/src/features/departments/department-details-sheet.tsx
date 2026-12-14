@@ -50,8 +50,16 @@ export function DepartmentDetailsSheet({ department }: { department: Department 
                   <dd className="mt-1 text-sm font-medium">{details.name}</dd>
                 </div>
                 <div>
+                  <dt className="text-muted-foreground text-sm">Number</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.number || "—"}</dd>
+                </div>
+                <div>
                   <dt className="text-muted-foreground text-sm">Department head</dt>
                   <dd className="mt-1 text-sm font-medium">{details.head?.name || "Unassigned"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground text-sm">Status</dt>
+                  <dd className="mt-1 text-sm font-medium">{details.status === "active" ? "Active" : "Inactive"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground text-sm">Personnel</dt>

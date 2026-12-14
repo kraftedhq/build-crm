@@ -73,8 +73,8 @@ export function CustomerDetailsPage({ number }: { number: string }) {
             columns={[
               {
                 header: "Quotation no.",
-                accessor: "quotation_number",
-                cell: (quotation) => quotation.generated_quotation_number || "—"
+                accessor: "number",
+                cell: (quotation) => quotation.generated_quotation_number || quotation.number || "—"
               },
               {
                 header: "Created",

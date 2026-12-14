@@ -13,11 +13,15 @@ import (
 )
 
 type departmentRepo struct {
-	inner *bun.DB
+	inner        *bun.DB
+	codeSequence crm.CodeSequenceRepository
 }
 
 func NewDepartmentRepository(db *bun.DB) crm.DepartmentRepository {
-	return &departmentRepo{inner: db}
+	return &departmentRepo{
+		inner:        db,
+		codeSequence: NewCodeSequenceRepository(db),
+	}
 }
 
 func (r *departmentRepo) Create(
@@ -26,6 +30,15 @@ func (r *departmentRepo) Create(
 ) (*crm.Department, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()
+
+	if department.Number == "" {
+		number, err := r.codeSequence.NextDepartmentCode(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		department.Number = number
+	}
 
 	_, err := r.inner.NewInsert().Model(department).Returning("*").Exec(ctx)
 	if err != nil {
@@ -142,6 +155,14 @@ func filterDepartments(
 		query = query.Where("department.name ILIKE ?", "%"+strings.TrimSpace(opts.Name)+"%")
 	}
 
+	if opts.Status != "" {
+		query = query.Where("department.status = ?", opts.Status)
+	}
+
+	if opts.Number != "" {
+		query = query.Where("department.number = ?", opts.Number)
+	}
+
 	if opts.HeadedBy != uuid.Nil {
 		query = query.Where("department.headed_by = ?", opts.HeadedBy)
 	}
@@ -161,7 +182,7 @@ func (r *departmentRepo) Update(
 	result, err := r.inner.NewUpdate().
 		Model(department).
 		Where("id = ?", department.ID).
-		Column("name", "description", "headed_by", "updated_at").
+		Column("name", "status", "description", "headed_by", "updated_at").
 		Returning("*").
 		Exec(ctx)
 	if err != nil {

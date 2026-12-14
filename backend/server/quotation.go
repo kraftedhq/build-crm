@@ -18,7 +18,7 @@ type quotationHandler struct{ repo crm.QuotationRepository }
 type quotationRequest struct {
 	GenericRequest
 	TenantID                 string                    `json:"tenant_id"`
-	QuotationNumber          string                    `json:"quotation_number"`
+	Number                   string                    `json:"number"`
 	SalespersonID            string                    `json:"salesperson_id"`
 	CustomerID               uuid.UUID                 `json:"customer_id"`
 	Status                   crm.QuotationStatus       `json:"status"`
@@ -55,7 +55,6 @@ type quotationRequest struct {
 	CustomerDetails          *quotationCustomerRequest `json:"customer_details"`
 	Lines                    []quotationLineRequest    `json:"lines"`
 	Parties                  []quotationPartyRequest   `json:"parties"`
-	BuildingType             string                    `json:"building_type"`
 }
 
 type quotationCustomerRequest struct {
@@ -216,7 +215,7 @@ func (h *quotationHandler) create(
 
 	item := &crm.Quotation{
 		TenantID:                 req.TenantID,
-		QuotationNumber:          req.QuotationNumber,
+		Number:                   req.Number,
 		SalespersonID:            req.SalespersonID,
 		CustomerID:               req.CustomerID,
 		Status:                   req.Status,
@@ -250,7 +249,6 @@ func (h *quotationHandler) create(
 		City:                     req.City,
 		Province:                 req.Province,
 		PostalCode:               req.PostalCode,
-		BuildingType:             req.BuildingType,
 	}
 	if req.CustomerDetails != nil {
 		item.Customer = &crm.Customer{
@@ -382,7 +380,7 @@ func (h *quotationHandler) update(
 	item := &crm.Quotation{
 		ID:                       id,
 		TenantID:                 req.TenantID,
-		QuotationNumber:          req.QuotationNumber,
+		Number:                   req.Number,
 		SalespersonID:            req.SalespersonID,
 		CustomerID:               req.CustomerID,
 		Status:                   req.Status,
@@ -416,7 +414,6 @@ func (h *quotationHandler) update(
 		City:                     req.City,
 		Province:                 req.Province,
 		PostalCode:               req.PostalCode,
-		BuildingType:             req.BuildingType,
 	}
 	if req.CustomerDetails != nil {
 		item.Customer = &crm.Customer{
@@ -524,10 +521,9 @@ func (r *quotationRequest) Validate() error {
 	r.City = sanitizeText(r.City)
 	r.Province = sanitizeText(r.Province)
 	r.PostalCode = sanitizeText(r.PostalCode)
-	r.QuotationNumber = sanitizeText(r.QuotationNumber)
+	r.Number = sanitizeText(r.Number)
 	r.SalespersonID = sanitizeText(r.SalespersonID)
 	r.DiscountType = sanitizeText(r.DiscountType)
-	r.BuildingType = sanitizeText(r.BuildingType)
 
 	if r.Title != nil {
 		*r.Title = sanitizeText(*r.Title)

@@ -72,6 +72,10 @@ func (r *codeSequenceRepo) NextStockMovementCode(ctx context.Context) (string, e
 	return r.NextCode(ctx, "stock_movement")
 }
 
+func (r *codeSequenceRepo) NextDepartmentCode(ctx context.Context) (string, error) {
+	return r.NextCode(ctx, "department")
+}
+
 func (r *codeSequenceRepo) NextPersonnelCode(ctx context.Context) (string, error) {
 	ctx, cancel := withContext(ctx)
 	defer cancel()

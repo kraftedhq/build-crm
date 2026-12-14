@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -10,7 +13,10 @@ import { notifyError, notifySuccess } from "@/lib/utils";
 import { deleteApi } from "@/services/api-service";
 import type { Warehouse } from "@/types";
 
+const PAGE_SIZE = 20;
+
 export function WarehousesPage() {
+  const [page, setPage] = useState(1);
   const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<Warehouse[]>("inventory/warehouses", "warehouses");
   const queryClient = useQueryClient();
@@ -19,16 +25,40 @@ export function WarehousesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["warehouses"] })
   });
   const warehouses = data?.data ?? [];
+  const visibleWarehouses = warehouses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  async function removeWarehouse(warehouse: Warehouse) {
-    if (!(await confirmDialog({ title: "Delete warehouse", description: `Delete warehouse "${warehouse.name}"?` })))
+  function exportRows(rows: Warehouse[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Name", "Location", "Total area (m²)"],
+      ...rows.map((item) => [item.name, item.location ?? "", item.total_square_metres ?? 0])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: Warehouse[], clearSelection: () => void) {
+    if (
+      !(await confirmDialog({
+        title: "Delete warehouses",
+        description: `Delete ${rows.length} selected warehouse${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
+      }))
+    )
       return;
-
     try {
-      await deleteWarehouse.mutateAsync(warehouse.id);
-      notifySuccess("Warehouse deleted");
-    } catch (error) {
-      notifyError(error instanceof Error ? error.message : "Warehouse could not be deleted");
+      await Promise.all(rows.map((item) => deleteWarehouse.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["warehouses"] });
+      notifySuccess(`${rows.length} warehouse${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
+    } catch {
+      notifyError("Selected warehouses could not be deleted");
     }
   }
 
@@ -38,16 +68,25 @@ export function WarehousesPage() {
       title="Warehouses"
       description="Manage warehouse locations and capacity."
       action={
-        <Button asChild>
-          <Link to="/dashboard/inventory/warehouses/create-new">
-            <Plus aria-hidden="true" />
-            Add warehouse
-          </Link>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <Link to="/dashboard/inventory/warehouses/create-new">
+                <Plus aria-hidden="true" />
+                New
+              </Link>
+            </Button>
+          }
+          onExportAll={() => exportRows(warehouses, "warehouses.csv")}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["warehouses"] });
+            notifySuccess("Warehouse list refreshed");
+          }}
+        />
       }>
       <div className="bg-background overflow-hidden">
         <DataTable
-          data={warehouses}
+          data={visibleWarehouses}
           isLoading={isLoading}
           isError={isError}
           loadingMessage="Loading warehouses..."
@@ -60,36 +99,27 @@ export function WarehousesPage() {
               header: "Total area",
               accessor: "total_square_metres",
               cell: (warehouse) => `${Number(warehouse.total_square_metres || 0).toLocaleString()} m²`
-            },
-            {
-              header: <span className="block text-right">Actions</span>,
-              className: "text-right",
-              cell: (warehouse) => (
-                <div className="flex justify-end gap-1">
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`View ${warehouse.name}`}>
-                    <Link to="/dashboard/inventory/warehouses/$id" params={{ id: warehouse.id }}>
-                      <Eye aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${warehouse.name}`}>
-                    <Link to="/dashboard/inventory/warehouses/edit/$id" params={{ id: warehouse.id }}>
-                      <Pencil aria-hidden="true" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Delete ${warehouse.name}`}
-                    disabled={deleteWarehouse.isPending}
-                    onClick={() => removeWarehouse(warehouse)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </div>
-              )
             }
           ]}
+          selectable
+          selectionActions={(selectedRows, clearSelection) => (
+            <EntitySelectionActions
+              selectedRows={selectedRows}
+              clearSelection={clearSelection}
+              onExport={(rows) => exportRows(rows, "selected-warehouses.csv")}
+              onDelete={(rows) => void deleteRows(rows, clearSelection)}
+            />
+          )}
         />
       </div>
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={warehouses.length}
+        itemLabel="warehouses"
+        disabled={isLoading}
+        onPageChange={setPage}
+      />
     </FeatureLayout>
   );
 }

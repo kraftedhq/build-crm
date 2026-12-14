@@ -201,9 +201,7 @@ func setUpRoutes(
 	purchaseOrder := &purchaseOrderHandler{
 		repo: resources.PurchaseOrder,
 	}
-	bid := &bidHandler{
-		repo: resources.Bid,
-	}
+
 	project := &projectHandler{
 		repo: resources.Project,
 	}
@@ -499,16 +497,6 @@ func setUpRoutes(
 					r.Get("/", WrapCRMHTTPHandler(logger, purchaseOrder.list, cfg, "PurchaseOrder.list"))
 					r.Patch("/", WrapCRMHTTPHandler(logger, purchaseOrder.update, cfg, "PurchaseOrder.update"))
 					r.Delete("/", WrapCRMHTTPHandler(logger, purchaseOrder.delete, cfg, "PurchaseOrder.delete"))
-				})
-			})
-
-			r.Route("/bidding", func(r chi.Router) {
-				r.Get("/", WrapCRMHTTPHandler(logger, bid.listAll, cfg, "Bid.list"))
-				r.Post("/", WrapCRMHTTPHandler(logger, bid.create, cfg, "Bid.create"))
-				r.Route("/{reference}", func(r chi.Router) {
-					r.Get("/", WrapCRMHTTPHandler(logger, bid.list, cfg, "Bid.list"))
-					r.Patch("/", WrapCRMHTTPHandler(logger, bid.update, cfg, "Bid.update"))
-					r.Delete("/", WrapCRMHTTPHandler(logger, bid.delete, cfg, "Bid.delete"))
 				})
 			})
 

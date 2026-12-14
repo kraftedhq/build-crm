@@ -672,6 +672,12 @@ const docTemplate = `{
                         "description": "Search departments by name",
                         "name": "search",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by department status (active or inactive)",
+                        "name": "status",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2164,11 +2170,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/requisitions/": {
-            "post": {
-                "responses": {}
-            }
-        },
         "/v1/suppliers/": {
             "post": {
                 "security": [
@@ -3353,6 +3354,9 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "number": {
+                    "type": "string"
+                },
                 "personnel": {
                     "type": "array",
                     "items": {
@@ -3362,10 +3366,24 @@ const docTemplate = `{
                 "personnel_count": {
                     "type": "integer"
                 },
+                "status": {
+                    "$ref": "#/definitions/crm.DepartmentStatus"
+                },
                 "updated_at": {
                     "type": "string"
                 }
             }
+        },
+        "crm.DepartmentStatus": {
+            "type": "string",
+            "enum": [
+                "active",
+                "inactive"
+            ],
+            "x-enum-varnames": [
+                "DepartmentStatusActive",
+                "DepartmentStatusInactive"
+            ]
         },
         "crm.Material": {
             "type": "object",
@@ -3423,6 +3441,9 @@ const docTemplate = `{
                 "notes": {
                     "type": "string"
                 },
+                "number": {
+                    "type": "string"
+                },
                 "phone": {
                     "type": "string"
                 },
@@ -3472,9 +3493,6 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "alternative_street_address": {
-                    "type": "string"
-                },
-                "building_type": {
                     "type": "string"
                 },
                 "city": {
@@ -3537,6 +3555,9 @@ const docTemplate = `{
                 "notes": {
                     "type": "string"
                 },
+                "number": {
+                    "type": "string"
+                },
                 "other_name": {
                     "type": "string"
                 },
@@ -3556,9 +3577,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "province": {
-                    "type": "string"
-                },
-                "quotation_number": {
                     "type": "string"
                 },
                 "reference": {
@@ -3743,6 +3761,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "notes": {
+                    "type": "string"
+                },
+                "number": {
                     "type": "string"
                 },
                 "phone_number": {
@@ -4149,6 +4170,9 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/crm.DepartmentStatus"
                 }
             }
         },
@@ -4199,6 +4223,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "project_id": {
+                    "type": "string"
+                },
+                "project_name": {
                     "type": "string"
                 },
                 "quantity": {
@@ -4302,11 +4329,11 @@ const docTemplate = `{
                 "notes": {
                     "type": "string"
                 },
+                "number": {
+                    "type": "string"
+                },
                 "quantity": {
                     "type": "number"
-                },
-                "reference": {
-                    "type": "string"
                 },
                 "warehouse_name": {
                     "type": "string"
@@ -4376,10 +4403,19 @@ const docTemplate = `{
                 "email": {
                     "type": "string"
                 },
+                "first_name": {
+                    "type": "string"
+                },
                 "full_name": {
                     "type": "string"
                 },
+                "other_name": {
+                    "type": "string"
+                },
                 "role": {
+                    "type": "string"
+                },
+                "telephone": {
                     "type": "string"
                 }
             }
@@ -4804,9 +4840,6 @@ const docTemplate = `{
                 "alternative_street_address": {
                     "type": "string"
                 },
-                "building_type": {
-                    "type": "string"
-                },
                 "city": {
                     "type": "string"
                 },
@@ -4861,6 +4894,9 @@ const docTemplate = `{
                 "notes": {
                     "type": "string"
                 },
+                "number": {
+                    "type": "string"
+                },
                 "other_name": {
                     "type": "string"
                 },
@@ -4880,9 +4916,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "province": {
-                    "type": "string"
-                },
-                "quotation_number": {
                     "type": "string"
                 },
                 "reference": {

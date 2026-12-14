@@ -3,7 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Search, Trash2, UserPlus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
+import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
+import { StatusFilter } from "@/components/status-filter";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
@@ -17,11 +20,22 @@ import { InviteUserForm } from "./invite-user-form";
 import { UserDetailsSheet } from "./user-details-sheet";
 import { roleLabel, statusLabel } from "./user-management-options";
 
+const userStatusOptions = [
+  { value: "ALL", label: "All Users" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "INACTIVE", label: "Inactive" },
+  { value: "PENDING", label: "Pending" }
+];
+
+const PAGE_SIZE = 20;
+
 export function UsersPage() {
   const confirmDialog = useConfirmDialog();
   const { data, isLoading, isError } = useGetRequest<ManagedUser[]>("users", "users");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
   const deleteUser = useMutation({
     mutationFn: (id: string) => deleteApi(`users/${id}`),
@@ -29,8 +43,30 @@ export function UsersPage() {
   });
   const users = (data?.data ?? []).filter((user) => {
     const term = search.trim().toLowerCase();
-    return !term || [user.name, user.email, user.role, user.status].some((value) => value.toLowerCase().includes(term));
+    const matchesStatus = status === "ALL" || user.status === status;
+    return (
+      matchesStatus &&
+      (!term || [user.name, user.email, user.role, user.status].some((value) => value.toLowerCase().includes(term)))
+    );
   });
+  const visibleUsers = users.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  function exportUsers() {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Name", "Email", "Phone", "Role", "Status"],
+      ...users.map((user) => [user.name, user.email, user.phone ?? "", roleLabel(user.role), statusLabel(user.status)])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "users.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function removeUser(user: ManagedUser) {
     if (
@@ -52,24 +88,43 @@ export function UsersPage() {
   return (
     <FeatureLayout
       icon="users"
-      title="User Management"
+      title={
+        <StatusFilter
+          value={status}
+          options={userStatusOptions}
+          ariaLabel="Filter users by status"
+          onValueChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+      }
       description="Manage CRM access, roles, and invitations."
       action={
-        <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
-          <SheetTrigger asChild>
-            <Button>
-              <UserPlus aria-hidden="true" />
-              Invite user
-            </Button>
-          </SheetTrigger>
-          <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-            <SheetHeader>
-              <SheetTitle>Invite a user</SheetTitle>
-              <SheetDescription>Send an invitation to join the CRM.</SheetDescription>
-            </SheetHeader>
-            <InviteUserForm onInvited={() => setInviteOpen(false)} />
-          </SheetContent>
-        </Sheet>
+        <EntityPageActions
+          createAction={
+            <Sheet open={inviteOpen} onOpenChange={setInviteOpen}>
+              <SheetTrigger asChild>
+                <Button>
+                  <UserPlus aria-hidden="true" />
+                  Invite user
+                </Button>
+              </SheetTrigger>
+              <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+                <SheetHeader>
+                  <SheetTitle>Invite a user</SheetTitle>
+                  <SheetDescription>Send an invitation to join the CRM.</SheetDescription>
+                </SheetHeader>
+                <InviteUserForm onInvited={() => setInviteOpen(false)} />
+              </SheetContent>
+            </Sheet>
+          }
+          onExportAll={exportUsers}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["users"] });
+            notifySuccess("User list refreshed");
+          }}
+        />
       }>
       <div className="max-w-sm space-y-1.5">
         <Label htmlFor="user-search">Search users</Label>
@@ -83,13 +138,16 @@ export function UsersPage() {
             className="pl-9"
             placeholder="Name, email, role, or status"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
         </div>
       </div>
       <div className="bg-background overflow-hidden">
         <DataTable
-          data={users}
+          data={visibleUsers}
           isLoading={isLoading}
           isError={isError}
           loadingMessage="Loading users..."
@@ -136,7 +194,14 @@ export function UsersPage() {
           ]}
         />
       </div>
-      <p className="text-muted-foreground text-sm">{data?.total ?? data?.data?.length ?? 0} users</p>
+      <DataPagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        totalCount={users.length}
+        itemLabel="users"
+        disabled={isLoading}
+        onPageChange={setPage}
+      />
     </FeatureLayout>
   );
 }

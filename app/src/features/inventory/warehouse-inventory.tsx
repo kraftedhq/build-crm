@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { DataPagination } from "@/components/data-pagination";
+import { EntityPageActions, EntitySelectionActions } from "@/components/entity-list-actions";
 import { FeatureLayout } from "@/components/layouts/feature-layout";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -26,19 +27,44 @@ export function WarehouseInventoryPage() {
   const items = data?.data ?? [];
   const visibleItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  async function removeItem(item: InventoryItem) {
+  function exportRows(rows: InventoryItem[], filename: string) {
+    const escape = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [
+      ["Material", "Warehouse", "Quantity", "Reorder level", "Status"],
+      ...rows.map((item) => [
+        item.material_name,
+        item.warehouse_name,
+        item.quantity,
+        item.reorder_level,
+        item.low_stock ? "Low stock" : "In stock"
+      ])
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteRows(rows: InventoryItem[], clearSelection: () => void) {
     if (
       !(await confirmDialog({
-        title: "Delete inventory record",
-        description: `Delete the ${item.material_name} inventory record?`
+        title: "Delete inventory records",
+        description: `Delete ${rows.length} selected inventory record${rows.length === 1 ? "" : "s"}? This action cannot be undone.`
       }))
     )
       return;
     try {
-      await deleteItem.mutateAsync(item.id);
-      notifySuccess("Inventory item deleted");
+      await Promise.all(rows.map((item) => deleteItem.mutateAsync(item.id)));
+      await queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      notifySuccess(`${rows.length} inventory record${rows.length === 1 ? "" : "s"} deleted`);
+      clearSelection();
     } catch {
-      notifyError("Inventory item could not be deleted");
+      notifyError("Selected inventory records could not be deleted");
     }
   }
 
@@ -48,17 +74,35 @@ export function WarehouseInventoryPage() {
       title="Warehouse Inventory"
       description="Track material quantities and reorder levels."
       action={
-        <Button asChild>
-          <Link to="/dashboard/inventory/warehouse/create-new">
-            <Plus aria-hidden="true" />
-            Add inventory item
-          </Link>
-        </Button>
+        <EntityPageActions
+          createAction={
+            <Button asChild>
+              <Link to="/dashboard/inventory/warehouse/create-new">
+                <Plus aria-hidden="true" />
+                New
+              </Link>
+            </Button>
+          }
+          onExportAll={() => exportRows(items, "inventory.csv")}
+          onRefresh={() => {
+            void queryClient.invalidateQueries({ queryKey: ["inventory"] });
+            notifySuccess("Inventory list refreshed");
+          }}
+        />
       }>
       <section className="space-y-5">
         <div className="bg-background overflow-hidden">
           <DataTable
             data={visibleItems}
+            selectable
+            selectionActions={(selectedRows, clearSelection) => (
+              <EntitySelectionActions
+                selectedRows={selectedRows}
+                clearSelection={clearSelection}
+                onExport={(rows) => exportRows(rows, "selected-inventory.csv")}
+                onDelete={(rows) => void deleteRows(rows, clearSelection)}
+              />
+            )}
             isLoading={isLoading}
             isError={isError}
             loadingMessage="Loading inventory..."
@@ -80,27 +124,6 @@ export function WarehouseInventoryPage() {
                   <span className={item.low_stock ? "text-destructive font-medium" : "text-emerald-700"}>
                     {item.low_stock ? "Low stock" : "In stock"}
                   </span>
-                )
-              },
-              {
-                header: <span className="block text-right">Actions</span>,
-                className: "text-right",
-                cell: (item) => (
-                  <div className="flex justify-end gap-1">
-                    <Button asChild size="icon-sm" variant="ghost" aria-label={`Edit ${item.material_name} inventory`}>
-                      <Link to="/dashboard/inventory/warehouse/edit/$id" params={{ id: item.id }}>
-                        <Pencil aria-hidden="true" />
-                      </Link>
-                    </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Delete ${item.material_name} inventory`}
-                      disabled={deleteItem.isPending}
-                      onClick={() => removeItem(item)}>
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </div>
                 )
               }
             ]}

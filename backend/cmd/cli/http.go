@@ -122,7 +122,6 @@ func addHTTPCommand(c *cobra.Command, cfg *config.Config) {
 				MaterialAllocation: postgres.NewMaterialAllocationRepository(db),
 				Requisition:        postgres.NewRequisitionRepository(db),
 				PurchaseOrder:      postgres.NewPurchaseOrderRepository(db),
-				Bid:                postgres.NewBidRepository(db),
 				Project:            postgres.NewProjectRepository(db),
 				Contract:           postgres.NewContractRepository(db),
 				Payroll:            postgres.NewPayrollRepository(db),

@@ -355,7 +355,7 @@ const payloadLineSchema = z.object({
 
 export const quotationPayloadSchema = z
   .object({
-    quotation_number: z.string().trim().min(1, "Quotation number is required."),
+    number: z.string().trim().min(1, "Quotation number is required."),
     salesperson_id: z.string().optional(),
     issue_date: z.string().optional(),
     valid_until: z.string().optional(),

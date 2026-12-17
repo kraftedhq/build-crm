@@ -1,35 +1,31 @@
-FROM golang:1.25 AS build-env
+FROM golang:1.25-alpine AS build
 
-WORKDIR /go/crm
+WORKDIR /src
 
-LABEL org.opencontainers.image.description="CRM helps businesses stay compliant"
-
-COPY ./go.mod /go/crm
-
-COPY ./go.sum /go/crm
-
+COPY go.mod go.sum ./
 RUN go mod download
-
-RUN go mod verify
 
 COPY . .
 
 ARG VERSION=dev
-
 ARG COMMIT=none
 
-RUN CGO_ENABLED=0
+RUN CGO_ENABLED=0 GOOS=linux go build \
+    -ldflags="-X main.Version=${VERSION} -X main.Commit=${COMMIT}" \
+    -o /out/crm ./cmd
 
-RUN go install -ldflags="-X main.Version=${VERSION} -X main.Commit=${COMMIT}" ./cmd/...
+FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 
-FROM busybox:1.37.0-uclibc AS busybox
+WORKDIR /app
 
-FROM gcr.io/distroless/base
+COPY --from=build /out/crm /app/crm
+COPY --from=build /src/templates /app/templates
 
-COPY --from=busybox /bin/sh /bin/sh
-
-COPY --from=build-env /go/bin/cmd /
+ENV TZ=UTC
 
 EXPOSE 8080
 
-CMD ["/cmd", "http"]
+USER nonroot:nonroot
+
+ENTRYPOINT ["/app/crm"]
+CMD ["http"]
